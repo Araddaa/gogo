@@ -1,0 +1,5 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #f3f8fa; color: #17324d; }
+.shell { max-width: 48rem; margin: 15vh auto; padding: 2rem; }
+h1 { font-size: 2.5rem; }
+.hint { color: #526273; }

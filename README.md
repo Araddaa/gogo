@@ -1,0 +1,52 @@
+# 감감 (gogo)
+
+부산 관광지를 다트·룰렛·타로·여행 성향 검사로 발견하는 JSP/Servlet 웹 프로젝트입니다.
+
+## 개발 환경
+
+- Java 17 이상 (컴파일 대상: Java 17)
+- Maven 3.9 이상
+- Apache Tomcat 10.1 (`jakarta.servlet`)
+- MySQL 8.x
+
+> 수업에서 Tomcat 9를 지정했다면 `javax.servlet` 계열로 **팀 전체를 함께** 변경해야 합니다. Tomcat 9 코드와 Tomcat 10.1 코드를 섞지 마세요.
+
+## 빌드
+
+```bash
+mvn clean package
+```
+
+성공하면 `target/gogo.war`가 생성됩니다. 이를 Tomcat에 배포하면 애플리케이션 경로는 기본적으로 `/gogo`입니다. `/gogo/api/health`는 초기 연결 확인용 엔드포인트입니다.
+
+## 디렉터리
+
+| 경로 | 책임 |
+|---|---|
+| `src/main/java/com/gogo/controller` | Servlet 및 요청 검증 |
+| `src/main/java/com/gogo/service` | 추천·회원·보관 비즈니스 로직 |
+| `src/main/java/com/gogo/repository` | JDBC 기반 MySQL 조회·저장 |
+| `src/main/java/com/gogo/model` | DB 엔티티에 대응하는 모델 |
+| `src/main/java/com/gogo/dto` | API 입력·출력 객체 |
+| `src/main/java/com/gogo/game` | 네 게임 결과를 공통 추천 신호로 변환 |
+| `src/main/java/com/gogo/batch` | 관광공사 API 데이터를 사전 적재 |
+| `src/main/java/com/gogo/config` | DB 연결 및 서버 설정 |
+| `src/main/resources/mapping` | 카드·MBTI 결과와 공통 테마 매핑 |
+| `src/main/webapp/WEB-INF/views` | 직접 URL 접근을 막은 JSP 화면 |
+| `src/main/webapp/assets` | CSS·JavaScript·이미지 |
+| `src/test/java` | 점수·매핑·조회 테스트 |
+| `db` | 추후 확정할 MySQL DDL·시드 |
+
+## 첫 구현 순서
+
+1. `db/schema.sql`과 테마 시드를 실제 MySQL에서 검증합니다. 지금 `db/`에는 검증되지 않은 DDL을 넣지 않았습니다.
+2. 부산 관광지 적재 및 태그 검수 후 지원 구·군을 확정합니다.
+3. 공통 `POST /api/recommendations`를 먼저 완성합니다.
+4. 다트·룰렛·타로·여행 성향 검사 화면을 공통 API에 연결합니다.
+5. 로그인·비회원 세션·명시적 결과 보관을 완성합니다.
+
+서비스가 정한 태그와 검수 기준은 [`THEME_MAPPING_AND_TAGGING_MVP.md`](THEME_MAPPING_AND_TAGGING_MVP.md)를 참조하세요. 이 파일의 MBTI형 매핑은 여행 놀이 규칙이며 과학적 성격 진단을 주장하지 않습니다.
+
+## 보안
+
+관광공사 API 키, MySQL 비밀번호, 실제 `.env` 파일은 Git에 올리지 않습니다. 화면용 JSP에 SQL이나 비밀키를 넣지 않습니다.

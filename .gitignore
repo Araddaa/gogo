@@ -1,0 +1,19 @@
+# Maven / IDE
+/target/
+.idea/
+.vscode/
+*.iml
+.settings/
+.classpath
+.project
+
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Local document-generation artifacts; not application source
+/tmp/
+/output/
+/.doc_build/
+/.ppt_build/

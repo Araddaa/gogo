@@ -1,0 +1,104 @@
+[
+  {
+    "code": "11",
+    "name": "서울",
+    "mapX": 38,
+    "mapY": 22
+  },
+  {
+    "code": "26",
+    "name": "부산",
+    "mapX": 68,
+    "mapY": 64
+  },
+  {
+    "code": "27",
+    "name": "대구",
+    "mapX": 62,
+    "mapY": 49
+  },
+  {
+    "code": "28",
+    "name": "인천",
+    "mapX": 24,
+    "mapY": 25
+  },
+  {
+    "code": "29",
+    "name": "광주",
+    "mapX": 26,
+    "mapY": 59
+  },
+  {
+    "code": "30",
+    "name": "대전",
+    "mapX": 46,
+    "mapY": 46
+  },
+  {
+    "code": "31",
+    "name": "울산",
+    "mapX": 78,
+    "mapY": 54
+  },
+  {
+    "code": "36",
+    "name": "세종",
+    "mapX": 36,
+    "mapY": 40
+  },
+  {
+    "code": "41",
+    "name": "경기",
+    "mapX": 47,
+    "mapY": 29
+  },
+  {
+    "code": "51",
+    "name": "강원",
+    "mapX": 59,
+    "mapY": 15
+  },
+  {
+    "code": "43",
+    "name": "충북",
+    "mapX": 51,
+    "mapY": 35
+  },
+  {
+    "code": "44",
+    "name": "충남",
+    "mapX": 26,
+    "mapY": 36
+  },
+  {
+    "code": "52",
+    "name": "전북",
+    "mapX": 34,
+    "mapY": 51
+  },
+  {
+    "code": "46",
+    "name": "전남",
+    "mapX": 34,
+    "mapY": 69
+  },
+  {
+    "code": "47",
+    "name": "경북",
+    "mapX": 66,
+    "mapY": 37
+  },
+  {
+    "code": "48",
+    "name": "경남",
+    "mapX": 50,
+    "mapY": 60
+  },
+  {
+    "code": "50",
+    "name": "제주",
+    "mapX": 30,
+    "mapY": 90
+  }
+]

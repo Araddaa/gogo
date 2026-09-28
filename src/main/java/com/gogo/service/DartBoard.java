@@ -1,0 +1,286 @@
+package com.gogo.service;
+
+import com.google.gson.*;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/**
+ * 다트 여행 지도의 서버 모델. 실제 시·군·구 경계를 SVG 좌표(가로 1000)로 바꿔 JSP가 그리게 하고,
+ * 다트가 꽂힌 지점도 같은 도형으로 판정한다. 그리는 도형과 판정 도형이 같아서 화면과 결과가 어긋나지 않는다.
+ * 좌표계: x = 경도, y = 웹 메르카토르 위도(남쪽이 +)에 같은 배율을 곱해 실제 모양을 유지한다.
+ */
+public final class DartBoard {
+    public static final double WIDTH = 1000;
+    private static final double D2R = Math.PI / 180;
+    private static final double TOLERANCE = .7;      // SVG 단위(화면에선 0.3~0.6px). 보이지 않는 굴곡은 줄여 HTML 크기를 줄인다.
+    private static final double MIN_ISLAND = .8;     // SVG 단위 면적. 이보다 작은 섬은 그리지도 판정하지도 않는다.
+    private static final Set<String> FIT_SKIP = Set.of("28720"); // 옹진군 서해5도: 넣으면 지도 절반이 서해가 된다.
+    private static final double DOKDO_LON = 131.5;
+    private static final double[] DOKDO_PULL = {-.72, .12};      // 독도를 울릉도 곁으로 당겨 한 인셋에 담는다.
+    private static final double[] INSET_SHIFT = {-1.05, .05};    // tools/build-korea-map.mjs 의 INSETS 와 같은 값
+    private static final Map<String, String> METRO = Map.of("11", "서울", "26", "부산", "27", "대구", "28", "인천", "29", "광주", "30", "대전", "31", "울산");
+    private static final DartBoard INSTANCE = load();
+
+    public enum Kind { LAND, FOREIGN, SEA }
+
+    /** JSP에서 EL로 읽는 시·군·구. */
+    public static final class District {
+        private final String code, name, provinceCode, provinceName, label, path;
+        private final double[][] rings, shifts;
+        private final double[] box;
+        District(String code, String name, String provinceCode, String provinceName, String label, double[][] rings, double[][] shifts) {
+            this.code = code; this.name = name; this.provinceCode = provinceCode; this.provinceName = provinceName; this.label = label;
+            this.rings = rings; this.shifts = shifts; this.box = bounds(rings); this.path = path(rings);
+        }
+        public String getCode() { return code; }
+        public String getName() { return name; }
+        public String getProvinceCode() { return provinceCode; }
+        public String getProvinceName() { return provinceName; }
+        public String getLabel() { return label; }
+        public String getPath() { return path; }
+    }
+
+    public static final class Outline {
+        private final String country, path;
+        private final double[][] rings;
+        private final double[] box;
+        Outline(String country, double[][] rings) { this.country = country; this.rings = rings; this.box = bounds(rings); this.path = path(rings); }
+        public String getCountry() { return country; }
+        public String getPath() { return path; }
+    }
+
+    public record Hit(Kind kind, District district, String country, double x, double y, double latitude, double longitude) {}
+
+    private final List<District> districts;
+    private final List<Outline> foreign;
+    private final double minX, minY, scale, height;
+    private final double[] inset;
+
+    private DartBoard(List<District> districts, List<Outline> foreign, double minX, double minY, double scale, double height, double[] inset) {
+        this.districts = List.copyOf(districts); this.foreign = List.copyOf(foreign);
+        this.minX = minX; this.minY = minY; this.scale = scale; this.height = height; this.inset = inset;
+    }
+
+    public static DartBoard get() { return INSTANCE; }
+    public List<District> getDistricts() { return districts; }
+    public List<Outline> getForeign() { return foreign; }
+    public double getWidth() { return WIDTH; }
+    public double getHeight() { return height; }
+    /** 울릉도·독도 인셋 테두리 [x, y, w, h]. */
+    public double[] getInset() { return inset.clone(); }
+
+    public Optional<District> district(String code) { return districts.stream().filter(d -> d.code.equals(code)).findFirst(); }
+
+    /** 실제 위경도를 지도 좌표로. 울릉군처럼 인셋으로 옮긴 곳은 옮긴 자리로 보낸다. */
+    public double[] project(double latitude, double longitude) {
+        double lng = longitude, lat = latitude;
+        if (longitude > 130.5) {
+            boolean dokdo = longitude > DOKDO_LON;
+            double[] shift = INSET_SHIFT;
+            lng += shift[0] + (dokdo ? DOKDO_PULL[0] : 0); lat += shift[1] + (dokdo ? DOKDO_PULL[1] : 0);
+        }
+        return new double[]{(lng - minX) * scale, (projY(lat) - minY) * scale};
+    }
+
+    public Hit locate(double x, double y) {
+        for (District d : districts) {
+            int ring = ringAt(d.rings, d.box, x, y);
+            if (ring >= 0) {
+                double[] shift = d.shifts[ring];
+                double lng = x / scale + minX - shift[0], lat = unprojY(y / scale + minY) - shift[1];
+                return new Hit(Kind.LAND, d, null, x, y, lat, lng);
+            }
+        }
+        double lng = x / scale + minX, lat = unprojY(y / scale + minY);
+        for (Outline f : foreign) if (ringAt(f.rings, f.box, x, y) >= 0) return new Hit(Kind.FOREIGN, null, f.country, x, y, lat, lng);
+        return new Hit(Kind.SEA, null, null, x, y, lat, lng);
+    }
+
+    /** 허용된 시·도의 육지 중 무작위 지점. 조준 없이 던지는 '운에 맡기기'에 쓴다. 면적이 넓을수록 잘 걸린다. */
+    public Optional<Hit> randomLand(Set<String> allowedProvinces, Random random) {
+        double[] box = null;
+        for (District d : districts) {
+            if (!allowedProvinces.contains(d.provinceCode)) continue;
+            box = box == null ? d.box.clone() : new double[]{Math.min(box[0], d.box[0]), Math.min(box[1], d.box[1]), Math.max(box[2], d.box[2]), Math.max(box[3], d.box[3])};
+        }
+        if (box == null) return Optional.empty();
+        for (int attempt = 0; attempt < 4000; attempt++) {
+            Hit hit = locate(box[0] + random.nextDouble() * (box[2] - box[0]), box[1] + random.nextDouble() * (box[3] - box[1]));
+            if (hit.kind() == Kind.LAND && allowedProvinces.contains(hit.district().provinceCode)) return Optional.of(hit);
+        }
+        return Optional.empty();
+    }
+
+    // ------------------------------------------------------------------ loading
+
+    private static DartBoard load() {
+        var stream = DartBoard.class.getResourceAsStream("/mapping/korea-map.json");
+        if (stream == null) throw new IllegalStateException("Missing /mapping/korea-map.json");
+        JsonObject raw;
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) { raw = JsonParser.parseReader(reader).getAsJsonObject(); }
+        catch (java.io.IOException e) { throw new ExceptionInInitializerError(e); }
+        double q = raw.get("q").getAsDouble();
+        JsonObject provinceNames = raw.getAsJsonObject("provinces");
+
+        record World(String code, String name, String province, List<double[]> rings, List<double[]> shifts, boolean inset) {}
+        List<World> worlds = new ArrayList<>();
+        for (JsonElement element : raw.getAsJsonArray("sgg")) {
+            JsonArray row = element.getAsJsonArray();
+            double[] inset = row.size() > 4 ? new double[]{row.get(4).getAsJsonArray().get(0).getAsDouble(), row.get(4).getAsJsonArray().get(1).getAsDouble()} : null;
+            List<double[]> rings = new ArrayList<>(), shifts = new ArrayList<>();
+            for (JsonElement ring : row.get(3).getAsJsonArray()) {
+                JsonArray flat = ring.getAsJsonArray();
+                double[] shift = inset == null ? new double[]{0, 0}
+                    : flat.get(0).getAsDouble() / q > DOKDO_LON ? new double[]{inset[0] + DOKDO_PULL[0], inset[1] + DOKDO_PULL[1]} : inset;
+                rings.add(decode(flat, q, shift)); shifts.add(shift);
+            }
+            worlds.add(new World(row.get(0).getAsString(), row.get(1).getAsString(), row.get(2).getAsString(), rings, shifts, inset != null));
+        }
+
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (World w : worlds) {
+            if (FIT_SKIP.contains(w.code)) continue;
+            // 섬이 많은 시·군·구도 맞춤에는 가장 큰 땅만 쓴다 (인셋은 전체).
+            List<double[]> fit = w.inset ? w.rings : List.of(w.rings.stream().max(Comparator.comparingDouble(DartBoard::area)).orElseThrow());
+            for (double[] b : fit.stream().map(r -> bounds(new double[][]{r})).toList()) {
+                x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]);
+            }
+        }
+        double padX = (x1 - x0) * .04, padY = (y1 - y0) * .025;
+        x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
+        double scale = WIDTH / (x1 - x0), height = Math.round((y1 - y0) * scale);
+
+        Map<String, Set<String>> provincesByName = new HashMap<>();
+        for (World w : worlds) provincesByName.computeIfAbsent(w.name, k -> new HashSet<>()).add(w.province);
+        List<District> districts = new ArrayList<>();
+        double[] insetBox = null;
+        for (World w : worlds) {
+            List<double[]> rings = new ArrayList<>(), shifts = new ArrayList<>();
+            for (int i = 0; i < w.rings.size(); i++) {
+                double[] svg = simplify(toSvg(w.rings.get(i), x0, y0, scale), w.inset ? .1 : TOLERANCE);
+                if (svg.length < 8 || !w.inset && area(svg) < MIN_ISLAND) continue;
+                rings.add(svg); shifts.add(w.shifts.get(i));
+            }
+            if (rings.isEmpty()) { // 아주 작은 곳도 가장 큰 섬 하나는 남긴다.
+                int best = 0; for (int i = 1; i < w.rings.size(); i++) if (area(w.rings.get(i)) > area(w.rings.get(best))) best = i;
+                rings.add(toSvg(w.rings.get(best), x0, y0, scale)); shifts.add(w.shifts.get(best));
+            }
+            String provinceName = provinceNames.has(w.province) ? provinceNames.get(w.province).getAsString() : "";
+            District d = new District(w.code, w.name, w.province, provinceName, label(w.name, w.province, provinceName, provincesByName.get(w.name).size() > 1),
+                rings.toArray(double[][]::new), shifts.toArray(double[][]::new));
+            if (w.inset) insetBox = d.box;
+            districts.add(d);
+        }
+        districts.sort(Comparator.comparing(d -> d.code));
+
+        List<Outline> foreign = new ArrayList<>();
+        for (JsonElement element : raw.getAsJsonArray("foreign")) {
+            JsonArray row = element.getAsJsonArray();
+            List<double[]> rings = new ArrayList<>();
+            for (JsonElement ring : row.get(1).getAsJsonArray()) {
+                double[] svg = simplify(toSvg(decode(ring.getAsJsonArray(), q, new double[]{0, 0}), x0, y0, scale), TOLERANCE * 2);
+                double[] b = bounds(new double[][]{svg});
+                boolean visible = b[2] > -50 && b[0] < WIDTH + 50 && b[3] > -50 && b[1] < height + 50;
+                if (svg.length >= 8 && visible) rings.add(svg);
+            }
+            if (!rings.isEmpty()) foreign.add(new Outline(row.get(0).getAsString(), rings.toArray(double[][]::new)));
+        }
+        double[] inset = insetBox == null ? new double[]{0, 0, 0, 0}
+            : new double[]{round(insetBox[0] - 12), round(insetBox[1] - 12), round(insetBox[2] - insetBox[0] + 24), round(insetBox[3] - insetBox[1] + 24)};
+        return new DartBoard(districts, foreign, x0, y0, scale, height, inset);
+    }
+
+    static String label(String name, String province, String provinceName, boolean ambiguous) {
+        String pretty = name.replaceFirst("^(.+시)(.+구)$", "$1 $2"); // 수원시장안구 → 수원시 장안구
+        if (METRO.containsKey(province)) return METRO.get(province) + " " + pretty;
+        return ambiguous && !provinceName.isEmpty() ? provinceName + " " + pretty : pretty; // 강원 고성군 / 경남 고성군
+    }
+
+    // ------------------------------------------------------------------ geometry
+
+    static double projY(double lat) { return -Math.log(Math.tan(Math.PI / 4 + lat * D2R / 2)) / D2R; }
+    static double unprojY(double y) { return (2 * Math.atan(Math.exp(-y * D2R)) - Math.PI / 2) / D2R; }
+
+    private static double[] decode(JsonArray flat, double q, double[] shift) {
+        double[] pts = new double[flat.size()];
+        long qx = 0, qy = 0;
+        for (int i = 0; i < flat.size(); i += 2) {
+            qx = i == 0 ? flat.get(0).getAsLong() : qx + flat.get(i).getAsLong();
+            qy = i == 0 ? flat.get(1).getAsLong() : qy + flat.get(i + 1).getAsLong();
+            pts[i] = qx / q + shift[0]; pts[i + 1] = projY(qy / q + shift[1]);
+        }
+        return pts;
+    }
+    private static double[] toSvg(double[] world, double x0, double y0, double scale) {
+        double[] out = new double[world.length];
+        for (int i = 0; i < world.length; i += 2) { out[i] = round((world[i] - x0) * scale); out[i + 1] = round((world[i + 1] - y0) * scale); }
+        return out;
+    }
+    private static double round(double v) { return Math.round(v * 10) / 10.0; }
+
+    static double[] simplify(double[] pts, double tolerance) {
+        int n = pts.length / 2;
+        if (n < 4) return pts;
+        boolean[] keep = new boolean[n]; keep[0] = keep[n - 1] = true;
+        Deque<int[]> stack = new ArrayDeque<>(); stack.push(new int[]{0, n - 1});
+        while (!stack.isEmpty()) {
+            int[] span = stack.pop(); int first = span[0], last = span[1];
+            double ax = pts[first * 2], ay = pts[first * 2 + 1], bx = pts[last * 2], by = pts[last * 2 + 1];
+            double dx = bx - ax, dy = by - ay, length = Math.hypot(dx, dy), max = tolerance; int index = -1;
+            for (int i = first + 1; i < last; i++) {
+                double px = pts[i * 2], py = pts[i * 2 + 1];
+                double distance = length > 0 ? Math.abs(dy * px - dx * py + bx * ay - by * ax) / length : Math.hypot(px - ax, py - ay);
+                if (distance > max) { max = distance; index = i; }
+            }
+            if (index > 0) { keep[index] = true; stack.push(new int[]{first, index}); stack.push(new int[]{index, last}); }
+        }
+        int count = 0; for (boolean k : keep) if (k) count++;
+        double[] out = new double[count * 2]; int j = 0;
+        for (int i = 0; i < n; i++) if (keep[i]) { out[j++] = pts[i * 2]; out[j++] = pts[i * 2 + 1]; }
+        return out;
+    }
+    static double area(double[] pts) {
+        double sum = 0;
+        for (int i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) sum += (pts[j] + pts[i]) * (pts[j + 1] - pts[i + 1]);
+        return Math.abs(sum / 2);
+    }
+    static double[] bounds(double[][] rings) {
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (double[] pts : rings) for (int i = 0; i < pts.length; i += 2) {
+            x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]);
+        }
+        return new double[]{x0, y0, x1, y1};
+    }
+    /** even-odd 규칙으로 모든 링을 함께 판정해 섬과 구멍을 따로 다루지 않는다. 안이면 마지막으로 교차한 링 번호. */
+    static int ringAt(double[][] rings, double[] box, double x, double y) {
+        if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) return -1;
+        boolean inside = false; int last = -1;
+        for (int r = 0; r < rings.length; r++) {
+            double[] pts = rings[r];
+            for (int i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+                double yi = pts[i + 1], yj = pts[j + 1];
+                if ((yi > y) != (yj > y) && x < (pts[j] - pts[i]) * (y - yi) / (yj - yi) + pts[i]) { inside = !inside; last = r; }
+            }
+        }
+        return inside ? last : -1;
+    }
+    /** 정수 좌표의 상대 경로("M x y l dx dy dx dy … z")로 써서 인라인 SVG 크기를 줄인다. */
+    private static String path(double[][] rings) {
+        StringBuilder out = new StringBuilder();
+        for (double[] pts : rings) {
+            long px = Math.round(pts[0]), py = Math.round(pts[1]);
+            out.append('M').append(px).append(' ').append(py).append('l');
+            boolean first = true;
+            for (int i = 2; i < pts.length; i += 2) {
+                long x = Math.round(pts[i]), y = Math.round(pts[i + 1]);
+                if (x == px && y == py) continue;
+                if (!first) out.append(' ');
+                out.append(x - px).append(' ').append(y - py);
+                px = x; py = y; first = false;
+            }
+            out.append('z');
+        }
+        return out.toString();
+    }
+}

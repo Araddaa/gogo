@@ -1,0 +1,61 @@
+<%@ page pageEncoding="UTF-8" %>
+<div id="db-panel" class="db-panel">
+    <section class="db-rack" aria-labelledby="db-rack-title">
+        <h2 id="db-rack-title">남은 다트 <b>${round.dartsLeft}</b><small> / 3</small></h2>
+        <ol class="db-darts">
+            <c:forEach begin="1" end="3" var="i"><li class="${i <= round.used ? 'used' : ''}" aria-label="${i}번째 다트${i <= round.used ? ' · 던짐' : ''}"><svg viewBox="-24 -48 48 96" aria-hidden="true"><use href="#db-dart" x="-24" y="-48" width="48" height="96"/></svg></li></c:forEach>
+        </ol>
+    </section>
+
+    <section class="db-tickets" aria-labelledby="db-tickets-title">
+        <h2 id="db-tickets-title">발급된 여행 티켓</h2>
+        <c:choose>
+            <c:when test="${empty round.tickets}"><p class="db-empty">아직 티켓이 없어요. 첫 다트를 던져보세요.</p></c:when>
+            <c:otherwise>
+                <ol class="db-ticket-list">
+                    <c:forEach items="${round.tickets}" var="t">
+                        <li class="db-ticket ${t.hit ? 'hit' : 'miss'}">
+                            <div class="db-ticket-top"><span>GAMGAM DART · No.${t.number}</span><span>${t.hit ? 'BOARDING' : 'VOID'}</span></div>
+                            <c:choose>
+                                <c:when test="${t.hit}">
+                                    <strong><c:out value="${t.label}"/></strong>
+                                    <span class="db-ticket-region"><c:out value="${t.provinceName}"/> · <a href="<c:out value='${t.mapUrl}'/>" target="_blank" rel="noopener noreferrer"><c:out value="${t.coordinates}"/></a></span>
+                                    <form method="post" action="${ctx}/dart/choose">
+                                        <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="ticket" value="${t.number}">
+                                        <button class="db-choose">이 티켓으로 떠나기 →</button>
+                                    </form>
+                                </c:when>
+                                <c:otherwise>
+                                    <strong class="db-void"><c:out value="${t.reason}"/></strong>
+                                    <span class="db-ticket-region"><c:out value="${t.message}"/></span>
+                                </c:otherwise>
+                            </c:choose>
+                        </li>
+                    </c:forEach>
+                </ol>
+            </c:otherwise>
+        </c:choose>
+        <c:if test="${round.finished}">
+            <p class="db-finish">${round.hasHit ? '세 발을 모두 던졌어요. 한 장을 골라 떠나세요!' : '세 발 모두 빗나갔어요. 새 판에서 다시 노려봐요.'}</p>
+        </c:if>
+        <form method="post" action="${ctx}/dart/new" class="db-new">
+            <input type="hidden" name="_csrf" value="${csrf}">
+            <button class="text-button"${empty round.tickets ? ' disabled' : ''}>새 판 시작 ↻</button>
+        </form>
+    </section>
+
+    <section class="db-passport" aria-labelledby="db-passport-title">
+        <div class="db-passport-head">
+            <h2 id="db-passport-title">나의 다트 여권</h2>
+            <span><b>${passport.provinceCount}</b> / ${provinceTotal} 시·도 · ${passport.size}곳</span>
+        </div>
+        <c:choose>
+            <c:when test="${passport.size == 0}"><p class="db-empty">다트가 꽂힌 시·군·구마다 도장이 찍혀요.</p></c:when>
+            <c:otherwise>
+                <ul class="db-stamps">
+                    <c:forEach items="${passport.stamps}" var="s"><li class="p${s.provinceCode}"><b><c:out value="${s.label}"/></b><small><c:out value="${s.provinceName}"/>${s.count > 1 ? ' ×' += s.count : ''}</small></li></c:forEach>
+                </ul>
+            </c:otherwise>
+        </c:choose>
+    </section>
+</div>

@@ -1,0 +1,58 @@
+package com.gogo.controller;
+
+import com.gogo.config.*;
+import com.gogo.model.User;
+import com.gogo.repository.*;
+import com.gogo.service.*;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.*;
+
+@WebServlet(urlPatterns={"/api/catalog","/api/preferences","/api/roulette","/api/recommendations","/api/saved-recommendations"})
+public class TravelServlet extends HttpServlet {
+    private final TravelRepository travel=new TravelRepository();
+    private final SavedRepository saved=new SavedRepository();
+    private final UserRepository users=new UserRepository();
+    private final RecommendationService recommendation=new RecommendationService();
+    @Override protected void doGet(HttpServletRequest req,HttpServletResponse resp)throws IOException{
+        try{
+            Database.initialize();Object result;
+            if(req.getServletPath().equals("/api/catalog")){var places=travel.places();result=Map.of("regions",travel.regions(places),"provinces",travel.provinces(places),"themes",TravelRules.LABELS,"placeCount",places.size(),"cards",TravelRules.CARDS);}
+            else if(req.getServletPath().equals("/api/saved-recommendations")){User user=requireUser(req);Long id=null;if(req.getParameter("savedId")!=null){try{id=Long.parseLong(req.getParameter("savedId"));if(id<1)throw new NumberFormatException();}catch(NumberFormatException e){throw new ApiException(400,"보관 항목을 확인해 주세요.");}}result=saved.list(user.userId(),id);}
+            else throw new ApiException(405,"지원하지 않는 요청 방식입니다.");
+            resp.getWriter().write(Json.GSON.toJson(result));
+        }catch(SQLException e){ApiFilter.databaseError(resp,e);}
+    }
+    @Override protected void doPost(HttpServletRequest req,HttpServletResponse resp)throws IOException{
+        var body=Json.body(req);var session=req.getSession();
+        try{
+            Database.initialize();Object result;
+            switch(req.getServletPath()){
+                case "/api/preferences" -> {
+                    var preference=TravelRules.preferences(Json.object(body,"preferences"));
+                    var condition=body.has("tripCondition")?TravelRules.tripCondition(Json.object(body,"tripCondition")):null;
+                    String style=Json.string(body,"travelStyleCode",null),transport=Json.string(body,"transportCode",null);
+                    if(style!=null&&!Set.of("BUSY","BALANCED","RELAXED").contains(style))throw new ApiException(400,"여행 스타일을 확인해 주세요.");
+                    if(transport!=null&&!Set.of("PUBLIC","CAR","RENTAL","ANY").contains(transport))throw new ApiException(400,"이동 방식을 확인해 주세요.");
+                    User user=(User)session.getAttribute("user");
+                    if(user!=null)users.savePreferences(user.userId(),preference,(String)session.getAttribute("mbtiType"),style,transport);
+                    session.setAttribute("sessionPreference",preference);
+                    if(condition!=null)session.setAttribute("tripCondition",condition);
+                    result=Map.of("preferences",preference,"persisted",user!=null);
+                }
+                case "/api/roulette" -> result=recommendation.spin(body,session);
+                case "/api/recommendations" -> result=recommendation.recommend(body,session);
+                case "/api/saved-recommendations" -> {
+                    User user=requireUser(req);String action=Json.string(body,"action","");
+                    if(!action.isEmpty()){if(!Set.of("WISH","VISITED","REMOVE").contains(action))throw new ApiException(400,"보관함 동작을 확인해 주세요.");saved.update(user.userId(),Json.positiveId(body,"savedId"),action);result=Map.of("ok",true);}
+                    else{String token=Json.string(body,"resultToken","");String key=Json.string(body,"saveKey","");if(!key.matches("[a-zA-Z0-9_-]{8,64}"))throw new ApiException(400,"보관 키를 확인해 주세요.");Object last=session.getAttribute("lastRecommendation");if(!(last instanceof RecommendationService.Result recommendationResult)||!recommendationResult.resultToken().equals(token)||System.currentTimeMillis()-recommendationResult.createdAt()>1_800_000)throw new ApiException(409,"추천 결과가 만료됐어요. 게임을 다시 진행해 주세요.");if(recommendationResult.candidates().isEmpty())throw new ApiException(400,"보관할 추천 결과가 없습니다.");result=saved.save(user.userId(),key,recommendationResult);}
+                }
+                default -> throw new ApiException(404,"요청한 기능을 찾을 수 없습니다.");
+            }
+            resp.getWriter().write(Json.GSON.toJson(result));
+        }catch(SQLException e){ApiFilter.databaseError(resp,e);}
+    }
+    private User requireUser(HttpServletRequest req){User user=(User)req.getSession().getAttribute("user");if(user==null)throw new ApiException(401,"로그인 후 보관함을 이용해 주세요.");return user;}
+}

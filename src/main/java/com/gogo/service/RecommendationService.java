@@ -1,0 +1,121 @@
+package com.gogo.service;
+
+import com.gogo.config.*;
+import com.gogo.model.*;
+import com.gogo.repository.*;
+import com.google.gson.*;
+import jakarta.servlet.http.HttpSession;
+import java.sql.SQLException;
+import java.util.*;
+
+public final class RecommendationService {
+    public record Candidate(long placeId,long regionId,String regionName,String provinceCode,String provinceName,String name,String address,double latitude,double longitude,List<String> themes,Integer score,List<String> reasons,Map<String,String> source,String tagMappingVersion){}
+    public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt){}
+    public record Spin(String token,Long regionId,String provinceCode,long expiresAt){}
+    public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
+    private final TravelRepository travel=new TravelRepository();
+    private final UserRepository users=new UserRepository();
+
+    public Context context(JsonObject body,HttpSession session)throws SQLException{
+        JsonObject condition=TravelRules.tripCondition(Json.object(body,"tripCondition"));
+        String theme=Json.string(condition,"theme","");
+        if(!theme.isEmpty()&&!TravelRules.THEMES.contains(theme))throw new ApiException(400,"여행 테마를 확인해 주세요.");
+        Set<Long> exclusions=new HashSet<>();
+        if(condition.has("excludedRegionIds")){
+            if(!condition.get("excludedRegionIds").isJsonArray()||condition.getAsJsonArray("excludedRegionIds").size()>512)throw new ApiException(400,"제외 지역을 확인해 주세요.");
+            for(JsonElement el:condition.getAsJsonArray("excludedRegionIds")){JsonObject id=new JsonObject();id.add("id",el);exclusions.add(Json.positiveId(id,"id"));}
+        }
+        String provinceCode=Json.string(condition,"provinceCode","");
+        Set<String> excludedProvinces=new HashSet<>();
+        if(condition.has("excludedProvinceCodes")) for(JsonElement value:condition.getAsJsonArray("excludedProvinceCodes")) excludedProvinces.add(value.getAsString());
+        Map<String,Integer> preference;
+        if(body.has("sessionPreference"))preference=TravelRules.preferences(Json.object(body,"sessionPreference"));
+        else if(session.getAttribute("sessionPreference") instanceof Map<?,?> stored){preference=new LinkedHashMap<>();for(String key:TravelRules.THEMES)preference.put(key,((Number)stored.get(key)).intValue());}
+        else {User user=(User)session.getAttribute("user");preference=user==null?TravelRules.preferences(new JsonObject()):users.preferences(user.userId());}
+        var places=travel.places().stream().filter(p->!exclusions.contains(p.regionId())).filter(p->!excludedProvinces.contains(p.provinceCode())).filter(p->provinceCode.isEmpty()||provinceCode.equals(p.provinceCode())).filter(p->theme.isEmpty()||p.themes().contains(theme)).toList();
+        session.setAttribute("tripCondition",condition);session.setAttribute("sessionPreference",preference);
+        return new Context(condition,preference,places);
+    }
+
+    public Map<String,Object> spin(JsonObject body,HttpSession session)throws SQLException{
+        Context context=context(body,session);
+        if(context.places().isEmpty())throw new ApiException(422,"선택한 조건에 맞는 지역이 없어요. 여행 조건을 변경해 주세요.");
+        String scope=Json.string(body,"spinScope","DISTRICT");
+        var random=new java.security.SecureRandom();
+        Spin spin;Map<String,Object> out=new LinkedHashMap<>();
+        if(scope.equals("PROVINCE")){
+            var codes=context.places().stream().map(Place::provinceCode).distinct().toList();
+            String code=codes.get(random.nextInt(codes.size()));
+            spin=new Spin(UUID.randomUUID().toString(),null,code,System.currentTimeMillis()+600_000);
+            out.put("provinceCode",code);out.put("provinceName",NationalAreas.name(code));out.put("candidateProvinceCodes",codes);
+        }else if(scope.equals("DISTRICT")){
+            var regions=context.places().stream().map(Place::regionId).distinct().toList();
+            long region=regions.get(random.nextInt(regions.size()));
+            spin=new Spin(UUID.randomUUID().toString(),region,null,System.currentTimeMillis()+600_000);
+            out.put("regionId",region);out.put("candidateRegionIds",regions);
+        }else throw new ApiException(400,"룰렛 지역 범위를 확인해 주세요.");
+        session.setAttribute("rouletteSpin",spin);out.put("rouletteToken",spin.token());
+        return out;
+    }
+
+    public Result recommend(JsonObject body,HttpSession session)throws SQLException{
+        String game=Json.string(body,"gameType","");
+        if(!Set.of("DART","ROULETTE","TAROT","MBTI").contains(game))throw new ApiException(400,"게임을 선택해 주세요.");
+        Context context=context(body,session);JsonObject payload=Json.object(body,"gamePayload");
+        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;Double pointLat=null,pointLng=null,radius=null;
+        Map<String,Object> summary=new LinkedHashMap<>();summary.put("gameType",game);
+        if(game.equals("DART")){
+            String mode=Json.string(payload,"mode","");summary.put("mode",mode);
+            // 다트 여행 지도에서 꽂힌 시·군·구 이름 (표시용). 추천 범위는 provinceCode로 정한다.
+            String landing=Json.string(payload,"landing","");
+            if(!landing.isEmpty()){if(!landing.matches("[가-힣 ]{2,30}"))throw new ApiException(400,"다트 지점을 확인해 주세요.");summary.put("landing",landing);}
+            if(mode.equals("PROVINCE")){selectedProvince=Json.string(payload,"provinceCode","");if(!NationalAreas.contains(selectedProvince))throw new ApiException(400,"여행 지역을 확인해 주세요.");}
+            else if(mode.equals("DISTRICT"))region=Json.positiveId(payload,"regionId");
+            else if(mode.equals("POINT")){
+                try{pointLat=payload.get("latitude").getAsDouble();pointLng=payload.get("longitude").getAsDouble();radius=payload.get("radiusKm").getAsDouble();}
+                catch(RuntimeException e){throw new ApiException(400,"좌표와 반경을 확인해 주세요.");}
+                if(!NationalAreas.validCoordinates(pointLat,pointLng)||(radius!=5&&radius!=10))throw new ApiException(400,"국내 좌표와 5km 또는 10km 반경을 선택해 주세요.");
+                if(!travel.containsPoint(pointLat,pointLng))throw new ApiException(422,"행정 경계가 확인된 지점만 선택할 수 있어요. 지역 선택을 이용해 주세요.");
+                summary.put("latitude",pointLat);summary.put("longitude",pointLng);summary.put("radiusKm",radius);
+            }else throw new ApiException(400,"다트 모드를 확인해 주세요.");
+        }else if(game.equals("ROULETTE")){
+            Object value=session.getAttribute("rouletteSpin");String token=Json.string(payload,"rouletteToken","");
+            if(!(value instanceof Spin spin)||spin.expiresAt()<System.currentTimeMillis()||!spin.token().equals(token))throw new ApiException(409,"룰렛 결과가 만료됐어요. 다시 돌려 주세요.");
+            region=((Spin)value).regionId();selectedProvince=((Spin)value).provinceCode();
+        }else if(game.equals("TAROT")){
+            String card=Json.string(payload,"cardId","");gameThemes=TravelRules.TAROT.get(card);
+            if(gameThemes==null)throw new ApiException(400,"올바른 타로 카드를 선택해 주세요.");
+            summary.put("cardId",card);summary.put("cardName",TravelRules.CARDS.get(card));
+        }else{
+            if(!payload.has("answers")||!payload.get("answers").isJsonArray())throw new ApiException(400,"성향 검사 답변이 필요합니다.");
+            List<String> answers=new ArrayList<>();for(JsonElement e:payload.getAsJsonArray("answers")){if(!e.isJsonPrimitive()||!e.getAsJsonPrimitive().isString())throw new ApiException(400,"답변을 확인해 주세요.");answers.add(e.getAsString());}
+            String mbti=TravelRules.mbti(answers);gameThemes=TravelRules.MBTI.get(mbti);summary.put("mbtiType",mbti);session.setAttribute("mbtiType",mbti);
+            User user=(User)session.getAttribute("user");if(user!=null)users.savePreferences(user.userId(),context.preference(),mbti,null,null);
+        }
+        if((game.equals("TAROT")||game.equals("MBTI"))&&payload.has("regionId")&&!payload.get("regionId").isJsonNull())region=Json.positiveId(payload,"regionId");
+        if(region!=null){long requested=region;if(travel.places().stream().noneMatch(p->p.regionId()==requested))throw new ApiException(400,"지원되는 지역을 선택해 주세요.");summary.put("regionId",region);}
+        if(selectedProvince!=null){summary.put("provinceCode",selectedProvince);summary.put("provinceName",NationalAreas.name(selectedProvince));}
+        summary.put("themes",gameThemes);
+        boolean hasPreference=context.preference().values().stream().anyMatch(v->v>0);
+        List<Map.Entry<Candidate,Double>> ranked=new ArrayList<>();
+        for(Place p:context.places()){
+            if(region!=null&&p.regionId()!=region)continue;
+            if(selectedProvince!=null&&!selectedProvince.equals(p.provinceCode()))continue;
+            Double g=null;
+            if(!gameThemes.isEmpty()){long matches=p.themes().stream().filter(gameThemes::contains).count();if(matches==0)continue;g=matches/(double)gameThemes.size();}
+            if(pointLat!=null){double distance=TravelRules.distanceKm(pointLat,pointLng,p.latitude(),p.longitude());if(distance>radius)continue;g=Math.max(0,1-distance/radius);}
+            double preference=TravelRules.preferenceScore(p.themes(),context.preference());Integer score=TravelRules.score(preference,g,hasPreference);
+            List<String> reasons=new ArrayList<>();var liked=p.themes().stream().filter(t->context.preference().getOrDefault(t,0)>0).map(TravelRules.LABELS::get).toList();
+            if(!liked.isEmpty())reasons.add(String.join("·",liked)+" 취향이 반영됐어요.");
+            if(!gameThemes.isEmpty())reasons.add("게임에서 발견한 "+String.join("·",gameThemes.stream().map(TravelRules.LABELS::get).toList())+" 테마와 이어져요.");
+            if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");if(selectedProvince!=null)reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
+            Candidate candidate=new Candidate(p.placeId(),p.regionId(),p.regionName(),p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion());
+            ranked.add(Map.entry(candidate,hasPreference?score.doubleValue():(g==null?0:g)));
+        }
+        ranked.sort(Comparator.<Map.Entry<Candidate,Double>>comparingDouble(Map.Entry::getValue).reversed().thenComparingLong(e->e.getKey().placeId()));
+        List<Candidate> candidates=ranked.stream().limit(12).map(Map.Entry::getKey).toList();
+        Result result=new Result("REC-V1",UUID.randomUUID().toString(),game,summary,candidates,candidates.isEmpty()?"조건에 맞는 여행지가 없어요. 테마나 지역 범위를 변경해 주세요.":null,context.condition(),context.preference(),"TAROT-MAP-V1","MBTI-MAP-V1",System.currentTimeMillis());
+        session.setAttribute("lastRecommendation",result);
+        return result;
+    }
+}

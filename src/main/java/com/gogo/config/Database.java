@@ -1,0 +1,60 @@
+package com.gogo.config;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.*;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class Database {
+    private static volatile boolean initialized;
+
+    public static Connection open() throws SQLException {
+        Map<String, String> config = new HashMap<>();
+        String file = System.getenv().getOrDefault("GOGO_ENV_FILE", ".env");
+        try {
+            if (Files.exists(Path.of(file))) {
+                for (String line : Files.readAllLines(Path.of(file), StandardCharsets.UTF_8)) {
+                    line = line.strip().replace("\uFEFF", "");
+                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    int equals = line.indexOf('=');
+                    if (equals < 1) continue;
+                    String value = line.substring(equals + 1).strip();
+                    if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))) value = value.substring(1, value.length() - 1);
+                    config.put(line.substring(0, equals).strip(), value);
+                }
+            }
+        } catch (IOException e) { throw new SQLException("Database configuration cannot be read", e); }
+        config.putAll(System.getenv());
+        String url = config.get("GOGO_DB_URL");
+        if (url == null || !url.startsWith("jdbc:mysql://")) throw new SQLException("GOGO_DB_URL is not configured");
+        try { Class.forName("com.mysql.cj.jdbc.Driver"); } catch (ClassNotFoundException e) { throw new SQLException(e); }
+        var properties = new java.util.Properties();
+        properties.setProperty("user", config.getOrDefault("GOGO_DB_USER", ""));
+        properties.setProperty("password", config.getOrDefault("GOGO_DB_PASSWORD", ""));
+        properties.setProperty("connectTimeout", "5000");
+        properties.setProperty("socketTimeout", "15000");
+        return DriverManager.getConnection(url, properties);
+    }
+
+    /** Additive initialization only: never execute the destructive draft db/schema.sql. */
+    public static synchronized void initialize() throws SQLException {
+        if (initialized) return;
+        try (Connection c = open(); var input = Database.class.getResourceAsStream("/db/init.sql")) {
+            if (input == null) throw new SQLException("Missing migration");
+            String sql = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            for (String statement : sql.split(";")) {
+                if (!statement.isBlank()) try (Statement s = c.createStatement()) { s.execute(statement); }
+            }
+            try (ResultSet columns = c.getMetaData().getColumns(c.getCatalog(), null, "SAVED_RECOMMENDATION", "VISIT_STATUS")) {
+                if (!columns.next()) try (Statement s = c.createStatement()) {
+                    s.execute("ALTER TABLE SAVED_RECOMMENDATION ADD COLUMN VISIT_STATUS VARCHAR(10) NOT NULL DEFAULT 'WISH'");
+                }
+            }
+            initialized = true;
+        } catch (IOException e) { throw new SQLException("Cannot load migrations", e); }
+    }
+    private Database() { }
+}

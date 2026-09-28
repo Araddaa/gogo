@@ -19,6 +19,18 @@ mvn clean package
 
 성공하면 `target/gogo.war`가 생성됩니다. 이를 Tomcat에 배포하면 애플리케이션 경로는 기본적으로 `/gogo`입니다. `/gogo/api/health`는 초기 연결 확인용 엔드포인트입니다.
 
+## 개발 서버 실행
+
+프로젝트 루트에서 다음 명령 하나로 개발용 Jetty 서버를 실행할 수 있습니다. 별도 Tomcat 설치나 WAR 복사는 필요하지 않습니다.
+
+```bash
+mvn jetty:run
+```
+
+실행 후 `http://localhost:8080/gogo/`로 접속합니다. `http://localhost:8080/gogo/api/health`에서 `{"status":"ok"}`가 나오면 Servlet도 정상입니다. 종료는 실행 중인 터미널에서 `Ctrl+C`를 누릅니다. 처음 실행할 때는 Maven이 서버 의존성을 다운로드하므로 시간이 걸릴 수 있습니다. 이미 Tomcat 등 다른 서버가 8080 포트를 사용 중이면 먼저 그 서버를 종료하세요.
+
+개발 서버는 변경된 웹 리소스와 컴파일된 클래스를 5초 간격으로 확인합니다. Java 코드를 수정했다면 IDE에서 컴파일하거나 서버를 재시작하세요. 최종 배포는 기존처럼 `mvn clean package`로 만든 WAR를 Tomcat 10.1에 올립니다.
+
 ## 디렉터리
 
 | 경로 | 책임 |

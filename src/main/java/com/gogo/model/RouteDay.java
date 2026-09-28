@@ -1,0 +1,41 @@
+package com.gogo.model;
+
+import java.util.List;
+
+/** 루트의 하루. 방문지와 카카오맵 길찾기 링크를 담는다. */
+public final class RouteDay {
+    private final int number;
+    private final List<RouteStop> stops;
+    private final List<String> legUrls;
+    private final String dayUrl, color;
+    private final double km;
+    private final int moveMinutes;
+
+    public RouteDay(int number, List<RouteStop> stops, String dayUrl, List<String> legUrls, String color, double km, int moveMinutes) {
+        this.number = number; this.stops = List.copyOf(stops); this.dayUrl = dayUrl; this.legUrls = List.copyOf(legUrls);
+        this.color = color; this.km = km; this.moveMinutes = moveMinutes;
+    }
+
+    public int getNumber() { return number; }
+    public List<RouteStop> getStops() { return stops; }
+    /** 하루 전체를 경유지로 넣은 길찾기 링크. 대중교통은 경유지를 지원하지 않아 null. */
+    public String getDayUrl() { return dayUrl; }
+    /** 구간별 길찾기 링크 (stops[i] → stops[i+1]). */
+    public List<String> getLegUrls() { return legUrls; }
+    public String getColor() { return color; }
+    public String getKmText() { return Math.round(km) + "km"; }
+    public String getMoveText() { return RouteDay.duration(moveMinutes); }
+    public String getStart() { return stops.get(0).getArrive(); }
+    public String getEnd() { return stops.get(stops.size() - 1).getLeave(); }
+    /** SVG polyline points (지도 좌표). */
+    public String getPoints() {
+        StringBuilder out = new StringBuilder();
+        for (RouteStop s : stops) out.append(out.isEmpty() ? "" : " ").append(Math.round(s.getX() * 10) / 10.0).append(',').append(Math.round(s.getY() * 10) / 10.0);
+        return out.toString();
+    }
+
+    public static String duration(int minutes) {
+        if (minutes < 60) return minutes + "분";
+        return minutes / 60 + "시간" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + "분");
+    }
+}

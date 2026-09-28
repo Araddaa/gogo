@@ -72,6 +72,11 @@ public final class DartBoard {
 
     public Optional<District> district(String code) { return districts.stream().filter(d -> d.code.equals(code)).findFirst(); }
 
+    /** 지도 좌표 사각형 [minX, minY, maxX, maxY]에 걸치는 시·군·구. 확대 지도에서 보이는 곳만 그릴 때 쓴다. */
+    public List<District> districtsIn(double[] box) {
+        return districts.stream().filter(d -> d.box[2] >= box[0] && d.box[0] <= box[2] && d.box[3] >= box[1] && d.box[1] <= box[3]).toList();
+    }
+
     /** 실제 위경도를 지도 좌표로. 울릉군처럼 인셋으로 옮긴 곳은 옮긴 자리로 보낸다. */
     public double[] project(double latitude, double longitude) {
         double lng = longitude, lat = latitude;

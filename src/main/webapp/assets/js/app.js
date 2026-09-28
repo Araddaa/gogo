@@ -169,6 +169,8 @@
         $('#profile-button').setAttribute('aria-label',user ? '내 계정' : '로그인');
         $('#start-login').textContent = user ? '나의 여행 시작하기 →' : '로그인하고 시작하기 →';
         $('#save-result').textContent = savedResultId ? '보관한 여행 보기 →' : user ? '여행 보관하기 ♡' : '로그인하고 보관하기 ♡';
+        // 보관함에서 연 결과는 그 보관 항목으로, 방금 받은 결과는 세션의 추천으로 루트를 짠다 (/route JSP).
+        $('#result-route').href = `${context}/route${savedResultId ? `?saved=${savedResultId}` : ''}`;
     }
     function openLogin(callback) {
         afterLogin = callback; register = false; setAuthMode(); $('#login-dialog').showModal();
@@ -308,4 +310,3 @@
     });
     route();initialize();
 })();
-

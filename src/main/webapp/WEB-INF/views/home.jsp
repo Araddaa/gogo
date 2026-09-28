@@ -27,7 +27,7 @@
     <section id="screen-result" class="screen result-page" hidden aria-labelledby="result-title">
         <div class="result-hero" id="result-hero"><span class="eyebrow">FOR YOUR NEXT TRIP</span><span class="region-badge" id="result-region"></span><h1 id="result-title" tabindex="-1"></h1><p id="result-description"></p><div class="result-tags" id="result-tags"></div><span class="result-illustration" aria-hidden="true">✳</span></div>
         <div class="result-body"><div class="result-section-heading"><div><span class="eyebrow">CURATED SPOTS</span><h2>감감이 고른 국내 여행지</h2></div><span class="score-badge" id="result-score"></span></div><p id="result-reason" class="result-reason"></p><div class="place-grid" id="result-places"></div></div>
-        <div class="result-actions"><a class="button secondary" href="#games">다시 발견하기</a><button class="button primary" id="save-result">로그인하고 보관하기 <span>♡</span></button></div>
+        <div class="result-actions"><a class="button secondary" href="#games">다시 발견하기</a><a class="button secondary" id="result-route" href="${pageContext.request.contextPath}/route">여행 루트 짜기 <span>↝</span></a><button class="button primary" id="save-result">로그인하고 보관하기 <span>♡</span></button></div>
     </section>
     <section id="screen-archive" class="screen page archive-page" hidden aria-labelledby="archive-title">
         <div class="page-heading"><span class="eyebrow">MY ARCHIVE</span><h1 id="archive-title" tabindex="-1">다시 가고 싶은 여행을<br><mark>차곡차곡.</mark></h1><p>게임으로 발견하고 저장한 여행지를 모아봤어요.</p><div class="archive-stats"><div><b id="archive-count">0</b><small>저장한 여행</small></div><div><b id="archive-regions">0</b><small>새로운 지역</small></div></div></div>

@@ -60,6 +60,16 @@ public final class Database {
                     s.execute("ALTER TABLE SAVED_RECOMMENDATION ADD COLUMN VISIT_STATUS VARCHAR(10) NOT NULL DEFAULT 'WISH'");
                 }
             }
+            try (ResultSet columns = c.getMetaData().getColumns(c.getCatalog(), null, "APP_USER", "IS_ACTIVE")) {
+                if (!columns.next()) try (Statement s = c.createStatement()) {
+                    s.execute("ALTER TABLE APP_USER ADD COLUMN IS_ACTIVE TINYINT(1) NOT NULL DEFAULT 1");
+                }
+            }
+            try (ResultSet columns = c.getMetaData().getColumns(c.getCatalog(), null, "APP_USER", "DEACTIVATED_AT")) {
+                if (!columns.next()) try (Statement s = c.createStatement()) {
+                    s.execute("ALTER TABLE APP_USER ADD COLUMN DEACTIVATED_AT DATETIME NULL");
+                }
+            }
             initialized = true;
         } catch (IOException e) { throw new SQLException("Cannot load migrations", e); }
     }

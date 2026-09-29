@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.*;
 
-@WebServlet(urlPatterns={"/api/catalog","/api/preferences","/api/roulette","/api/recommendations","/api/saved-recommendations"})
+@WebServlet(urlPatterns={"/api/catalog","/api/preferences","/api/roulette","/api/recommendations","/api/saved-recommendations","/api/mypage"})
 public class TravelServlet extends HttpServlet {
     private final TravelRepository travel=new TravelRepository();
     private final SavedRepository saved=new SavedRepository();
@@ -21,6 +21,20 @@ public class TravelServlet extends HttpServlet {
             Database.initialize();Object result;
             if(req.getServletPath().equals("/api/catalog")){var places=travel.places();result=Map.of("regions",travel.regions(places),"provinces",travel.provinces(places),"themes",TravelRules.LABELS,"placeCount",places.size(),"cards",TravelRules.CARDS);}
             else if(req.getServletPath().equals("/api/saved-recommendations")){User user=requireUser(req);Long id=null;if(req.getParameter("savedId")!=null){try{id=Long.parseLong(req.getParameter("savedId"));if(id<1)throw new NumberFormatException();}catch(NumberFormatException e){throw new ApiException(400,"보관 항목을 확인해 주세요.");}}result=saved.list(user.userId(),id);}
+            else if(req.getServletPath().equals("/api/mypage")){
+                User user=requireUser(req);
+                var details=users.profileDetails(user.userId());
+                var stats=saved.stats(user.userId());
+                Map<String,Object> profile=new LinkedHashMap<>();
+                profile.put("user",user);
+                profile.put("preferences",users.preferences(user.userId()));
+                profile.put("mbtiType",details.mbtiTypeCode());
+                profile.put("travelStyleCode",details.travelStyleCode());
+                profile.put("transportCode",details.transportCode());
+                profile.put("savedCount",stats.savedCount());
+                profile.put("visitedCount",stats.visitedCount());
+                result=profile;
+            }
             else throw new ApiException(405,"지원하지 않는 요청 방식입니다.");
             resp.getWriter().write(Json.GSON.toJson(result));
         }catch(SQLException e){ApiFilter.databaseError(resp,e);}

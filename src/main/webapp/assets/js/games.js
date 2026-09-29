@@ -108,11 +108,12 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         const summary = next.gameSummary, top = next.candidates[0];
         const province = summary.provinceName || top.provinceName || '새로운 여행';
         let title = province + ', 도착!', description = '당신의 다음 목적지가 정해졌어요.', symbol = '↗';
-        if (next.gameType === 'MBTI') { title = summary.mbtiType + ' 여행자'; description = '열두 번의 선택으로 나만의 여행 이야기를 완성했어요.'; symbol = '✳'; }
+        if (next.gameType === 'TAROT') { title = summary.cardName; description = cardArt[summary.cardId]?.[1] || '오늘의 카드가 이끄는 여행'; symbol = cardArt[summary.cardId]?.[0] || '✧'; }
+        if (next.gameType === 'MBTI') { title = bridge.travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'; description = '열두 번의 선택이 가리킨 풍경이에요. 이제 그 분위기를 닮은 여행지를 만나보세요.'; symbol = '✳'; }
         $('#game-reveal-title').textContent = title;
         $('#game-reveal-description').textContent = description;
         $('#game-reveal-symbol').textContent = symbol;
-        $('#game-reveal-eyebrow').textContent = next.gameType === 'MBTI' ? 'YOUR TRAVEL CHARACTER' : 'DESTINATION UNLOCKED';
+        $('#game-reveal-eyebrow').textContent = next.gameType === 'MBTI' ? summary.mbtiType + ' · YOUR TRAVEL CHARACTER' : next.gameType === 'TAROT' ? 'YOUR TRAVEL CARD' : 'DESTINATION UNLOCKED';
         $('#game-reveal-detail').textContent = next.candidates.length > 1 ? top.name + ' 외 ' + (next.candidates.length - 1) + '곳의 여행지를 확인해 보세요.' : top.name + ' 여행지를 확인해 보세요.';
         if (!dialog.open) dialog.showModal();
         $('#game-reveal-go').focus();

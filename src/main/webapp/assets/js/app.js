@@ -16,6 +16,17 @@
     ];
     const themeNames = Object.fromEntries(themes.map(([id, label]) => [id, label]));
     const gameNames = { DART: '다트 여행 지도', ROULETTE: '지역 룰렛', MBTI: '성향 테스트', TAROT: '여행 타로' };
+    // 여행 성향 검사 결과를 심리 진단이 아닌 여행 이야기로 표현한다.
+    const travelCharacters = {
+        ESTJ: '도시의 이야기를 읽는 여행자', ESTP: '골목 끝 바다를 찾는 여행자',
+        ESFJ: '한 도시의 맛을 모으는 여행자', ESFP: '도시의 오후를 즐기는 여행자',
+        ENTJ: '움직이며 문화를 만나는 여행자', ENTP: '파도 너머로 향하는 여행자',
+        ENFJ: '길 위의 맛을 찾는 여행자', ENFP: '카페를 따라 걷는 여행자',
+        ISTJ: '오래된 이야기에 쉬어 가는 여행자', ISTP: '파도 곁에 머무는 여행자',
+        ISFJ: '따뜻한 한 끼를 품는 여행자', ISFP: '작은 카페에 머무는 여행자',
+        INTJ: '숲길의 이야기를 찾는 여행자', INTP: '숲과 바다 사이를 걷는 여행자',
+        INFJ: '풍경과 한 끼를 기억하는 여행자', INFP: '초록빛 쉼표를 찾는 여행자'
+    };
     // The server scores three questions per EI / SN / TF / JP axis in this exact order.
     const questions = [
         ['여행지에서 처음 만난 사람들과, 나는?', '먼저 말을 걸며 이야기를 나눈다', '혼자 풍경을 느끼는 시간이 좋다'],
@@ -42,6 +53,93 @@
     let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
     let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null;
     let register = false, afterLogin = null, toastTimer;
+    const topbar = $('.topbar');
+    let lastScrollY = window.scrollY, scrollDirection = 0, scrollDistance = 0;
+    const heroSlides = [
+        { region:'부산', title:'부산의 골목에서', index:'01 — BUSAN, KOREA', image:`${context}/assets/images/busan-village.jpg`, alt:'부산의 알록달록한 산복마을 풍경', tone:'light' },
+        { region:'서울', title:'서울의 밤거리에서', index:'02 — SEOUL, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Seoul%2C_South_Korea_%28Unsplash%29.jpg/1920px-Seoul%2C_South_Korea_%28Unsplash%29.jpg', alt:'밤에 빛나는 서울 도심 풍경', credit:'Alexandre Chambon · CC0', source:'https://commons.wikimedia.org/wiki/File:Seoul,_South_Korea_(Unsplash).jpg', tone:'light' },
+        { region:'제주', title:'제주의 푸른 해안에서', index:'03 — JEJU, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Seongsan_Ilchulbong_01.jpg/1920px-Seongsan_Ilchulbong_01.jpg', alt:'제주 성산일출봉과 해안 풍경', credit:'Bernard Gagnon · CC0', source:'https://commons.wikimedia.org/wiki/File:Seongsan_Ilchulbong_01.jpg', tone:'dark' },
+        { region:'경주', title:'경주의 오래된 시간 속에서', index:'04 — GYEONGJU, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Bulguksa_Temple%2C_Gyeongju_-_Bulguska2632.jpg/1920px-Bulguksa_Temple%2C_Gyeongju_-_Bulguska2632.jpg', alt:'경주 불국사 경내 풍경', credit:'lumoplank · CC0', source:'https://commons.wikimedia.org/wiki/File:Bulguksa_Temple,_Gyeongju_-_Bulguska2632.jpg', tone:'dark' }
+    ];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let heroIndex = 0, heroTimer = null, heroBusy = false;
+    const failedHeroSlides = new Set();
+    const photoSplit = 1.04 / 2.04 * 100;
+    const photoExpandMedia = window.matchMedia('(min-width: 761px)');
+    let photoLeft = photoSplit, photoExpanded = false, photoPointerId = null;
+    let photoDragStartX = 0, photoDragStartLeft = photoSplit, photoDidDrag = false, ignorePhotoClickUntil = 0;
+
+    function setPhotoExpanded(expanded) {
+        photoExpanded = expanded;
+        photoLeft = expanded ? 0 : photoSplit;
+        const page = $('#screen-start');
+        page.style.setProperty('--photo-left', `${photoLeft}%`);
+        page.classList.toggle('is-photo-expanded', expanded);
+        const handle = $('#photo-reveal-handle');
+        handle.setAttribute('aria-expanded', String(expanded));
+        handle.setAttribute('aria-label', expanded ? '오른쪽으로 드래그하거나 눌러 원래 화면으로 돌아가기' : '왼쪽으로 드래그하거나 눌러 사진 전체 보기');
+        handle.title = expanded ? '오른쪽으로 드래그하거나 클릭해 원래대로' : '왼쪽으로 드래그하거나 클릭해 사진 펼치기';
+        $('#photo-handle-arrow').textContent = expanded ? '→' : '←';
+        $('#photo-handle-label').textContent = expanded ? '돌아가기' : '펼치기';
+    }
+
+    function setHeroLayout(layout) {
+        if (layout === 'full') setPhotoExpanded(false);
+        $('#screen-start').classList.toggle('is-full-photo-mode', layout === 'full');
+        $$('[data-hero-layout]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.heroLayout === layout)));
+    }
+
+    function finishPhotoDrag(cancelled = false) {
+        if (photoPointerId === null) return;
+        photoPointerId = null;
+        $('#screen-start').classList.remove('is-photo-dragging');
+        if (!photoDidDrag) { if (cancelled) setPhotoExpanded(photoExpanded); return; } // A regular click toggles the photo instead.
+        setPhotoExpanded(cancelled ? photoDragStartLeft === 0 : photoLeft < photoSplit / 2);
+        ignorePhotoClickUntil = Date.now() + 400;
+    }
+
+    function startHeroCarousel() {
+        if (heroTimer || current !== 'start' || document.hidden || reducedMotion.matches) return;
+        heroTimer = window.setInterval(advanceHero, 7000);
+    }
+    function stopHeroCarousel() { window.clearInterval(heroTimer); heroTimer = null; }
+    async function advanceHero() {
+        if (heroBusy || current !== 'start' || document.hidden) return;
+        let nextIndex = (heroIndex + 1) % heroSlides.length;
+        while (failedHeroSlides.has(nextIndex) && nextIndex !== heroIndex) nextIndex = (nextIndex + 1) % heroSlides.length;
+        if (nextIndex === heroIndex) { stopHeroCarousel(); return; }
+        heroBusy = true;
+        const slide = heroSlides[nextIndex];
+        try {
+            const preload = new Image();
+            preload.src = slide.image;
+            await preload.decode();
+            if (current !== 'start' || document.hidden) { heroBusy = false; return; }
+            const visual = $('#hero-visual');
+            const oldPhoto = $('.hero-photo.is-active', visual);
+            const newPhoto = $('.hero-photo:not(.is-active)', visual);
+            newPhoto.src = slide.image;
+            newPhoto.alt = slide.alt;
+            newPhoto.removeAttribute('aria-hidden');
+            visual.classList.add('is-changing');
+            newPhoto.classList.add('is-active');
+            oldPhoto.classList.remove('is-active');
+            oldPhoto.setAttribute('aria-hidden', 'true');
+            heroIndex = nextIndex;
+            window.setTimeout(() => {
+                $('#hero-photo-title').textContent = slide.title;
+                $('#hero-region-name').textContent = `${slide.region} 어때요?`;
+                $('#hero-next').setAttribute('aria-label', `다음 지역 사진 보기 · 현재 ${slide.region}`);
+                $('#hero-photo-index').textContent = slide.index;
+                $('#screen-start').dataset.photoTone = slide.tone;
+                const credit = $('#hero-photo-credit');
+                credit.hidden = !slide.source;
+                if (slide.source) { credit.href = slide.source; credit.textContent = `사진: ${slide.credit}`; }
+                visual.classList.remove('is-changing');
+            }, reducedMotion.matches ? 0 : 300);
+            window.setTimeout(() => { heroBusy = false; }, reducedMotion.matches ? 0 : 1200);
+        } catch { failedHeroSlides.add(nextIndex); heroBusy = false; } // Keep the current photo and caption if the next image cannot load.
+    }
 
     function node(tag, className, text) {
         const el = document.createElement(tag);
@@ -88,6 +186,23 @@
         finally { button.disabled = false; }
     }
     function go(screen) { if (location.hash === `#${screen}`) route(); else location.hash = screen; }
+    function updateHeaderVisibility() {
+        const y = Math.max(0, window.scrollY);
+        const delta = y - lastScrollY;
+        lastScrollY = y;
+        if (y <= 12) {
+            topbar.classList.remove('is-scroll-hidden');
+            scrollDirection = 0;
+            scrollDistance = 0;
+            return;
+        }
+        if (Math.abs(delta) < 1) return;
+        const direction = Math.sign(delta);
+        if (direction !== scrollDirection) { scrollDirection = direction; scrollDistance = 0; }
+        scrollDistance += Math.abs(delta);
+        if (direction > 0 && y > topbar.offsetHeight - 12 && scrollDistance > 20 && !topbar.contains(document.activeElement)) topbar.classList.add('is-scroll-hidden');
+        if (direction < 0 && scrollDistance > 12) topbar.classList.remove('is-scroll-hidden');
+    }
     function route() {
         let screen = location.hash.slice(1) || 'start';
         if (screen === 'main-content') { $('#main-content').focus(); return; }
@@ -95,12 +210,18 @@
         if (!$(`#screen-${CSS.escape(screen)}`)) screen = 'start';
         if (screen === 'result' && !result) screen = 'games';
         current = screen;
+        if (screen === 'start') startHeroCarousel(); else stopHeroCarousel();
         $$('.screen').forEach(el => { el.hidden = el.id !== `screen-${screen}`; });
         $$('.topbar nav a').forEach(el => el.setAttribute('aria-current', el.hash === `#${screen}` ? 'page' : 'false'));
         arcade?.enter(screen);
         if (screen === 'archive') loadArchive();
-        document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함' })[screen]} · 감감 gogo`;
+        if (screen === 'mypage') loadMyPage();
+        document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
+        topbar.classList.remove('is-scroll-hidden');
+        lastScrollY = 0;
+        scrollDirection = 0;
+        scrollDistance = 0;
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
     }
     function preferences() { return Object.fromEntries(themes.map(([id]) => [id, $(`input[name="preference"][value="${id}"]`).checked ? 2 : 0])); }
@@ -159,6 +280,7 @@
             arcade?.refresh();
             if (location.hash === '#result' && result) route();
             if (current === 'archive') await loadArchive();
+            if (current === 'mypage') await loadMyPage();
         } catch (error) {
             ready = false; $('#connection-error span').textContent = error.message; $('#connection-error').hidden = false;
         } finally { $('#retry-connection').disabled = false; }
@@ -253,7 +375,7 @@
         $('#result-title').replaceChildren(document.createTextNode('이번 여행은,'),document.createElement('br'),document.createTextNode(`${top.name} 어때요?`));
         $('#result-description').textContent = top.reasons.join(' ');
         const summary = value.gameSummary;
-        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `나의 여행 성향: ${summary.mbtiType}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
+        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
         $('#result-reason').textContent = `${detail} · 조건에 맞는 여행지 ${value.candidates.length}곳`;
         $('#result-score').textContent = top.score === null ? '새로운 여행 발견' : `추천 점수 ${top.score}/100`;
         $('#result-tags').replaceChildren();
@@ -291,6 +413,45 @@
         $('#archive-empty h2').textContent=user?'아직 펼치지 않은 여행이 기다려요.':'나만의 여행을 모아보세요.';
         $('#archive-empty p').textContent=user?'마음에 드는 추천 결과를 보관해 보세요.':'로그인하면 저장한 여행을 언제든 다시 볼 수 있어요.';
     }
+    async function loadMyPage() {
+        const requestedUser = user?.userId;
+        if (!requestedUser) { renderMyPage(null); return; }
+        try {
+            const profile = await api('/mypage');
+            if (user?.userId !== requestedUser || current !== 'mypage') return;
+            renderMyPage(profile);
+        } catch (error) {
+            if (user?.userId !== requestedUser) { renderMyPage(null); return; }
+            $('#mypage-content').hidden = true;
+            $('#mypage-guest').hidden = false;
+            $('#mypage-guest h2').textContent = '마이페이지를 불러오지 못했어요.';
+            $('#mypage-guest p').textContent = error.message;
+            $('#mypage-login').hidden = !!user;
+        }
+    }
+    function renderMyPage(profile) {
+        $('#mypage-content').hidden = !profile;
+        $('#mypage-guest').hidden = !!profile;
+        if (!profile) {
+            $('#mypage-guest h2').textContent = '로그인하고 나의 여행을 만나보세요.';
+            $('#mypage-guest p').textContent = '저장한 취향과 여행 보관함을 이곳에서 확인할 수 있어요.';
+            $('#mypage-login').hidden = false;
+            $('#mypage-nickname').textContent = '';
+            $('#mypage-login-id').textContent = '';
+            $('#mypage-themes').replaceChildren();
+            return;
+        }
+        $('#mypage-avatar').textContent = profile.user.nickname.slice(0, 1);
+        $('#mypage-nickname').textContent = profile.user.nickname;
+        $('#mypage-login-id').textContent = `@${profile.user.loginId}`;
+        $('#mypage-character').textContent = profile.mbtiType ? travelCharacters[profile.mbtiType] || '나만의 여행을 찾는 여행자' : '아직 여행 성향을 발견하지 않았어요.';
+        $('#mypage-mbti').hidden = !profile.mbtiType;
+        $('#mypage-mbti').textContent = profile.mbtiType ? `여행 성향 ${profile.mbtiType}` : '';
+        $('#mypage-saved-count').textContent = profile.savedCount;
+        $('#mypage-visited-count').textContent = profile.visitedCount;
+        const selected = themes.filter(([id]) => Number(profile.preferences?.[id]) > 0);
+        $('#mypage-themes').replaceChildren(...(selected.length ? selected.map(([id, label]) => node('span', 'mypage-theme', `#${label}`)) : [node('p', 'mypage-empty-taste', '아직 저장된 기본 취향이 없어요. 취향 설정에서 골라보세요.') ]));
+    }
 
     $('#preference-grid').addEventListener('change',updatePreferences);
     $('#preferences-next').addEventListener('click',()=>action($('#preferences-next'),async()=>{await api('/preferences',{preferences:preferences()});go('conditions');}));
@@ -299,7 +460,35 @@
     }));
     $('#start-guest').addEventListener('click',()=>go('preferences'));
     $('#start-login').addEventListener('click',()=>user?go('preferences'):openLogin(()=>go('preferences')));
+    $('#hero-next').addEventListener('click',()=>{stopHeroCarousel();advanceHero();startHeroCarousel();});
+    $$('[data-hero-layout]').forEach(button => button.addEventListener('click', () => setHeroLayout(button.dataset.heroLayout)));
+    const photoHandle = $('#photo-reveal-handle');
+    photoHandle.addEventListener('pointerdown', event => {
+        if (!photoExpandMedia.matches || $('#screen-start').classList.contains('is-full-photo-mode') || event.button !== 0) return;
+        event.preventDefault();
+        photoHandle.focus({ preventScroll:true });
+        photoPointerId = event.pointerId;
+        photoDragStartX = event.clientX;
+        photoDragStartLeft = photoLeft;
+        photoDidDrag = false;
+        $('#screen-start').classList.add('is-photo-dragging');
+        photoHandle.setPointerCapture(event.pointerId);
+    });
+    photoHandle.addEventListener('pointermove', event => {
+        if (photoPointerId !== event.pointerId) return;
+        const delta = event.clientX - photoDragStartX;
+        if (Math.abs(delta) > 5) photoDidDrag = true;
+        photoLeft = Math.min(photoSplit, Math.max(0, photoDragStartLeft + delta / $('#screen-start').getBoundingClientRect().width * 100));
+        $('#screen-start').style.setProperty('--photo-left', `${photoLeft}%`);
+    });
+    photoHandle.addEventListener('pointerup', event => { if (photoPointerId === event.pointerId) finishPhotoDrag(); });
+    photoHandle.addEventListener('pointercancel', event => { if (photoPointerId === event.pointerId) finishPhotoDrag(true); });
+    photoHandle.addEventListener('click', () => { if (Date.now() < ignorePhotoClickUntil) return; if (photoExpandMedia.matches && !$('#screen-start').classList.contains('is-full-photo-mode')) setPhotoExpanded(!photoExpanded); });
+    photoExpandMedia.addEventListener('change', () => { if (!photoExpandMedia.matches) setPhotoExpanded(false); });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHeroCarousel();else startHeroCarousel();});
+    reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)stopHeroCarousel();else startHeroCarousel();});
     $('#profile-button').addEventListener('click',()=>{if(user){$('#account-title').textContent=`${user.nickname}님, 반가워요.`;$('#account-dialog').showModal();}else openLogin(()=>{});});
+    $('#mypage-login').addEventListener('click',()=>openLogin(loadMyPage));
     $('#auth-toggle').addEventListener('click',()=>{register=!register;setAuthMode();});
     $('#continue-guest').addEventListener('click',()=>{$('#login-dialog').close();afterLogin=null;if(current==='start')go('preferences');});
     $$('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
@@ -313,6 +502,39 @@
         finally{$('#login-submit').disabled=false;}
     });
     $('#account-archive').addEventListener('click',()=>{$('#account-dialog').close();go('archive');});
+    $('#account-mypage').addEventListener('click',()=>{$('#account-dialog').close();go('mypage');});
+    function bindAccountForm(selector, path, validate, onSuccess) {
+        const form = $(selector);
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = $('button[type="submit"]', form);
+            const errorNode = $('.form-error', form);
+            const data = Object.fromEntries(new FormData(form));
+            errorNode.textContent = validate(data) || '';
+            if (errorNode.textContent) return;
+            button.disabled = true;
+            try {
+                const response = await api(path, data);
+                form.reset();
+                await onSuccess(response);
+            } catch (error) { errorNode.textContent = error.message; }
+            finally { button.disabled = false; }
+        });
+    }
+    bindAccountForm('#change-id-form', '/auth/change-id', data => data.newLoginId.trim().toLowerCase() === user?.loginId ? '현재 아이디와 다른 아이디를 입력해 주세요.' : '', async response => {
+        user = response.user;
+        updateAccount();
+        await loadMyPage();
+        notify('아이디가 변경됐어요. 다음 로그인부터 새 아이디를 사용해 주세요.');
+    });
+    bindAccountForm('#change-password-form', '/auth/change-password', data => data.newPassword !== data.newPasswordConfirm ? '새 비밀번호 확인이 일치하지 않습니다.' : data.currentPassword === data.newPassword ? '현재와 다른 비밀번호를 입력해 주세요.' : '', async () => {
+        sessionStorage.setItem('gogo-account-notice', '비밀번호가 변경됐어요. 새 비밀번호로 다시 로그인해 주세요.');
+        location.replace(`${context}/#start`);
+    });
+    bindAccountForm('#deactivate-account-form', '/auth/deactivate-account', data => data.confirmation !== '탈퇴' ? '확인란에 ‘탈퇴’를 입력해 주세요.' : !window.confirm('정말 계정을 비활성화할까요? 로그인할 수 없게 되지만 저장한 데이터는 DB에 남습니다.') ? '회원 탈퇴를 취소했어요.' : '', async () => {
+        sessionStorage.setItem('gogo-account-notice', '계정이 비활성화됐어요.');
+        location.replace(`${context}/#start`);
+    });
     $('#logout').addEventListener('click',()=>action($('#logout'),async()=>{
         await api('/auth/logout',{}); user=null;result=null;savedItems=[];savedResultId=null;arcade.reset();
         $('#result-places').replaceChildren();$('#archive-places').replaceChildren();$$('input[name="preference"]').forEach(el=>{el.checked=false;});$('#conditions-form').reset();updatePreferences();updateAccount();$('#account-dialog').close();go('start');await initialize();notify('로그아웃했어요.');
@@ -322,11 +544,15 @@
     $$('[data-archive-filter]').forEach(button=>button.addEventListener('click',()=>{archiveFilter=button.dataset.archiveFilter;$$('[data-archive-filter]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));renderArchive();}));
     $('#retry-connection').addEventListener('click',initialize);
     window.addEventListener('hashchange',route);
+    window.addEventListener('scroll',updateHeaderVisibility,{ passive:true });
+    topbar.addEventListener('focusin',()=>topbar.classList.remove('is-scroll-hidden'));
     initForms();
     arcade = window.createGogoArcade({
-        getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions,
+        getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,
         recommend: requestRecommendation, spin: () => api('/roulette', { ...payload(), spinScope: 'PROVINCE' }),
         onResult: next => { result = next; savedResultId = null; renderResult(next); }, go
     });
+    const accountNotice = sessionStorage.getItem('gogo-account-notice');
+    if (accountNotice) { sessionStorage.removeItem('gogo-account-notice'); notify(accountNotice); }
     route();initialize();
 })();

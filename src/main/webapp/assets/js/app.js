@@ -16,6 +16,17 @@
     ];
     const themeNames = Object.fromEntries(themes.map(([id, label]) => [id, label]));
     const gameNames = { DART: '다트 여행 지도', ROULETTE: '지역 룰렛', MBTI: '성향 테스트', TAROT: '여행 타로' };
+    // 여행 성향 검사 결과를 심리 진단이 아닌 여행 이야기로 표현한다.
+    const travelCharacters = {
+        ESTJ: '도시의 이야기를 읽는 여행자', ESTP: '골목 끝 바다를 찾는 여행자',
+        ESFJ: '한 도시의 맛을 모으는 여행자', ESFP: '도시의 오후를 즐기는 여행자',
+        ENTJ: '움직이며 문화를 만나는 여행자', ENTP: '파도 너머로 향하는 여행자',
+        ENFJ: '길 위의 맛을 찾는 여행자', ENFP: '카페를 따라 걷는 여행자',
+        ISTJ: '오래된 이야기에 쉬어 가는 여행자', ISTP: '파도 곁에 머무는 여행자',
+        ISFJ: '따뜻한 한 끼를 품는 여행자', ISFP: '작은 카페에 머무는 여행자',
+        INTJ: '숲길의 이야기를 찾는 여행자', INTP: '숲과 바다 사이를 걷는 여행자',
+        INFJ: '풍경과 한 끼를 기억하는 여행자', INFP: '초록빛 쉼표를 찾는 여행자'
+    };
     // The server scores three questions per EI / SN / TF / JP axis in this exact order.
     const questions = [
         ['여행지에서 처음 만난 사람들과, 나는?', '먼저 말을 걸며 이야기를 나눈다', '혼자 풍경을 느끼는 시간이 좋다'],
@@ -253,7 +264,7 @@
         $('#result-title').replaceChildren(document.createTextNode('이번 여행은,'),document.createElement('br'),document.createTextNode(`${top.name} 어때요?`));
         $('#result-description').textContent = top.reasons.join(' ');
         const summary = value.gameSummary;
-        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `나의 여행 성향: ${summary.mbtiType}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
+        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
         $('#result-reason').textContent = `${detail} · 조건에 맞는 여행지 ${value.candidates.length}곳`;
         $('#result-score').textContent = top.score === null ? '새로운 여행 발견' : `추천 점수 ${top.score}/100`;
         $('#result-tags').replaceChildren();
@@ -324,7 +335,7 @@
     window.addEventListener('hashchange',route);
     initForms();
     arcade = window.createGogoArcade({
-        getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions,
+        getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,
         recommend: requestRecommendation, spin: () => api('/roulette', { ...payload(), spinScope: 'PROVINCE' }),
         onResult: next => { result = next; savedResultId = null; renderResult(next); }, go
     });

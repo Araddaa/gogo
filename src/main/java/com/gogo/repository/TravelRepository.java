@@ -51,7 +51,7 @@ public final class TravelRepository {
                     code, NationalAreas.name(code), r.getString("PLACE_NAME"), r.getString("ADDRESS"),
                     r.getDouble("LATITUDE"), r.getDouble("LONGITUDE"), r.getString("SOURCE_CODE"),
                     r.getString("EXTERNAL_ID"), r.getString("TAG_MAPPING_VERSION"), List.of(r.getString("THEMES").split(",")),
-                    r.getString("CONTENT_TYPE_ID")));
+                    r.getString("CONTENT_TYPE_ID"), r.getString("IMAGE_URL"), r.getString("IMAGE_COPYRIGHT_CODE")));
             }
             return out;
         }

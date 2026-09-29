@@ -190,7 +190,23 @@
     function art(place, game) {
         const scene = place.themes?.includes('SEA') ? 'SEA' : place.themes?.[0] || 'NATURE';
         const container = node('span',`place-art scene-${scene}`); container.setAttribute('role','img'); container.setAttribute('aria-label','여행 테마 일러스트');
-        container.append(node('span','art-sun'),node('span','art-land'),node('span','art-detail'),node('span','place-art-label',`KOREA · ${placeLocation(place)}`));
+        container.append(node('span','art-sun'),node('span','art-land'),node('span','art-detail'));
+        if (typeof place.imageUrl === 'string' && place.imageUrl.length <= 2048) {
+            try {
+                const url = new URL(place.imageUrl);
+                if (url.protocol === 'https:' && !url.username && !url.password) {
+                    const photo = node('img','place-photo');
+                    photo.alt = ''; photo.loading = 'lazy'; photo.decoding = 'async'; photo.referrerPolicy = 'no-referrer';
+                    photo.addEventListener('load',() => { container.classList.add('has-photo'); container.setAttribute('aria-label',`${place.name} 대표 사진`); });
+                    photo.addEventListener('error',() => photo.remove());
+                    photo.src = url.href;
+                    container.append(photo);
+                    if (place.imageCopyrightCode === 'Type3') container.classList.add('photo-type3');
+                    if (place.source?.sourceCode === 'KTO_TOURAPI') container.append(node('span','photo-credit','사진: 한국관광공사'));
+                }
+            } catch (_) { /* 잘못된 사진 주소는 기본 일러스트로 표시한다. */ }
+        }
+        container.append(node('span','place-art-label',`KOREA · ${placeLocation(place)}`));
         if (game) container.append(node('span','card-game-label',gameNames[game] || '여행 추천')); return container;
     }
     function placeCard(place, snapshot, entry) {
@@ -223,6 +239,10 @@
             const source=node('a','text-button','공공데이터 관광지 출처 보기 ↗');source.href='https://www.data.go.kr/data/15021141/standard.do';source.target='_blank';source.rel='noopener noreferrer';detail.append(source);
         }else if(place.source?.sourceCode==='VISIT_KOREA'&&/^[a-f0-9-]{36}$/.test(place.source.externalId)){
             const source=node('a','text-button','한국관광공사 안내 보기 ↗');source.href='https://access.visitkorea.or.kr/ms/detail.do?cotId='+place.source.externalId;source.target='_blank';source.rel='noopener noreferrer';detail.append(source);
+        }
+        if (place.source?.sourceCode === 'KTO_TOURAPI' && place.imageUrl) {
+            const copyright = place.imageCopyrightCode === 'Type3' ? '공공누리 제3유형' : place.imageCopyrightCode === 'Type1' ? '공공누리 제1유형' : '';
+            detail.append(node('p','micro',`사진 제공: 한국관광공사${copyright ? ` · ${copyright}` : ''}`));
         }
         $('#place-dialog').showModal();
     }

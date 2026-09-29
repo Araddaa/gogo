@@ -9,7 +9,7 @@ import java.sql.SQLException;
 import java.util.*;
 
 public final class RecommendationService {
-    public record Candidate(long placeId,long regionId,String regionName,String provinceCode,String provinceName,String name,String address,double latitude,double longitude,List<String> themes,Integer score,List<String> reasons,Map<String,String> source,String tagMappingVersion){}
+    public record Candidate(long placeId,long regionId,String regionName,String provinceCode,String provinceName,String name,String address,double latitude,double longitude,List<String> themes,Integer score,List<String> reasons,Map<String,String> source,String tagMappingVersion,String imageUrl,String imageCopyrightCode){}
     public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt){}
     public record Spin(String token,Long regionId,String provinceCode,long expiresAt){}
     public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
@@ -138,7 +138,7 @@ public final class RecommendationService {
             if(!gameThemes.isEmpty())reasons.add("게임에서 발견한 "+String.join("·",gameThemes.stream().map(TravelRules.LABELS::get).toList())+" 테마와 이어져요.");
             if(nearKm!=null)reasons.add("다트가 꽂힌 곳에서 약 "+(nearKm<1?"1km 이내":Math.round(nearKm)+"km")+" 떨어져 있어요.");
             if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");if(selectedProvince!=null)reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
-            Candidate candidate=new Candidate(p.placeId(),p.regionId(),p.regionName(),p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion());
+            Candidate candidate=new Candidate(p.placeId(),p.regionId(),p.regionName(),p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion(),p.imageUrl(),p.imageCopyrightCode());
             ranked.add(new Ranked(candidate,hasPreference?score.doubleValue():(g==null?0:g),p.eatery(),random.nextDouble()));
         }
         String theme=Json.string(context.condition(),"theme","");

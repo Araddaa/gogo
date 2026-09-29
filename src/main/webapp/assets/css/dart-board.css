@@ -35,13 +35,29 @@ path.db-compass { fill:var(--ink); }
 .p31 { fill:#c8ee9c; } .p36 { fill:#efe2a2; } .p41 { fill:#ffe79c; } .p51 { fill:#b6e3dc; } .p43 { fill:#d5c6ec; } .p44 { fill:#c9dcfb; }
 .p52 { fill:#c1e7ca; } .p46 { fill:#e8f6b4; } .p47 { fill:#ffd3a9; } .p48 { fill:#abdfd6; } .p50 { fill:#ffd98c; }
 
-/* aim lines and flying dart */
+/* launch pad: 당겨서 던지는 발사대, 조준 표시, 다트 */
+.db-launch { cursor:grab; touch-action:none; }
+.db-map.pulling,.db-map.pulling .db-launch { cursor:grabbing; }
+.db-launch.done { cursor:default; }
+.db-launch-bg { fill:#fbfaf5; }
+.db-throw-line { stroke:var(--ink); stroke-width:1.5; stroke-dasharray:10 7; }
+.db-launch-title { font:700 20px ui-monospace,Consolas,monospace; letter-spacing:4px; fill:var(--muted); }
+.db-launch-hint { font-size:30px; font-weight:800; fill:var(--ink); }
+.db-launch.done .db-launch-hint { fill:var(--muted); font-weight:600; }
+.db-pad-shadow { fill:#1c29241a; }
+.db-pad { fill:#f1f6e3; stroke:#1c292466; stroke-width:1.2; stroke-dasharray:4 5; }
+.db-power { fill:none; stroke:var(--lime); stroke-width:6; stroke-linecap:round; stroke-dasharray:0 100; transform:rotate(-90deg); transform-box:fill-box; transform-origin:center; filter:drop-shadow(0 0 1px #1c2924); }
+.db-power.strong { stroke:#ff8164; }
+.db-band { stroke:#ff8164; stroke-width:2.4; stroke-linecap:round; }
+.db-post { fill:var(--ink); }
+.db-ready { cursor:grab; }
+.db-ready.spent { opacity:.18; pointer-events:none; }
+.db-map.pulling .db-ready { cursor:grabbing; }
 .db-aim { pointer-events:none; visibility:hidden; }
 .db-aim.on { visibility:visible; }
-.db-aim line { stroke:var(--blue); stroke-width:2; stroke-dasharray:7 5; }
-.db-aim line.locked { stroke-dasharray:none; stroke-width:2.4; }
-.db-aim circle { fill:#3866ff1f; stroke:var(--blue); stroke-width:2; visibility:hidden; }
-.db-aim.crossed circle { visibility:visible; }
+.db-aim line { stroke:var(--blue); stroke-width:2.2; stroke-dasharray:2 9; stroke-linecap:round; }
+.db-aim circle { fill:#3866ff1f; stroke:var(--blue); stroke-width:2; }
+.db-aim path { fill:none; stroke:var(--blue); stroke-width:2.4; stroke-linecap:round; }
 .db-dart-flight { fill:#ff8164; stroke:#1c2924; stroke-width:2.2; stroke-linejoin:round; }
 .db-dart-shaft { fill:#fbfaf5; stroke:#1c2924; stroke-width:2; }
 .db-dart-barrel { fill:var(--lime); stroke:#1c2924; stroke-width:2.2; }
@@ -61,19 +77,10 @@ path.db-compass { fill:var(--ink); }
 
 /* console under the map */
 .db-console { display:grid; gap:12px; padding:18px; border:1px solid var(--ink); border-radius:22px; background:#fff; box-shadow:4px 5px 0 var(--lime); }
-.db-aim-button { min-height:54px; border:1px solid var(--ink); border-radius:16px; background:var(--lime); color:var(--ink); font-size:15px; font-weight:800; box-shadow:0 4px 0 var(--ink); transition:transform .12s,box-shadow .12s; }
-.db-aim-button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 0 var(--ink); }
-.db-aim-button:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
-.db-aim-button kbd { margin-left:8px; padding:1px 7px; border:1px solid #1c292466; border-radius:5px; font:11px ui-monospace,Consolas,monospace; }
 .db-live { min-height:22px; margin:0; text-align:center; font-size:13px; color:var(--ink); }
-.db-console-row { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
-.db-console-row form[data-lucky] .button { width:100%; }
-.db-speed { justify-content:space-between; }
-.db-lucky { min-height:42px; font-size:12px; }
-.db-speed { display:flex; align-items:center; gap:4px; padding:3px; border:1px solid var(--line); border-radius:99px; font-size:11px; }
-.db-speed>span { padding:0 8px 0 10px; color:var(--muted); }
-.db-speed button { padding:6px 12px; border-radius:99px; font-size:11px; font-weight:600; color:var(--muted); }
-.db-speed button[aria-pressed=true] { background:var(--ink); color:var(--lime); }
+.db-lucky { width:100%; min-height:42px; font-size:12px; }
+.db-keys { margin:0; text-align:center; font-size:11px; color:var(--muted); }
+.db-keys kbd { display:inline-block; min-width:20px; margin:0 1px; padding:0 5px; border:1px solid #1c292440; border-bottom-width:2px; border-radius:5px; background:#fff; font:10px/16px ui-monospace,Consolas,monospace; text-align:center; }
 .db-noscript { margin:0; font-size:12px; }
 
 /* ------------------------------------------------ side panel */
@@ -125,9 +132,6 @@ path.db-compass { fill:var(--ink); }
 .db-credit { margin-top:18px; font-size:10px; line-height:1.7; }
 
 @media(max-width:960px) {
-  /* 지도가 화면을 채우는 좁은 화면에선 조준 버튼을 손가락 닿는 아래쪽에 띄운다. */
-  .db-page { padding-bottom:110px; }
-  .db-aim-button { position:fixed; left:14px; right:14px; bottom:max(14px,env(safe-area-inset-bottom)); z-index:20; }
   .db-layout { grid-template-columns:1fr; }
   .db-side { position:static; }
   .db-map { max-height:none; }
@@ -139,8 +143,6 @@ path.db-compass { fill:var(--ink); }
   .db-map-card { border-radius:20px; box-shadow:4px 5px 0 #1c29241a; }
   .db-map-meta { padding:12px 14px; }
   .db-console { padding:14px; }
-  .db-console-row { flex-direction:column; align-items:stretch; }
-  .db-speed { justify-content:space-between; }
-  .db-aim-button kbd { display:none; }
+  .db-keys { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { .db-mark.pop .db-stamp,.db-ticket.fresh,.db-districts path.flash { animation:none; } }

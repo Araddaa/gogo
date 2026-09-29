@@ -10,8 +10,25 @@
 .rt-layout { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:28px; align-items:start; }
 
 .rt-map-card { position:sticky; top:16px; border:1px solid var(--ink); border-radius:26px; background:#fff; overflow:hidden; box-shadow:6px 8px 0 #1c29241a; }
-.rt-map-head { margin:0; padding:14px 20px; border-bottom:1px solid var(--line); font-size:14px; letter-spacing:-.3px; }
+.rt-map-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; padding:12px 16px 12px 20px; border-bottom:1px solid var(--line); }
+.rt-map-head h2 { margin:0; font-size:14px; letter-spacing:-.3px; }
 .rt-map-head small { margin-left:6px; font-size:11px; font-weight:400; color:var(--muted); }
+.rt-modes { display:flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:99px; }
+.rt-modes button { padding:5px 12px; border-radius:99px; font-size:11px; font-weight:700; color:var(--muted); }
+.rt-modes button[aria-pressed=true] { background:var(--ink); color:var(--lime); }
+/* 상세 지도 (Leaflet) */
+.rt-leaflet { height:min(620px,calc(100svh - 200px)); min-height:360px; background:#e6f0ef; z-index:0; }
+.rt-pin span { display:grid; place-items:center; width:30px; height:30px; border:2px solid #1c2924; border-radius:50%; color:#fff; font:800 13px 'Noto Sans KR',sans-serif; text-shadow:0 0 2px #1c2924aa; box-shadow:0 2px 4px #0003; }
+.rt-map-card .leaflet-popup-content { font:12px/1.6 'Noto Sans KR',sans-serif; }
+.rt-map-card .leaflet-tooltip { font:11px 'Noto Sans KR',sans-serif; }
+.rt-legend-live { display:none!important; }
+.rt-map-card.live .rt-legend-live { display:flex!important; }
+.rt-legend .rt-legend-foot { height:0; border-top:3px dotted #1c2924; }
+.rt-map-note { margin:0; padding:0 20px 14px; font-size:10px; line-height:1.6; color:var(--muted); }
+.rt-source { margin-left:4px; padding:1px 6px; border-radius:99px; background:#f1f0ea; font-size:10px; font-style:normal; color:var(--muted); }
+.rt-source.real { background:#e8f7c6; color:#3d5a1c; }
+button.rt-no { cursor:pointer; }
+button.rt-no:hover { transform:scale(1.08); }
 .rt-map { display:block; width:100%; height:auto; max-height:calc(100svh - 170px); background:#e6f0ef; }
 .rt-map path,.rt-map line,.rt-map polyline,.rt-map rect,.rt-map circle { vector-effect:non-scaling-stroke; }
 .rt-sea { fill:#e6f0ef; }

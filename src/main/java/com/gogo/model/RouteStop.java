@@ -13,14 +13,17 @@ public final class RouteStop {
     private final double legKm;
     private final int legMinutes;
     private final boolean overnightLeg;
+    private final String legSource;
 
     public RouteStop(int order, long placeId, String name, String address, String regionName, List<String> themes,
                      double latitude, double longitude, double x, double y, String arrive, String leave,
-                     double legKm, int legMinutes, boolean overnightLeg) {
+                     double legKm, int legMinutes, boolean overnightLeg, String legSource) {
         this.order = order; this.placeId = placeId; this.name = name; this.address = address; this.regionName = regionName; this.themes = List.copyOf(themes);
         this.latitude = latitude; this.longitude = longitude; this.x = x; this.y = y; this.arrive = arrive; this.leave = leave;
-        this.legKm = legKm; this.legMinutes = legMinutes; this.overnightLeg = overnightLeg;
+        this.legKm = legKm; this.legMinutes = legMinutes; this.overnightLeg = overnightLeg; this.legSource = legSource;
     }
+    /** 직전 구간 이동의 근거: "도로 실측", "도보 실측", "추정", "대중교통 추정". 첫 방문지는 null. */
+    public String getLegSource() { return legSource; }
 
     public int getOrder() { return order; }
     public long getPlaceId() { return placeId; }

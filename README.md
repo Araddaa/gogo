@@ -15,9 +15,9 @@
 
 Figma Make의 색상·타이포그래피·화면 구성을 참고한 JSP 화면 10개와 Servlet/JDBC 서버를 구현했습니다. 회원가입·로그인, 비회원 세션, 네 가지 게임, 취향 기반 추천, 회원별 결과 보관과 방문 상태가 실제 MySQL에 연결됩니다.
 
-실행 설정, 실제 API와 검증 범위는 [`doce/JSP_IMPLEMENTATION.md`](doce/JSP_IMPLEMENTATION.md)에 정리했습니다. 현재는 전국 17개 여행 지역, 실제 관광지 713곳을 지원합니다. 데이터 출처·전국 필터·적재 방식은 [`doce/NATIONWIDE_IMPLEMENTATION.md`](doce/NATIONWIDE_IMPLEMENTATION.md)를 확인하세요.
+실행 설정, 실제 API와 검증 범위는 [`doce/JSP_IMPLEMENTATION.md`](doce/JSP_IMPLEMENTATION.md)에 정리했습니다. 현재는 전국 17개 여행 지역, 실제 관광지·음식점·카페 **31,343곳**을 지원합니다. 한국관광공사 TourAPI 적재 방법은 [`doce/TOURAPI_IMPORT.md`](doce/TOURAPI_IMPORT.md)에, 처음 공공데이터 713곳의 출처·전국 필터는 [`doce/NATIONWIDE_IMPLEMENTATION.md`](doce/NATIONWIDE_IMPLEMENTATION.md)에 정리했습니다.
 
-게임은 JSP·Servlet으로 만든 다트 여행 지도(`/dart`: 조준선 두 번 멈춰 세 발 던지고 여행 티켓 고르기, 서버 판정·다트 여권), STOP 룰렛, 12장면 여행 스토리, 섞고 뒤집는 타로로 개편했습니다. 조작 방법·상태 처리·검증은 [`doce/GAME_ARCADE.md`](doce/GAME_ARCADE.md)를 확인하세요.
+게임은 JSP·Servlet으로 만든 다트 여행 지도(`/dart`: 다트를 직접 당겼다 놓아 세 발 던지고 여행 티켓 고르기, 서버 판정·다트 여권), STOP 룰렛, 12장면 여행 스토리, 섞고 뒤집는 타로로 개편했습니다. 조작 방법·상태 처리·검증은 [`doce/GAME_ARCADE.md`](doce/GAME_ARCADE.md)를 확인하세요.
 
 추천 결과 화면의 **여행 루트 짜기**는 여행 기간·스타일·이동 수단에 맞춰 날짜별 동선과 시간표를 자동으로 짜고, 지도와 카카오맵 길찾기 링크로 보여줍니다(`/route`). 규칙은 [`doce/ROUTE_PLANNER.md`](doce/ROUTE_PLANNER.md)를 확인하세요.
 
@@ -37,13 +37,23 @@ mvn clean package
 
 ## 개발 서버 실행
 
-프로젝트 루트에서 다음 명령 하나로 개발용 Jetty 서버를 실행할 수 있습니다. 별도 Tomcat 설치나 WAR 복사는 필요하지 않습니다.
+Windows에서는 프로젝트 루트의 **`run.bat`을 더블클릭**하면 개발용 Jetty 서버가 실행됩니다. 별도 Tomcat 설치나 WAR 복사는 필요하지 않습니다. 콘솔에 `Started ServerConnector`가 표시되면 **http://localhost:8080/** 으로 접속하세요.
+
+`run.bat`은 JDK 17 이상과 DB 설정을 확인하고, `MAVEN_HOME` → `M2_HOME` → PATH → `Program Files/JetBrains`의 IntelliJ 내장 Maven 순서로 실행 도구를 찾습니다. 다른 폴더에서 실행해도 프로젝트 위치를 기준으로 `.env`와 설정을 읽습니다. 서버 시작 시 테스트 컴파일·실행은 생략합니다.
+
+종료는 실행 창에서 **Ctrl+C**를 누르고, Windows가 일괄 작업 종료 여부를 물으면 **Y**를 입력합니다. 시작에 실패하면 오류를 읽을 수 있도록 창을 유지합니다. 자동 실행 환경에서는 `GOGO_NO_PAUSE=1`로 이 대기를 끌 수 있습니다.
+
+터미널에서 Maven을 직접 사용할 수도 있습니다.
 
 ```bash
 mvn jetty:run
 ```
 
-실행 후 `http://localhost:8080/gogo/`로 접속합니다. `http://localhost:8080/gogo/api/health`에서 `{"status":"ok"}`가 나오면 Servlet도 정상입니다. 종료는 실행 중인 터미널에서 `Ctrl+C`를 누릅니다. 처음 실행할 때는 Maven이 서버 의존성을 다운로드하므로 시간이 걸릴 수 있습니다. 이미 Tomcat 등 다른 서버가 8080 포트를 사용 중이면 먼저 그 서버를 종료하세요.
+실행 후 `http://localhost:8080/`로 접속하면 `/gogo/`로 자동 이동합니다. `http://localhost:8080/gogo/api/health`에서 `{"status":"ok"}`가 나오면 Servlet도 정상입니다. 종료는 실행 중인 터미널에서 `Ctrl+C`를 누릅니다. 처음 실행할 때는 Maven이 서버 의존성을 다운로드하므로 시간이 걸릴 수 있습니다. 이미 Tomcat 등 다른 서버가 8080 포트를 사용 중이면 먼저 그 서버를 종료하세요.
+
+기본 주소의 이동 규칙은 `config/jetty-root-redirect.xml`에 있으며 `mvn jetty:run`에 자동 적용됩니다. `/` 요청만 HTTP 302로 이동하고 쿼리 문자열을 유지합니다. 이 설정은 Jetty 개발 서버용이므로 Tomcat에 WAR를 배포할 때는 Tomcat의 ROOT 애플리케이션이나 앞단 웹 서버에도 같은 이동 규칙을 설정해야 합니다.
+
+`target/`는 실행·빌드 시 자동 생성됩니다. `tmp/`는 자료 수집·개발용 임시 파일, `output/`은 화면 검증 산출물용이며 서버 실행에는 필요하지 않습니다. TourAPI를 다시 수집하면 `tmp/tourapi/` 캐시가 생성됩니다. 소스·테스트·설계 문서·데이터 수집 도구는 유지보수를 위해 보관합니다.
 
 개발 서버는 이 컴퓨터의 127.0.0.1에만 바인딩합니다. 자동 재배포는 꺼져 있으므로 Java·설정 변경 후 서버를 재시작하세요. `web.xml`에서 Jetty의 파일 메모리 매핑을 꺼 두었으므로 서버 실행 중에도 CSS·JS·JSP를 수정할 수 있습니다(새로고침으로 반영). 최종 배포는 `mvn clean package`로 만든 WAR를 Tomcat 10.1에 올립니다. Tomcat에서는 환경변수 또는 `GOGO_ENV_FILE`로 `.env`의 절대 경로를 지정하세요.
 

@@ -1,65 +1,124 @@
 'use strict';
 
-// 다트 여행 지도의 조준선과 비행 연출만 맡는다. 손 떨림·판정·티켓·여권은 서버(DartServlet)가 정하고 JSP 조각으로 돌려준다.
+// 다트 여행 지도의 당겨서 던지기 조작과 비행 연출만 맡는다. 손 떨림·판정·티켓·여권은 서버(DartServlet)가 정하고 JSP 조각으로 돌려준다.
 // JavaScript가 없어도 '운에 맡기고 한 발' 폼과 티켓 고르기 폼으로 게임이 진행된다.
-(() => {
+const GogoDartAim = (() => {
+    const MAX_ANGLE = 60 * Math.PI / 180;
+    /**
+     * 새총처럼 당긴 만큼(dx, dy: 다트를 잡은 곳에서 끌어간 거리) 반대 방향으로 조준한다.
+     * 아래로 길게 당길수록 멀리, 오른쪽으로 당기면 왼쪽으로 날아간다. 좌우는 ±60°까지.
+     */
+    function aim(dx, dy, minPull, maxPull) {
+        const length = Math.hypot(dx, dy), k = length > maxPull ? maxPull / length : 1;
+        const pullX = dx * k, pullY = dy * k;
+        const angle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, Math.atan2(-pullX || 0, Math.max(pullY, 1e-9))));
+        const power = Math.max(0, Math.min(1, (Math.hypot(pullX, pullY) - minPull) / (maxPull - minPull)));
+        return { pullX, pullY, angle, power, valid: length >= minPull && pullY > minPull / 2 };
+    }
+    /** 발사대(home)에서 angle 방향으로 near~far 사이 거리만큼. 지도 밖으로 나가지 않게 가장자리에서 멈춘다. */
+    function target(home, shot, near, far, width, height) {
+        const distance = near + (far - near) * shot.power;
+        return {
+            x: Math.max(4, Math.min(width - 4, home.x + Math.sin(shot.angle) * distance)),
+            y: Math.max(4, Math.min(height - 4, home.y - Math.cos(shot.angle) * distance))
+        };
+    }
+    return { MAX_ANGLE, aim, target };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = GogoDartAim;
+
+if (typeof document !== 'undefined') (() => {
     const page = document.querySelector('[data-dart-board]');
     if (!page) return;
     const $ = (selector, root = document) => root.querySelector(selector);
     const context = document.body.dataset.context || '';
-    const svg = $('#db-map'), aim = $('#db-aim'), lineX = $('#db-aim-x'), lineY = $('#db-aim-y'), dot = $('#db-aim-dot'), dart = $('#db-flying');
-    const button = $('#db-aim-button'), live = $('#db-live');
+    const svg = $('#db-map'), launch = $('#db-launch'), ready = $('#db-ready'), flying = $('#db-flying');
+    const aimGroup = $('#db-aim'), aimLine = $('#db-aim-line'), aimDot = $('#db-aim-dot'), aimCross = $('#db-aim-cross');
+    const power = $('#db-power'), bandL = $('#db-band-l'), bandR = $('#db-band-r'), hint = $('#db-launch-hint'), live = $('#db-live');
     const W = parseFloat(page.dataset.width), H = parseFloat(page.dataset.height), csrf = page.dataset.csrf;
-    const SPEED = { slow: 260, normal: 430, fast: 680 }[page.dataset.speed] || 430; // SVG 단위/초 (지도 가로 1000)
+    const home = { x: parseFloat(page.dataset.homeX), y: parseFloat(page.dataset.homeY) };
+    const MIN_PULL = 30, MAX_PULL = 260;                         // 지도 단위 (화면에서 약 12~110px)
+    const NEAR = 190, FAR = Math.hypot(W / 2, home.y) * .99;     // 가장 약하게: 발사대 바로 위, 가장 세게: 지도 위쪽 모서리
+    const VISUAL = 110;                                          // 당길 때 다트가 실제로 뒤로 물러나는 최대 거리
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let dartsLeft = Number(page.dataset.dartsLeft), phase = 'ready', x = 0, y = 0, frame = 0, started = 0;
+    let dartsLeft = Number(page.dataset.dartsLeft), drag = null, keyShot = null, busy = false, lastTick = -1;
 
-    // 조준선은 가장자리 5%를 뺀 구간을 일정한 속도로 오간다. 시작 위치는 매번 달라서 첫 멈춤을 외울 수 없다.
-    const sweep = (seconds, size) => { const min = size * .05, span = size * .9, d = (seconds * SPEED) % (span * 2); return min + (d < span ? d : span * 2 - d); };
-
-    function label(text, key) {
-        button.replaceChildren(text);
-        if (key) { const k = document.createElement('kbd'); k.textContent = key; button.append(k); }
+    function toMap(event) {
+        const point = svg.createSVGPoint(); point.x = event.clientX; point.y = event.clientY;
+        return point.matrixTransform(svg.getScreenCTM().inverse());
     }
-    function ready() {
-        phase = 'ready'; cancelAnimationFrame(frame);
-        aim.classList.remove('on', 'crossed'); svg.classList.remove('aiming'); lineY.style.visibility = 'hidden';
-        button.hidden = false;
-        if (dartsLeft > 0) { button.disabled = false; label(dartsLeft === 3 ? '조준 시작' : `${4 - dartsLeft}번째 다트 조준`, 'Space'); }
-        else { button.disabled = true; label('세 발을 모두 던졌어요 · 티켓을 골라주세요'); }
+    function placeReady(shot) {
+        const k = shot ? VISUAL / MAX_PULL : 0, x = home.x + (shot ? shot.pullX * k : 0), y = home.y + (shot ? shot.pullY * k : 0);
+        const angle = shot ? shot.angle * 180 / Math.PI : 0, rad = shot ? shot.angle : 0;
+        ready.setAttribute('transform', `translate(${x} ${y}) rotate(${angle})`);
+        // 고무줄은 양쪽 기둥에서 다트 꼬리(다트 중심에서 뒤로 88)까지 잇는다.
+        const tailX = x - Math.sin(rad) * 88, tailY = y + Math.cos(rad) * 88;
+        for (const band of [bandL, bandR]) { band.setAttribute('x2', tailX); band.setAttribute('y2', tailY); }
+        power.style.strokeDasharray = `${shot && shot.valid ? Math.round(shot.power * 100) : 0} 100`;
+        power.classList.toggle('strong', !!shot && shot.power > .75);
+        if (!shot || !shot.valid) { aimGroup.classList.remove('on'); return; }
+        const t = GogoDartAim.target(home, shot, NEAR, FAR, W, H);
+        aimGroup.classList.add('on');
+        aimLine.setAttribute('x1', x + Math.sin(rad) * 92); aimLine.setAttribute('y1', y - Math.cos(rad) * 92); // 다트 촉에서 시작
+        aimLine.setAttribute('x2', t.x); aimLine.setAttribute('y2', t.y);
+        aimDot.setAttribute('cx', t.x); aimDot.setAttribute('cy', t.y);
+        aimCross.setAttribute('transform', `translate(${t.x} ${t.y})`);
+        return t;
     }
-    function startX() {
-        phase = 'x'; started = performance.now() - Math.random() * 6000;
-        aim.classList.add('on'); aim.classList.remove('crossed'); svg.classList.add('aiming');
-        lineX.classList.remove('locked'); lineY.classList.remove('locked'); lineY.style.visibility = 'hidden';
-        label('여기서 가로 멈춤', 'Space'); live.textContent = '세로 조준선이 좌우로 움직여요. 원하는 곳에서 멈추세요.';
-        tick();
-    }
-    function tick() {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(now => {
-            const seconds = (now - started) / 1000;
-            if (phase === 'x') { x = sweep(seconds, W); lineX.setAttribute('x1', x); lineX.setAttribute('x2', x); }
-            if (phase === 'y') { y = sweep(seconds, H); lineY.setAttribute('y1', y); lineY.setAttribute('y2', y); }
-            if (phase === 'x' || phase === 'y') tick();
-        });
-    }
-    function press() {
-        if (phase === 'ready' && dartsLeft > 0) startX();
-        else if (phase === 'x') {
-            phase = 'y'; started = performance.now() - Math.random() * 6000;
-            lineX.classList.add('locked'); lineY.style.visibility = 'visible';
-            label('여기서 세로 멈춤 · 던지기', 'Space'); live.textContent = '이번엔 가로 조준선이 위아래로 움직여요.';
-            tick();
-        } else if (phase === 'y') {
-            phase = 'throwing'; cancelAnimationFrame(frame); lineY.classList.add('locked');
-            dot.setAttribute('cx', x); dot.setAttribute('cy', y); aim.classList.add('crossed');
-            send({ x: x.toFixed(1), y: y.toFixed(1) });
-        }
+    function status(text) { live.textContent = text; }
+    function canThrow() { return dartsLeft > 0 && !busy; }
+    function syncReady() {
+        ready.classList.toggle('spent', dartsLeft <= 0);
+        launch.classList.toggle('done', dartsLeft <= 0);
+        hint.textContent = dartsLeft > 0 ? `↓ 다트를 잡아 당겼다 놓기 · 남은 다트 ${dartsLeft}` : '세 발을 모두 던졌어요 · 티켓을 골라주세요';
+        const lucky = $('.db-lucky'); if (lucky) lucky.disabled = dartsLeft <= 0 || busy;
     }
 
-    async function send(params) {
-        phase = 'throwing'; button.disabled = true; label('슝—'); live.textContent = '다트가 날아가요…';
+    // ------------------------------------------------------------------ pointer: grab, pull, release
+
+    function grab(event) {
+        if (event.button !== 0 || !event.isPrimary || drag || !canThrow()) return;
+        event.preventDefault();
+        keyShot = null;
+        drag = { id: event.pointerId, start: toMap(event), shot: null };
+        svg.setPointerCapture(event.pointerId);
+        svg.classList.add('pulling'); lastTick = -1;
+        status('뒤로 당겨서 조준하고, 손을 놓으면 날아가요.');
+    }
+    function pull(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        const p = toMap(event);
+        drag.shot = GogoDartAim.aim(p.x - drag.start.x, p.y - drag.start.y, MIN_PULL, MAX_PULL);
+        placeReady(drag.shot);
+        const tick = Math.floor(drag.shot.power * 5);
+        if (drag.shot.valid && tick !== lastTick) { lastTick = tick; if (navigator.vibrate && event.pointerType === 'touch') navigator.vibrate(6); }
+    }
+    function release(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        pull(event);
+        const shot = drag.shot; endDrag();
+        if (!shot || !shot.valid) { placeReady(null); status('조금 더 아래로 당겼다가 놓아보세요.'); return; }
+        throwShot(shot);
+    }
+    function endDrag() {
+        if (!drag) return;
+        if (svg.hasPointerCapture(drag.id)) svg.releasePointerCapture(drag.id);
+        drag = null; svg.classList.remove('pulling');
+    }
+    function cancel() {
+        if (!drag) return;
+        endDrag(); placeReady(null); status('던지기를 취소했어요. 다시 잡아 당겨보세요.');
+    }
+
+    // ------------------------------------------------------------------ throw
+
+    function throwShot(shot) {
+        const target = GogoDartAim.target(home, shot, NEAR, FAR, W, H);
+        const k = VISUAL / MAX_PULL, from = { x: home.x + shot.pullX * k, y: home.y + shot.pullY * k };
+        send({ x: target.x.toFixed(1), y: target.y.toFixed(1) }, from);
+    }
+    async function send(params, from) {
+        busy = true; syncReady(); status('슝— 다트가 날아가요!');
         let html;
         try {
             const response = await fetch(context + '/dart/throw', {
@@ -69,63 +128,92 @@
             html = await response.text();
             if (!response.ok) throw new Error(html || '다트를 던지지 못했어요. 다시 시도해 주세요.');
         } catch (error) {
-            live.textContent = error.message === 'Failed to fetch' ? '서버에 연결하지 못했어요. 잠시 후 다시 던져주세요.' : error.message;
-            ready(); return;
+            busy = false; placeReady(null); syncReady();
+            status(error.message === 'Failed to fetch' ? '서버에 연결하지 못했어요. 잠시 후 다시 던져주세요.' : error.message);
+            return;
         }
         const doc = new DOMParser().parseFromString(html, 'text/html'), result = doc.getElementById('db-throw');
-        await fly({ x: parseFloat(result.dataset.x), y: parseFloat(result.dataset.y) });
-        aim.classList.remove('on', 'crossed');
+        ready.setAttribute('visibility', 'hidden'); aimGroup.classList.remove('on');
+        placeReady(null);
+        await fly(from || { ...home }, { x: parseFloat(result.dataset.x), y: parseFloat(result.dataset.y) });
         $('#db-marks').replaceWith(document.importNode(doc.getElementById('db-marks'), true));
         $('#db-panel').replaceWith(document.importNode(doc.getElementById('db-panel'), true));
         $('#db-marks .db-mark:last-child')?.classList.add('pop');
         $('#db-panel .db-ticket:last-child')?.classList.add('fresh');
-        if (result.dataset.hit === 'true') {
-            const district = svg.querySelector(`path[data-code="${CSS.escape(result.dataset.code)}"]`);
-            district?.classList.add('picked', 'flash');
-        }
+        if (result.dataset.hit === 'true') svg.querySelector(`path[data-code="${CSS.escape(result.dataset.code)}"]`)?.classList.add('picked', 'flash');
         dartsLeft = Number(result.dataset.dartsLeft);
-        $('.db-lucky').disabled = dartsLeft <= 0;
-        live.textContent = result.textContent;
-        ready();
+        status(result.textContent);
+        busy = false;
+        ready.setAttribute('visibility', 'visible'); syncReady();
+        // 다음 다트 장전. 위치는 transform 속성이 정하므로 투명도만 애니메이션한다.
+        if (dartsLeft > 0 && !calm.matches) ready.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
     }
 
-    // 오른쪽 아래 모서리에서 조준점까지 포물선으로 날아와 꽂힌다.
-    function fly(to) {
+    // 손을 떠난 다트가 포물선을 그리며 작아지다가 꽂힌다.
+    function fly(from, to) {
         if (calm.matches) return Promise.resolve();
-        const from = { x: W * .96, y: H * 1.02 }, duration = 620;
-        dart.setAttribute('visibility', 'visible');
+        const distance = Math.hypot(to.x - from.x, to.y - from.y), duration = 480 + distance * .22, arc = 60 + distance * .12;
+        flying.setAttribute('visibility', 'visible');
         return new Promise(resolve => {
             const t0 = performance.now();
+            const at = t => {
+                const e = 1 - (1 - t) ** 2.2;
+                return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(Math.PI * t) * arc };
+            };
             const step = now => {
-                const t = Math.min(1, (now - t0) / duration), e = 1 - (1 - t) ** 2.4;
-                const px = from.x + (to.x - from.x) * e, py = from.y + (to.y - from.y) * e - Math.sin(Math.PI * t) * H * .12;
-                const angle = Math.atan2(to.x - from.x, -(to.y - from.y) + Math.cos(Math.PI * t) * H * .3) * 180 / Math.PI;
-                const scale = 2.2 - 1.8 * e;
-                // 다트 심볼은 2배 크기로 그려져 촉이 (0, -92)에 있다. 촉이 조준점에 닿도록 옮긴다.
-                dart.setAttribute('transform', `translate(${px} ${py}) rotate(${angle}) translate(0 ${92 * scale}) scale(${scale})`);
+                const t = Math.min(1, (now - t0) / duration), p = at(t), q = at(Math.min(1, t + .02));
+                const angle = t < 1 ? Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / Math.PI : 0;
+                const scale = 1 - .6 * t;
+                // 다트 심볼은 2배 크기로 그려져 촉이 (0, -92)에 있다. 촉이 궤적 위에 오도록 옮긴다.
+                flying.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle}) translate(0 ${92 * scale}) scale(${scale})`);
                 if (t < 1) requestAnimationFrame(step);
-                else { dart.setAttribute('visibility', 'hidden'); resolve(); }
+                else { flying.setAttribute('visibility', 'hidden'); resolve(); }
             };
             requestAnimationFrame(step);
         });
     }
 
-    button.addEventListener('click', press);
-    svg.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || !['ready', 'x', 'y'].includes(phase) || dartsLeft <= 0) return;
-        event.preventDefault(); press();
-    });
-    document.addEventListener('keydown', event => {
-        if (event.code !== 'Space' || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    // ------------------------------------------------------------------ keyboard
+
+    function keydown(event) {
+        if (event.ctrlKey || event.altKey || event.metaKey) return;
+        if (event.key === 'Escape') { if (drag) cancel(); else if (keyShot) { keyShot = null; placeReady(null); } return; }
         if (event.target.closest('button, a, input, select, textarea, [contenteditable]')) return;
-        event.preventDefault(); press();
-    });
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+        if (step && canThrow() && !drag) {
+            event.preventDefault();
+            keyShot ||= { angle: 0, power: .5 };
+            keyShot.angle = Math.max(-GogoDartAim.MAX_ANGLE, Math.min(GogoDartAim.MAX_ANGLE, keyShot.angle + step[0] * 3 * Math.PI / 180));
+            keyShot.power = Math.max(0, Math.min(1, keyShot.power + step[1] * .04));
+            const length = MIN_PULL + keyShot.power * (MAX_PULL - MIN_PULL);
+            placeReady({ ...keyShot, pullX: -Math.sin(keyShot.angle) * length, pullY: Math.cos(keyShot.angle) * length, valid: true });
+            status(`방향 ${Math.round(keyShot.angle * 180 / Math.PI)}°, 세기 ${Math.round(keyShot.power * 100)}%. Space로 던져요.`);
+            return;
+        }
+        if ((event.code === 'Space' || event.key === 'Enter') && !event.repeat && keyShot && canThrow()) {
+            event.preventDefault();
+            const length = MIN_PULL + keyShot.power * (MAX_PULL - MIN_PULL);
+            const shot = { ...keyShot, pullX: -Math.sin(keyShot.angle) * length, pullY: Math.cos(keyShot.angle) * length, valid: true };
+            keyShot = null; throwShot(shot);
+        }
+    }
+
+    launch.addEventListener('pointerdown', grab);
+    ready.addEventListener('pointerdown', grab);
+    svg.addEventListener('pointermove', pull);
+    svg.addEventListener('pointerup', release);
+    svg.addEventListener('pointercancel', cancel);
+    svg.addEventListener('lostpointercapture', event => { if (drag && event.pointerId === drag.id) cancel(); });
+    // iOS Safari는 SVG 요소의 touch-action을 무시할 때가 있어, 당기는 동안에는 스크롤을 직접 막는다.
+    svg.addEventListener('touchmove', event => { if (drag) event.preventDefault(); }, { passive: false });
+    window.addEventListener('blur', cancel);
+    document.addEventListener('keydown', keydown);
     document.addEventListener('submit', event => {
         if (!event.target.matches('[data-lucky]')) return;
         event.preventDefault();
-        if (phase === 'throwing' || dartsLeft <= 0) return;
-        cancelAnimationFrame(frame); aim.classList.remove('on', 'crossed');
-        send({ lucky: '1' });
+        if (!canThrow()) return;
+        cancel(); keyShot = null; placeReady(null);
+        send({ lucky: '1' }, { ...home });
     });
-    ready();
+    placeReady(null); syncReady();
 })();

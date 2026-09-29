@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
+<Configure id="Server" class="org.eclipse.jetty.server.Server">
+    <Call name="insertHandler">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.RewriteHandler">
+                <Call name="addRule">
+                    <Arg>
+                        <New class="org.eclipse.jetty.rewrite.handler.RedirectRegexRule">
+                            <!-- Match only the server root, including root URLs with a query string. -->
+                            <Set name="regex">^/$</Set>
+                            <Set name="matchQuery">false</Set>
+                            <Set name="location">/gogo/</Set>
+                            <Set name="addQueries">true</Set>
+                            <Set name="statusCode">302</Set>
+                        </New>
+                    </Arg>
+                </Call>
+            </New>
+        </Arg>
+    </Call>
+</Configure>

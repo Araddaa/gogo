@@ -11,23 +11,28 @@ import java.util.Map;
 public final class Database {
     private static volatile boolean initialized;
 
-    public static Connection open() throws SQLException {
+    /** .env(\uB610\uB294 GOGO_ENV_FILE)\uC640 \uD658\uACBD\uBCC0\uC218\uB97C \uD569\uCE5C \uC124\uC815. \uAC19\uC740 \uC774\uB984\uC774\uBA74 \uD658\uACBD\uBCC0\uC218\uAC00 \uC6B0\uC120\uD55C\uB2E4. */
+    public static Map<String, String> settings() throws IOException {
         Map<String, String> config = new HashMap<>();
         String file = System.getenv().getOrDefault("GOGO_ENV_FILE", ".env");
-        try {
-            if (Files.exists(Path.of(file))) {
-                for (String line : Files.readAllLines(Path.of(file), StandardCharsets.UTF_8)) {
-                    line = line.strip().replace("\uFEFF", "");
-                    if (line.isEmpty() || line.startsWith("#")) continue;
-                    int equals = line.indexOf('=');
-                    if (equals < 1) continue;
-                    String value = line.substring(equals + 1).strip();
-                    if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))) value = value.substring(1, value.length() - 1);
-                    config.put(line.substring(0, equals).strip(), value);
-                }
+        if (Files.exists(Path.of(file))) {
+            for (String line : Files.readAllLines(Path.of(file), StandardCharsets.UTF_8)) {
+                line = line.strip().replace("\uFEFF", "");
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                int equals = line.indexOf('=');
+                if (equals < 1) continue;
+                String value = line.substring(equals + 1).strip();
+                if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))) value = value.substring(1, value.length() - 1);
+                config.put(line.substring(0, equals).strip(), value);
             }
-        } catch (IOException e) { throw new SQLException("Database configuration cannot be read", e); }
+        }
         config.putAll(System.getenv());
+        return config;
+    }
+
+    public static Connection open() throws SQLException {
+        Map<String, String> config;
+        try { config = settings(); } catch (IOException e) { throw new SQLException("Database configuration cannot be read", e); }
         String url = config.get("GOGO_DB_URL");
         if (url == null || !url.startsWith("jdbc:mysql://")) throw new SQLException("GOGO_DB_URL is not configured");
         try { Class.forName("com.mysql.cj.jdbc.Driver"); } catch (ClassNotFoundException e) { throw new SQLException(e); }
@@ -36,6 +41,8 @@ public final class Database {
         properties.setProperty("password", config.getOrDefault("GOGO_DB_PASSWORD", ""));
         properties.setProperty("connectTimeout", "5000");
         properties.setProperty("socketTimeout", "15000");
+        // 원격 DB에 수만 건을 적재할 때 addBatch를 여러 행 INSERT 한 번으로 묶어 보낸다 (일반 쿼리에는 영향 없음).
+        properties.setProperty("rewriteBatchedStatements", "true");
         return DriverManager.getConnection(url, properties);
     }
 

@@ -1,7 +1,7 @@
 package com.gogo.controller;
 
 import com.gogo.config.*;
-import com.gogo.model.User;
+import com.gogo.model.*;
 import com.gogo.repository.SavedRepository;
 import com.gogo.service.*;
 import com.google.gson.JsonObject;
@@ -22,6 +22,7 @@ public class RouteServlet extends HttpServlet {
     private final DartBoard board = DartBoard.get();
     private final RouteService routes = new RouteService(board);
     private final SavedRepository saved = new SavedRepository();
+    private final RouteGeometryService geometry = new RouteGeometryService();
 
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setHeader("Cache-Control", "no-store");
@@ -45,7 +46,14 @@ public class RouteServlet extends HttpServlet {
 
         if (snapshot != null) {
             try {
-                var route = routes.plan(snapshot, start);
+                // 1) 직선 추정으로 순서를 정하고 2) 그 구간들의 실제 도로·보행 경로를 한꺼번에 받아 3) 실측 시간으로 다시 짠다.
+                var estimate = routes.plan(snapshot, start);
+                var paths = fetchPaths(estimate);
+                var route = routes.plan(snapshot, start, timer(paths));
+                req.setAttribute("mapJson", Json.GSON.toJson(mapData(route, paths)));
+                req.setAttribute("roadCount", paths.values().stream().filter(p -> p.road != null).count());
+                req.setAttribute("footCount", paths.values().stream().filter(p -> p.foot != null).count());
+                req.setAttribute("routingPaused", RouteGeometryService.paused());
                 double[] view = routes.viewBox(route);
                 req.setAttribute("route", route);
                 req.setAttribute("view", view);
@@ -60,6 +68,81 @@ public class RouteServlet extends HttpServlet {
         }
         if (problem != null) { resp.setStatus(savedId != null && problem.contains("찾을 수 없") ? 404 : 200); req.setAttribute("problem", problem); }
         req.getRequestDispatcher("/WEB-INF/views/route.jsp").forward(req, resp);
+    }
+
+    /** 한 구간의 실제 경로. 받지 못했으면 null. */
+    record LegPaths(RouteGeometryService.Path road, RouteGeometryService.Path foot) {}
+    /** 대중교통 여행에서 이 거리(직선 km) 이하 구간은 걸어서 가는 것으로 본다. */
+    private static final double WALK_INSTEAD_KM = 1.5;
+
+    private static String legKey(double aLat, double aLng, double bLat, double bLng) {
+        return String.format(java.util.Locale.ROOT, "%.5f,%.5f;%.5f,%.5f", aLat, aLng, bLat, bLng);
+    }
+
+    /** 루트의 모든 구간(다음 날 아침 이동 포함)의 도로 경로와, 걸을 만한 구간의 보행 경로를 병렬로 받는다. */
+    private java.util.Map<String, LegPaths> fetchPaths(TripRoute route) {
+        java.util.List<RouteGeometryService.Point[]> all = new java.util.ArrayList<>(), walkable = new java.util.ArrayList<>();
+        RouteStop previous = null;
+        for (RouteDay day : route.getDays()) for (RouteStop s : day.getStops()) {
+            if (previous != null) {
+                var leg = new RouteGeometryService.Point[]{new RouteGeometryService.Point(previous.getLatitude(), previous.getLongitude()), new RouteGeometryService.Point(s.getLatitude(), s.getLongitude())};
+                all.add(leg);
+                if (TravelRules.distanceKm(previous.getLatitude(), previous.getLongitude(), s.getLatitude(), s.getLongitude()) <= RouteGeometryService.WALKABLE_KM) walkable.add(leg);
+            }
+            previous = s;
+        }
+        // 도로·도보를 한꺼번에 보내 같은 대기 시간 안에 받는다.
+        var fetched = geometry.fetch(java.util.Map.of(RouteGeometryService.Profile.ROAD, all, RouteGeometryService.Profile.FOOT, walkable));
+        var roads = fetched; var feet = fetched;
+        java.util.Map<String, LegPaths> out = new java.util.HashMap<>();
+        for (var leg : all) {
+            out.put(legKey(leg[0].lat(), leg[0].lng(), leg[1].lat(), leg[1].lng()), new LegPaths(
+                roads.get(RouteGeometryService.key(RouteGeometryService.Profile.ROAD, leg[0], leg[1])),
+                feet.get(RouteGeometryService.key(RouteGeometryService.Profile.FOOT, leg[0], leg[1]))));
+        }
+        return out;
+    }
+
+    /** 자동차: 실제 도로 시간 + 주차 5분. 대중교통: 1.5km 이하는 실제 걷는 시간, 나머지는 평균 속도 추정. 경로가 없으면 추정. */
+    private static RouteService.LegTimer timer(java.util.Map<String, LegPaths> paths) {
+        return (aLat, aLng, bLat, bLng, transit) -> {
+            LegPaths p = paths.get(legKey(aLat, aLng, bLat, bLng));
+            double straight = TravelRules.distanceKm(aLat, aLng, bLat, bLng);
+            if (transit && straight <= WALK_INSTEAD_KM) {
+                if (p != null && p.foot() != null)
+                    return new RouteService.Timing(p.foot().km(), Math.max(5, (int) Math.ceil(p.foot().minutes() / 5.0) * 5), "도보 실측");
+                double km = straight * RouteService.ROAD_FACTOR; // 보행 경로를 못 받았으면 시속 4.5km로 어림한다
+                return new RouteService.Timing(km, Math.max(5, (int) Math.ceil(km / 4.5 * 60 / 5) * 5), "도보 추정");
+            }
+            if (p != null && !transit && p.road() != null)
+                return new RouteService.Timing(p.road().km(), (int) Math.ceil((p.road().minutes() + 5) / 5.0) * 5, "도로 실측");
+            return RouteService.ESTIMATE.time(aLat, aLng, bLat, bLng, transit);
+        };
+    }
+
+    /** 상세 지도(route-map.js)가 그릴 자료: 날짜별 방문지와 구간별 도로·도보 경로. */
+    private static java.util.Map<String, Object> mapData(TripRoute route, java.util.Map<String, LegPaths> paths) {
+        java.util.List<Object> days = new java.util.ArrayList<>();
+        RouteStop previous = null;
+        for (RouteDay day : route.getDays()) {
+            java.util.List<Object> stops = new java.util.ArrayList<>(), legs = new java.util.ArrayList<>();
+            for (RouteStop s : day.getStops()) {
+                stops.add(java.util.Map.of("order", s.getOrder(), "name", s.getName(), "lat", s.getLatitude(), "lng", s.getLongitude(), "arrive", s.getArrive(), "leave", s.getLeave()));
+                if (previous != null) {
+                    LegPaths p = paths.get(legKey(previous.getLatitude(), previous.getLongitude(), s.getLatitude(), s.getLongitude()));
+                    java.util.Map<String, Object> leg = new java.util.LinkedHashMap<>();
+                    leg.put("from", new double[]{previous.getLatitude(), previous.getLongitude()});
+                    leg.put("to", new double[]{s.getLatitude(), s.getLongitude()});
+                    leg.put("overnight", s.isOvernightLeg());
+                    if (p != null && p.road() != null) leg.put("road", java.util.Map.of("km", p.road().km(), "min", p.road().minutes(), "coords", p.road().coords()));
+                    if (p != null && p.foot() != null) leg.put("foot", java.util.Map.of("km", p.foot().km(), "min", p.foot().minutes(), "coords", p.foot().coords()));
+                    legs.add(leg);
+                }
+                previous = s;
+            }
+            days.add(java.util.Map.of("number", day.getNumber(), "color", day.getColor(), "stops", stops, "legs", legs));
+        }
+        return java.util.Map.of("travelMode", route.getTravelMode(), "days", days);
     }
 
     private static Long id(String value) {

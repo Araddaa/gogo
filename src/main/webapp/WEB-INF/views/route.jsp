@@ -13,6 +13,10 @@
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/route.css">
+    <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" defer></script>
+    <script src="${ctx}/assets/js/route-map.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#rt-main">본문으로 바로가기</a>
@@ -42,8 +46,17 @@
 
     <div class="rt-layout">
         <section class="rt-map-card" aria-labelledby="rt-map-title">
-            <h2 id="rt-map-title" class="rt-map-head">방문 순서 지도 <small>숫자 순서대로 이동해요</small></h2>
-            <svg class="rt-map" viewBox="${view[0]} ${view[1]} ${view[2]} ${view[3]}" role="img" aria-labelledby="rt-map-desc">
+            <div class="rt-map-head">
+                <h2 id="rt-map-title">경로 지도 <small>숫자 순서대로 이동해요</small></h2>
+                <div class="rt-modes" role="group" aria-label="지도에 보일 경로" hidden>
+                    <button type="button" data-layer="road" aria-pressed="${route.travelMode == 'car'}">도로</button>
+                    <button type="button" data-layer="foot" aria-pressed="false"${footCount == 0 ? ' disabled title="4km 이내 도보 구간이 없어요"' : ''}>도보</button>
+                    <button type="button" data-layer="both" aria-pressed="${route.travelMode != 'car'}">둘 다</button>
+                </div>
+            </div>
+            <div id="rt-leaflet" class="rt-leaflet" hidden aria-label="확대·이동할 수 있는 상세 경로 지도"></div>
+            <script type="application/json" id="rt-map-data">${mapJson}</script>
+            <svg class="rt-map rt-static" viewBox="${view[0]} ${view[1]} ${view[2]} ${view[3]}" role="img" aria-labelledby="rt-map-desc">
                 <desc id="rt-map-desc"><c:forEach items="${route.days}" var="day">${day.number}일차: <c:forEach items="${day.stops}" var="s" varStatus="st"><c:out value="${s.name}"/>${st.last ? '. ' : ' → '}</c:forEach></c:forEach></desc>
                 <rect class="rt-sea" x="${view[0]}" y="${view[1]}" width="${view[2]}" height="${view[3]}"/>
                 <g class="rt-districts"><c:forEach items="${districts}" var="d"><path d="${d.path}" class="p${d.provinceCode}"><title><c:out value="${d.label}"/></title></path></c:forEach></g>
@@ -68,8 +81,16 @@
             </svg>
             <ul class="rt-legend">
                 <c:forEach items="${route.days}" var="day"><li><i style="background:${day.color}"></i>${day.number}일차</li></c:forEach>
+                <li class="rt-legend-live"><i class="rt-legend-foot"></i>도보 경로</li>
                 <c:if test="${fn:length(route.days) > 1}"><li><i class="rt-legend-night"></i>다음 날 아침 이동</li></c:if>
             </ul>
+            <p class="rt-map-note">
+                <c:choose>
+                    <c:when test="${routingPaused and roadCount == 0}">길찾기 서버가 지금 응답하지 않아 이번에는 직선과 추정 시간으로 보여줘요. 몇 분 뒤 다시 열면 실제 도로·도보 경로로 바뀌어요.</c:when>
+                    <c:otherwise>도로 경로 ${roadCount}구간 · 도보 경로 ${footCount}구간을 실제 길로 받았어요. 받지 못한 구간은 직선으로 그려요.</c:otherwise>
+                </c:choose>
+                지도 © OpenStreetMap 기여자, 길찾기 OSRM(FOSSGIS).
+            </p>
         </section>
 
         <div class="rt-days">
@@ -84,12 +105,12 @@
                         <c:forEach items="${day.stops}" var="s" varStatus="st">
                             <c:if test="${s.hasLeg}">
                                 <li class="rt-leg">
-                                    <span>${s.overnightLeg ? '숙소 근처에서 10:00 출발 · ' : ''}${route.travelMode == 'car' ? '자동차' : '대중교통'} 약 ${s.legText} · ${s.legKmText}</span>
+                                    <span>${s.overnightLeg ? '숙소 근처에서 10:00 출발 · ' : ''}${fn:startsWith(s.legSource, '도보') ? '걸어서' : route.travelMode == 'car' ? '자동차' : '대중교통'} 약 ${s.legText} · ${s.legKmText} <em class="rt-source${fn:endsWith(s.legSource, '실측') ? ' real' : ''}">${s.legSource}</em></span>
                                     <c:if test="${!st.first}"><a href="<c:out value='${day.legUrls[st.index - 1]}'/>" target="_blank" rel="noopener noreferrer">길찾기 ↗</a></c:if>
                                 </li>
                             </c:if>
-                            <li class="rt-stop">
-                                <span class="rt-no">${s.order}</span>
+                            <li class="rt-stop" data-order="${s.order}">
+                                <button type="button" class="rt-no" data-focus="${s.order}" aria-label="${s.order}번 지도에서 보기">${s.order}</button>
                                 <div>
                                     <time>${s.arrive} – ${s.leave}</time>
                                     <strong><c:out value="${s.name}"/></strong>

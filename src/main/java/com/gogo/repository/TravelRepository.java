@@ -10,7 +10,25 @@ public final class TravelRepository {
     public record Region(long regionId, String name, String provinceCode, double latitude, double longitude, int placeCount) {}
     public record Province(String code, String name, double mapX, double mapY, int placeCount) {}
 
+    /** 관광공사 자료까지 3만 곳이 넘어 원격 DB에서 매번 읽으면 수 초가 걸린다. 서버 메모리에 잠시 둔다. */
+    private static final long CACHE_MILLIS = 10 * 60 * 1000;
+    private static volatile List<Place> cached;
+    private static volatile long cachedAt;
+
     public List<Place> places() throws SQLException {
+        List<Place> snapshot = cached;
+        if (snapshot != null && System.currentTimeMillis() - cachedAt < CACHE_MILLIS) return snapshot;
+        synchronized (TravelRepository.class) {
+            if (cached != null && System.currentTimeMillis() - cachedAt < CACHE_MILLIS) return cached;
+            List<Place> loaded = List.copyOf(load());
+            cached = loaded; cachedAt = System.currentTimeMillis();
+            return loaded;
+        }
+    }
+    /** 적재 직후 바로 반영하고 싶을 때 (다음 요청에서 다시 읽는다). */
+    public static void invalidate() { cached = null; }
+
+    private List<Place> load() throws SQLException {
         String sql = """
             SELECT p.*, r.REGION_NAME, r.KTO_LDONG_REGN_CD,
                    GROUP_CONCAT(t.THEME_CODE ORDER BY t.THEME_CODE) THEMES
@@ -32,24 +50,34 @@ public final class TravelRepository {
                 out.add(new Place(r.getLong("PLACE_ID"), r.getLong("REGION_ID"), r.getString("REGION_NAME"),
                     code, NationalAreas.name(code), r.getString("PLACE_NAME"), r.getString("ADDRESS"),
                     r.getDouble("LATITUDE"), r.getDouble("LONGITUDE"), r.getString("SOURCE_CODE"),
-                    r.getString("EXTERNAL_ID"), r.getString("TAG_MAPPING_VERSION"), List.of(r.getString("THEMES").split(","))));
+                    r.getString("EXTERNAL_ID"), r.getString("TAG_MAPPING_VERSION"), List.of(r.getString("THEMES").split(",")),
+                    r.getString("CONTENT_TYPE_ID")));
             }
             return out;
         }
     }
     public List<Province> provinces(List<Place> places) {
-        return NationalAreas.ALL.stream().map(a -> new Province(a.code(),a.name(),a.mapX(),a.mapY(),
-            (int) places.stream().filter(p -> p.provinceCode().equals(a.code())).count()))
+        Map<String,Integer> counts=new HashMap<>();
+        for (Place p : places) counts.merge(p.provinceCode(), 1, Integer::sum);
+        return NationalAreas.ALL.stream().map(a -> new Province(a.code(),a.name(),a.mapX(),a.mapY(),counts.getOrDefault(a.code(),0)))
             .filter(a -> a.placeCount()>0).toList();
     }
+    // 원격 DB는 연결(SSL)만 1~2초가 걸려, 같은 장소 목록에서 나온 지역 목록도 함께 캐시한다.
+    private static volatile List<Place> regionsFor;
+    private static volatile List<Region> regionsCached;
+
     public List<Region> regions(List<Place> places) throws SQLException {
+        if (places == regionsFor && regionsCached != null) return regionsCached;
+        Map<Long,Integer> counts=new HashMap<>();
+        for (Place p : places) counts.merge(p.regionId(), 1, Integer::sum);
         try (var c=Database.open(); var s=c.prepareStatement("SELECT REGION_ID,REGION_NAME,KTO_LDONG_REGN_CD,CENTER_LAT,CENTER_LNG FROM TOURISM_REGION WHERE IS_ACTIVE=1 AND IS_SUPPORTED=1 ORDER BY REGION_ID"); var r=s.executeQuery()) {
             List<Region> out=new ArrayList<>();
             while(r.next()) {
-                long id=r.getLong(1); int count=(int) places.stream().filter(p->p.regionId()==id).count();
+                long id=r.getLong(1); int count=counts.getOrDefault(id,0);
                 if(count>0) out.add(new Region(id,r.getString(2),NationalAreas.normalize(r.getString(3)),r.getDouble(4),r.getDouble(5),count));
             }
-            return out;
+            regionsCached=List.copyOf(out); regionsFor=places;
+            return regionsCached;
         }
     }
     public boolean containsPoint(double lat,double lng) throws SQLException {

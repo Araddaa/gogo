@@ -11,11 +11,20 @@ import java.util.*;
  * 추천 결과(후보 최대 12곳)로 여행 루트를 짠다.
  * 1) 여행 기간 × 하루 방문 수(여행 스타일)만큼, 출발지 주변에 모인 추천지를 고른다 (가까움 + 추천 순위).
  * 2) 출발지에서 가까운 곳부터 잇고(최근접 이웃), 교차하는 구간을 풀어(2-opt) 이동 거리를 줄인다.
- * 3) 순서대로 날짜에 나누고, 이동 수단별 추정 시간으로 도착·출발 시각을 매긴다.
- * 거리는 직선거리에 도로 보정(×1.3)을 곱한 추정치이며 실제 경로는 카카오맵 길찾기로 확인한다.
+ * 3) 순서대로 날짜에 나누고, 구간마다 이동 시간을 매겨 도착·출발 시각을 정한다.
+ * 이동 시간은 LegTimer가 정한다. 기본은 직선거리 × 1.3(도로 보정) 추정치이고, RouteServlet은 실제 도로·보행 경로(OSRM) 값을 넘긴다.
  */
 public final class RouteService {
-    static final double ROAD_FACTOR = 1.3;
+    /** 한 구간의 이동. source는 화면 표시용 근거 (도로 실측, 도보 실측, 추정). */
+    public record Timing(double km, int minutes, String source) {}
+    public interface LegTimer { Timing time(double fromLat, double fromLng, double toLat, double toLng, boolean transit); }
+    /** 직선거리 × 1.3 추정. 실제 경로를 받지 못한 구간도 이 값을 쓴다. */
+    public static final LegTimer ESTIMATE = (aLat, aLng, bLat, bLng, transit) -> {
+        double road = TravelRules.distanceKm(aLat, aLng, bLat, bLng) * RouteService.ROAD_FACTOR;
+        return new Timing(road, travelMinutes(road, transit), transit ? "대중교통 추정" : "추정");
+    };
+    /** 직선거리를 도로 거리로 어림할 때 곱하는 값. */
+    public static final double ROAD_FACTOR = 1.3;
     private static final int DAY_START = 10 * 60;
     private static final double RANK_PENALTY_KM = 3;   // 추천 순위가 한 칸 내려갈 때 더하는 거리
     private static final String[] COLORS = {"#ff8164", "#3866ff", "#2f9a70", "#8a6fd1"};
@@ -25,7 +34,10 @@ public final class RouteService {
 
     record Spot(long placeId, String name, String address, String regionName, String provinceName, List<String> themes, double lat, double lng, int rank) {}
 
-    public TripRoute plan(JsonObject snapshot, Long startPlaceId) {
+    public TripRoute plan(JsonObject snapshot, Long startPlaceId) { return plan(snapshot, startPlaceId, ESTIMATE); }
+
+    /** 방문 순서는 timer와 상관없이 같다 (직선거리로 정한다). 그래서 먼저 추정치로 짜고, 실제 경로를 받은 뒤 다시 짜도 순서가 바뀌지 않는다. */
+    public TripRoute plan(JsonObject snapshot, Long startPlaceId, LegTimer timer) {
         List<Spot> pool = spots(snapshot);
         if (pool.isEmpty()) throw new ApiException(404, "루트를 짤 추천 여행지가 없어요. 게임으로 여행지를 먼저 찾아주세요.");
         JsonObject condition = snapshot.has("tripCondition") && snapshot.get("tripCondition").isJsonObject() ? snapshot.getAsJsonObject("tripCondition") : new JsonObject();
@@ -54,10 +66,10 @@ public final class RouteService {
             double dayKm = 0; int dayMove = 0, clock = DAY_START;
             for (int i = 0; i < size; i++, index++) {
                 Spot spot = order.get(index);
-                double legKm = 0; int legMinutes = 0;
+                double legKm = 0; int legMinutes = 0; String legSource = null;
                 if (previous != null) {
-                    legKm = km(previous, spot) * ROAD_FACTOR;
-                    legMinutes = travelMinutes(legKm, transit);
+                    Timing timing = timer.time(previous.lat, previous.lng, spot.lat, spot.lng, transit);
+                    legKm = timing.km(); legMinutes = timing.minutes(); legSource = timing.source();
                     if (i > 0) clock += legMinutes; // 둘째 날부터 첫 이동은 아침 출발 시각에 포함한다
                     else clock = DAY_START + legMinutes;
                     dayKm += legKm; dayMove += legMinutes;
@@ -68,7 +80,7 @@ public final class RouteService {
                 String arrive = time(clock);
                 clock += stay;
                 stops.add(new RouteStop(globalOrder++, spot.placeId, spot.name, spot.address, spot.regionName, spot.themes, spot.lat, spot.lng,
-                    xy[0], xy[1], arrive, time(clock), legKm, legMinutes, previous != null && i == 0));
+                    xy[0], xy[1], arrive, time(clock), legKm, legMinutes, previous != null && i == 0, legSource));
                 previous = spot;
             }
             totalKm += dayKm; totalMove += dayMove;
@@ -76,8 +88,8 @@ public final class RouteService {
             days.add(new RouteDay(d + 1, stops, dayUrl, legUrls, COLORS[d % COLORS.length], dayKm, dayMove));
         }
         if (pool.size() < dayCount * perDay) notes.add("추천 여행지가 " + pool.size() + "곳이라 하루 일정이 여유 있게 짜였어요.");
-        if (transit) notes.add("대중교통 시간은 평균 속도로 어림한 값이에요. 배차 간격에 따라 달라질 수 있어요.");
-        notes.add("식사·숙박 시간은 일정에 넣지 않았어요. 지도 위 선은 방문 순서를 잇는 직선이며, 실제 길은 카카오맵 길찾기로 확인하세요.");
+        if (transit) notes.add("대중교통 시간은 평균 속도로 어림한 값이에요(가까운 구간은 걷는 시간). 배차 간격에 따라 달라질 수 있어요.");
+        notes.add("식사·숙박 시간은 일정에 넣지 않았어요.");
 
         Set<Long> used = new HashSet<>(); for (Spot s : order) used.add(s.placeId);
         List<TripRoute.Candidate> unused = pool.stream().filter(s -> !used.contains(s.placeId)).map(s -> new TripRoute.Candidate(s.placeId, s.name, s.regionName)).toList();

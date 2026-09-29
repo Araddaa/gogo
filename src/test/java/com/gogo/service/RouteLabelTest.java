@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RouteLabelTest {
     private static RouteStop stop(int order, String name, double x, double y) {
-        return new RouteStop(order, order, name, "", "", List.of(), 35, 129, x, y, "10:00", "11:00", 0, 0, false);
+        return new RouteStop(order, order, name, "", "", List.of(), 35, 129, x, y, "10:00", "11:00", 0, 0, false, null);
     }
 
     @Test void overlappingLabelsKeepOnlyTheEarlierStopName() {

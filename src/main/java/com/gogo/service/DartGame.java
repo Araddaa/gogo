@@ -67,6 +67,8 @@ public final class DartGame {
         payload.addProperty("mode", "PROVINCE");
         payload.addProperty("provinceCode", ticket.getProvinceCode());
         payload.addProperty("landing", ticket.getLabel());
+        payload.addProperty("latitude", ticket.getLatitude());   // 꽂힌 지점 근처를 먼저 추천한다
+        payload.addProperty("longitude", ticket.getLongitude());
         JsonObject body = new JsonObject();
         body.addProperty("gameType", "DART");
         body.add("gamePayload", payload);

@@ -379,6 +379,9 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     const SERVER_SEND_EVERY = 2, INPUT_REFRESH = .1, SNAP_DISTANCE = 80;
     let lastTick = -1, rtt = .1, pingClock = 0, lastInputKey = '', inputAge = 0;
     const mySide = () => onlineRole === 'guest' ? 1 : 0; // 방장 = 감(왼쪽), 참가자 = 귤(오른쪽)
+    // 서버 메시지 형식 버전(VolleyEndpoint.PROTOCOL). 예전 서버가 켜져 있으면 방은 만들어져도 경기가 시작되지 않으므로 미리 알린다.
+    const PROTOCOL = 2, OUTDATED = '서버가 예전 버전으로 실행 중이에요. 서버를 껐다가 다시 켠 뒤 이 페이지를 새로고침해 주세요.';
+    let serverOutdated = false, stateWatchdog = 0;
     const offsets = [[0, 0], [0, 0], [0, 0]]; // 화면에만 더하는 보정: 감, 귤, 공
     // 주소에 ?vbdebug가 있을 때만: 화면에 그린 공 위치를 밖에서 읽어 끊김을 잴 수 있게 한다(자동 검증용).
     const debugView = new URLSearchParams(location.search).has('vbdebug') ? (window.__vbDebug = {}) : null;
@@ -458,7 +461,10 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     }
     function handleOnline(message) {
         switch (message.type) {
-            case 'rooms': renderRooms(message.rooms); break;
+            case 'rooms':
+                serverOutdated = message.protocol !== PROTOCOL;
+                if (serverOutdated) onlineStatus(OUTDATED);
+                renderRooms(message.rooms); break;
             case 'created':
                 onlineRole = 'host'; roomCode = message.code; target = message.target;
                 canvas.setAttribute('aria-label', '온라인 감귤 배구 경기장. 왼쪽 감을 방향키 또는 WASD와 Space로 조작해요.');
@@ -530,6 +536,7 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     function joinRoom(code) {
         const cleaned = String(code).trim().toUpperCase();
         if (!/^[A-HJ-NP-Z2-9]{4}$/.test(cleaned)) { onlineStatus('방 코드 네 글자를 확인해 주세요.'); return; }
+        if (serverOutdated) { onlineStatus(OUTDATED); return; }
         sendName(); if (!sendOnline('join', { code: cleaned })) onlineStatus('서버 연결을 확인해 주세요.');
     }
     /** 두 사람이 모였다: 메뉴를 닫고 서버가 보낼 첫 상태를 기다린다. 경기는 서버가 시작한다. */
@@ -545,6 +552,12 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
         $('#vb-menu').hidden = true; $('#vb-over').hidden = true; $('#vb-pause').hidden = true;
         $('#vb-network-status').hidden = false; $('#vb-network-status').textContent = `${mySide() === 0 ? '감' : '귤'} · ${opponent}님과 연결 중`;
         canvas.focus({ preventScroll: true });
+        // 3초가 지나도 서버에서 경기 상태가 오지 않으면 원인을 알려 준다(대개 예전 서버가 켜져 있을 때).
+        clearTimeout(stateWatchdog);
+        const expected = lastTick;
+        stateWatchdog = setTimeout(() => {
+            if (onlineRole && lastTick === expected) $('#vb-network-status').textContent = '경기 상태를 받지 못하고 있어요. ' + OUTDATED;
+        }, 3000);
     }
 
     // ---------- 온라인 화면 예측과 보정 ----------
@@ -851,7 +864,10 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
         if (mode === 'online') leaveOnline();
         else { $('#vb-pause').hidden = true; $('#vb-menu').hidden = false; game = null; paused = true; $('#vb-start').focus(); }
     });
-    $('#vb-create').addEventListener('click', () => { sendName(); if (!sendOnline('create', { target })) onlineStatus('서버 연결을 확인해 주세요.'); });
+    $('#vb-create').addEventListener('click', () => {
+        if (serverOutdated) { onlineStatus(OUTDATED); return; }
+        sendName(); if (!sendOnline('create', { target })) onlineStatus('서버 연결을 확인해 주세요.');
+    });
     $('#vb-reconnect').addEventListener('click', connectOnline);
     $('#vb-join').addEventListener('click', () => joinRoom($('#vb-code').value));
     $('#vb-code').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); joinRoom(event.currentTarget.value); } });

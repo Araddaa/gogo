@@ -26,6 +26,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 @ServerEndpoint(value = "/ws/volley", configurator = VolleyEndpoint.Guard.class)
 public class VolleyEndpoint {
+    /** 메시지 형식 버전. 브라우저(volley.js의 PROTOCOL)와 다르면 브라우저가 "서버를 다시 시작해 주세요"라고 알린다. 2 = 서버 호스팅. */
+    static final int PROTOCOL = 2;
     static final int MAX_ROOMS = 200, MAX_MESSAGE = 4096, MAX_CONNECTIONS = 400;
     static final int MESSAGES_PER_SECOND = 150, CREATES_PER_MINUTE = 10;
     static final long IDLE_MILLIS = 90_000, WAITING_ROOM_MILLIS = 30 * 60_000, SEND_TIMEOUT_MILLIS = 3_000;
@@ -323,7 +325,7 @@ public class VolleyEndpoint {
             .sorted(Comparator.comparingLong(r -> -r.createdAt)).limit(30).forEach(r -> {
                 JsonObject o = new JsonObject(); o.addProperty("code", r.code); o.addProperty("host", r.hostName); o.addProperty("target", r.target); list.add(o);
             });
-        JsonObject out = new JsonObject(); out.addProperty("type", "rooms"); out.add("rooms", list);
+        JsonObject out = new JsonObject(); out.addProperty("type", "rooms"); out.addProperty("protocol", PROTOCOL); out.add("rooms", list);
         return out.toString();
     }
     private static void broadcastRooms() { String text = rooms(); for (Session s : List.copyOf(LOBBY)) send(s, text); }

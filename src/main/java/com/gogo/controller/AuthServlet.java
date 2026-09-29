@@ -25,6 +25,9 @@ public class AuthServlet extends HttpServlet {
     }
     @Override protected void doPost(HttpServletRequest req,HttpServletResponse resp)throws IOException{
         if("/logout".equals(req.getPathInfo())){req.getSession().invalidate();resp.getWriter().write("{\"ok\":true}");return;}
+        if(Set.of("/change-id","/change-password","/deactivate-account").contains(Objects.toString(req.getPathInfo(),""))){
+            changeAccount(req,resp);return;
+        }
         if(!Set.of("/login","/register").contains(Objects.toString(req.getPathInfo(),"")))throw new ApiException(404,"요청한 기능을 찾을 수 없습니다.");
         var body=Json.body(req);String loginId=Json.string(body,"loginId","").strip().toLowerCase(Locale.ROOT);String password=Json.string(body,"password","");String nickname=Json.string(body,"nickname","").strip();
         if(!loginId.matches("[a-z0-9_]{3,40}")||password.length()<10||password.length()>128)throw new ApiException(400,"아이디는 영문·숫자·밑줄 3~40자, 비밀번호는 10~128자로 입력해 주세요.");
@@ -40,6 +43,52 @@ public class AuthServlet extends HttpServlet {
             // Preserve guest trip/result so signing in to save does not lose the recommendation.
             if(session.getAttribute("sessionPreference")==null)session.setAttribute("sessionPreference",users.preferences(user.userId()));
             resp.setStatus(register?201:200);resp.getWriter().write(Json.GSON.toJson(Map.of("user",user,"csrfToken",session.getAttribute("csrfToken"),"preferences",session.getAttribute("sessionPreference"))));
+        }catch(SQLException e){ApiFilter.databaseError(resp,e);}
+    }
+    private void changeAccount(HttpServletRequest req,HttpServletResponse resp)throws IOException{
+        var session=req.getSession(false);
+        User user=session==null?null:(User)session.getAttribute("user");
+        if(user==null)throw new ApiException(401,"로그인이 필요합니다.");
+        var body=Json.body(req);
+        String currentPassword=Json.string(body,"currentPassword","");
+        if(currentPassword.isEmpty())throw new ApiException(400,"현재 비밀번호를 입력해 주세요.");
+        String path=req.getPathInfo();
+        String newLoginId=null,newPassword=null;
+        if("/change-id".equals(path)){
+            newLoginId=Json.string(body,"newLoginId","").strip().toLowerCase(Locale.ROOT);
+            if(!newLoginId.matches("[a-z0-9_]{3,40}"))throw new ApiException(400,"아이디는 영문·숫자·밑줄 3~40자로 입력해 주세요.");
+        }else if("/change-password".equals(path)){
+            newPassword=Json.string(body,"newPassword","");
+            if(newPassword.length()<10||newPassword.length()>128)throw new ApiException(400,"새 비밀번호는 10~128자로 입력해 주세요.");
+            if(!newPassword.equals(Json.string(body,"newPasswordConfirm","")))throw new ApiException(400,"새 비밀번호 확인이 일치하지 않습니다.");
+            if(newPassword.equals(currentPassword))throw new ApiException(400,"현재와 다른 비밀번호를 입력해 주세요.");
+        }else if(!"탈퇴".equals(Json.string(body,"confirmation",""))){
+            throw new ApiException(400,"확인란에 '탈퇴'를 입력해 주세요.");
+        }
+        rateLimit(req.getRemoteAddr()+":account:"+user.userId());
+        try{
+            Database.initialize();
+            var credentials=users.findById(user.userId());
+            if(credentials==null||!Passwords.verify(currentPassword,credentials.passwordHash()))throw new ApiException(401,"현재 비밀번호가 올바르지 않습니다.");
+            if("/change-id".equals(path)){
+                if(newLoginId.equals(credentials.user().loginId()))throw new ApiException(400,"현재 아이디와 다른 아이디를 입력해 주세요.");
+                User changed;
+                try{changed=users.changeLoginId(user.userId(),newLoginId);}catch(SQLException e){if(e.getErrorCode()==1062)throw new ApiException(409,"이미 사용 중인 아이디입니다.");throw e;}
+                session.setAttribute("user",changed);
+                SessionRegistry.invalidateUserSessions(user.userId(),session);
+                resp.getWriter().write(Json.GSON.toJson(Map.of("user",changed)));
+            }else if("/change-password".equals(path)){
+                users.changePassword(user.userId(),Passwords.hash(newPassword));
+                SessionRegistry.invalidateUserSessions(user.userId(),session);
+                session.invalidate();
+                resp.getWriter().write("{\"ok\":true}");
+            }else{
+                users.deactivateAccount(user.userId());
+                SessionRegistry.invalidateUserSessions(user.userId(),session);
+                session.invalidate();
+                resp.getWriter().write("{\"ok\":true}");
+            }
+            synchronized(ATTEMPTS){ATTEMPTS.remove(req.getRemoteAddr()+":account:"+user.userId());}
         }catch(SQLException e){ApiFilter.databaseError(resp,e);}
     }
     private static void rateLimit(String key){synchronized(ATTEMPTS){long now=System.currentTimeMillis();ATTEMPTS.entrySet().removeIf(e->now-e.getValue()[0]>900_000);if(ATTEMPTS.size()>=2000&&!ATTEMPTS.containsKey(key))throw new ApiException(429,"로그인 요청이 많습니다. 잠시 후 시도해 주세요.");long[] attempt=ATTEMPTS.computeIfAbsent(key,k->new long[]{now,0});if(++attempt[1]>12)throw new ApiException(429,"로그인 시도가 많습니다. 15분 후 다시 시도해 주세요.");}}

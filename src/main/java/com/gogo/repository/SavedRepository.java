@@ -7,6 +7,13 @@ import java.sql.*;
 import java.util.*;
 
 public final class SavedRepository {
+    public record Stats(long savedCount,long visitedCount){}
+    public Stats stats(long userId)throws SQLException{
+        try(var c=Database.open();var s=c.prepareStatement("SELECT COUNT(*),COALESCE(SUM(VISIT_STATUS='VISITED'),0) FROM SAVED_RECOMMENDATION WHERE USER_ID=?")){
+            s.setLong(1,userId);
+            try(var r=s.executeQuery()){r.next();return new Stats(r.getLong(1),r.getLong(2));}
+        }
+    }
     public Map<String,Object> save(long userId,String key,Result result)throws SQLException{
         String sql="INSERT INTO SAVED_RECOMMENDATION(USER_ID,PRIMARY_REGION_ID,GAME_TYPE,GAME_RESULT_SUMMARY,TRIP_CONDITION,APPLIED_PREFERENCE,RESULT_SNAPSHOT,ALGORITHM_VERSION,SAVE_KEY) VALUES(?,?,?,?,?,?,?,?,?)";
         try(var c=Database.open();var s=c.prepareStatement(sql)){

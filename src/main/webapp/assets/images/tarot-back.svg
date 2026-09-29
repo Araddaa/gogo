@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200">
+  <!-- 감감 타로 뒷면. 위아래·좌우 대칭이라 뒷면만 보고는 역방향을 알 수 없다. -->
+  <defs>
+    <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".9" fill="#d9bd78" opacity=".45"/></pattern>
+  </defs>
+  <rect width="120" height="200" rx="9" fill="#27304a"/>
+  <rect x="5" y="5" width="110" height="190" rx="6" fill="url(#dots)" stroke="#d9bd78" stroke-width="1.6"/>
+  <rect x="10" y="10" width="100" height="180" rx="4" fill="none" stroke="#d9bd78" stroke-width=".7" opacity=".7"/>
+  <g fill="none" stroke="#d9bd78" stroke-width="1.2">
+    <circle cx="60" cy="100" r="30"/>
+    <circle cx="60" cy="100" r="22" opacity=".6"/>
+    <path d="M60 58V70M60 130V142M18 100H30M90 100H102"/>
+    <path d="M60 30l4 10-4 10-4-10zM60 150l4 10-4 10-4-10z" fill="#d9bd78"/>
+  </g>
+  <path d="M60 80l5 14 15 6-15 6-5 14-5-14-15-6 15-6z" fill="#f2dfa2"/>
+  <circle cx="60" cy="100" r="4" fill="#27304a"/>
+  <g fill="#d9bd78"><circle cx="22" cy="22" r="2"/><circle cx="98" cy="22" r="2"/><circle cx="22" cy="178" r="2"/><circle cx="98" cy="178" r="2"/></g>
+</svg>

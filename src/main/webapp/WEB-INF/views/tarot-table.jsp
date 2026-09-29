@@ -1,0 +1,1 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %><%@ taglib prefix="c" uri="jakarta.tags.core" %><%@ taglib prefix="fn" uri="jakarta.tags.functions" %><c:set var="ctx" value="${pageContext.request.contextPath}" /><%-- fetch 응답: 바뀐 타로 테이블만 돌려준다. --%><%@ include file="partials/tarot-table.jspf" %>

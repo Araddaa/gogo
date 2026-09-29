@@ -35,6 +35,19 @@
             <version>6.0.0</version>
             <scope>provided</scope>
         </dependency>
+        <!-- 감귤 배구 온라인 방(WebSocket). Tomcat 10.1과 Jetty 12(ee10)가 구현을 제공하므로 API만 컴파일에 쓴다. -->
+        <dependency>
+            <groupId>jakarta.websocket</groupId>
+            <artifactId>jakarta.websocket-api</artifactId>
+            <version>2.1.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.websocket</groupId>
+            <artifactId>jakarta.websocket-client-api</artifactId>
+            <version>2.1.1</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- JSTL 3.0 (jakarta.tags.*): Tomcat 10.1과 Jetty 모두 기본 제공하지 않으므로 WAR에 포함합니다. -->
         <dependency>
             <groupId>jakarta.servlet.jsp.jstl</groupId>
@@ -79,6 +92,11 @@
                     <dependency>
                         <groupId>org.eclipse.jetty</groupId>
                         <artifactId>jetty-rewrite</artifactId>
+                        <version>${jetty.version}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.eclipse.jetty.ee10.websocket</groupId>
+                        <artifactId>jetty-ee10-websocket-jakarta-server</artifactId>
                         <version>${jetty.version}</version>
                     </dependency>
                 </dependencies>

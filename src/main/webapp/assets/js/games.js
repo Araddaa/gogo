@@ -22,14 +22,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = GogoGameMa
 if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     const $ = selector => document.querySelector(selector);
     const $$ = selector => [...document.querySelectorAll(selector)];
-    const games = ['roulette', 'mbti', 'tarot']; // 다트는 서버 렌더링 페이지(/dart)
+    const games = ['roulette', 'mbti']; // 다트·타로는 서버 렌더링 페이지(/dart, /tarot)
     const colors = ['#e6ee94','#f6ab8e','#acbddf','#f4d27c','#a0c7ab','#d9b3d4'];
-    const cardArt = {
-        WIND_PATH: ['≋','바람을 따라 새로운 길로'], BLUE_REST: ['☾','파도처럼 느긋한 하루'],
-        CITY_AFTERNOON: ['▥','도시의 리듬 속으로'], MARKET_STORY: ['✺','골목에서 만나는 이야기'],
-        BRIGHT_STEPS: ['☀','가볍게, 더 멀리'], WARM_TABLE: ['◉','마음을 채우는 한 끼'],
-        GREEN_CUP: ['♧','초록빛 쉼표 한 잔'], OLD_SEA: ['≈','오래 기억할 바다']
-    };
     const chapters = ['여행의 시작', '새로운 발견', '뜻밖의 갈림길', '나만의 여행법'];
     const scenes = ['낯선 곳으로 떠난 첫날','주말 여행의 초대장','처음 만난 동네','다음 목적지를 고르는 시간','집으로 보내는 엽서','우연히 발견한 장소','예상 밖의 소나기','친구에게 보내는 여행 편지','두 갈래 길 앞에서','출발 전날, 가방 앞에서','계획에 없던 골목 입구','마지막 페이지를 채울 시간'];
     const glyphs = [['☀','☾'],['✺','♧'],['▥','⌁'],['⌖','✧'],['◉','✎'],['▤','✦'],['↗','♡'],['▦','✉'],['⌚','♡'],['▣','✺'],['→','⌁'],['▤','≋']];
@@ -37,7 +31,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     let locked = false, sound = false, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let audio = null, lastTone = 0, lastWheelIndex = -1, completed = null;
     let wheelPhase = 'idle', rotation = 0, wheelAreas = [];
-    let selectedCard = null, tarotRevealed = false, answers = [], quizIndex = 0;
+    let answers = [], quizIndex = 0;
     const dialog = $('#game-reveal');
 
     function element(tag, className, text) {
@@ -84,9 +78,6 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     function sync() {
         const allowed = areas(), loaded = bridge.isReady();
         $('#spin-wheel').disabled = locked || !loaded || !allowed.length;
-        $('#shuffle-tarot').disabled = locked || !loaded;
-        $('#reveal-tarot').disabled = locked || !loaded || !selectedCard;
-        $$('.tarot-pick').forEach(b => { b.disabled = locked || tarotRevealed; });
         $$('.story-answer').forEach(b => { b.disabled = locked; });
         $('#quiz-back').disabled = locked || quizIndex === 0;
         $('#quiz-next').disabled = locked || !answers[quizIndex] || !loaded;
@@ -110,7 +101,6 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
             stopFrame(); wheelPhase = 'idle'; $('.wheel-machine').classList.remove('spinning');
             $('#roulette-phase').textContent = 'TRY AGAIN';
             $('#spin-wheel').textContent = '다시 돌리기 ↻';
-            $('#reveal-tarot').textContent = '추천 다시 불러오기 →';
             $(feedback).textContent = error.message;
         } finally { if (version === epoch) { locked = false; sync(); } }
     }
@@ -118,12 +108,11 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         const summary = next.gameSummary, top = next.candidates[0];
         const province = summary.provinceName || top.provinceName || '새로운 여행';
         let title = province + ', 도착!', description = '당신의 다음 목적지가 정해졌어요.', symbol = '↗';
-        if (next.gameType === 'TAROT') { title = summary.cardName; description = cardArt[summary.cardId]?.[1] || '오늘의 카드가 이끄는 여행'; symbol = cardArt[summary.cardId]?.[0] || '✧'; }
         if (next.gameType === 'MBTI') { title = summary.mbtiType + ' 여행자'; description = '열두 번의 선택으로 나만의 여행 이야기를 완성했어요.'; symbol = '✳'; }
         $('#game-reveal-title').textContent = title;
         $('#game-reveal-description').textContent = description;
         $('#game-reveal-symbol').textContent = symbol;
-        $('#game-reveal-eyebrow').textContent = next.gameType === 'MBTI' ? 'YOUR TRAVEL CHARACTER' : next.gameType === 'TAROT' ? 'YOUR TRAVEL CARD' : 'DESTINATION UNLOCKED';
+        $('#game-reveal-eyebrow').textContent = next.gameType === 'MBTI' ? 'YOUR TRAVEL CHARACTER' : 'DESTINATION UNLOCKED';
         $('#game-reveal-detail').textContent = next.candidates.length > 1 ? top.name + ' 외 ' + (next.candidates.length - 1) + '곳의 여행지를 확인해 보세요.' : top.name + ' 여행지를 확인해 보세요.';
         if (!dialog.open) dialog.showModal();
         $('#game-reveal-go').focus();
@@ -188,53 +177,6 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
             });
         }
     }
-    function renderDeck() {
-        selectedCard = null; tarotRevealed = false; completed = null;
-        const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-        const cards = GogoGameMath.shuffle(Object.keys(bridge.getCatalog().cards), random);
-        $('#tarot-deck').replaceChildren();
-        cards.forEach((id, i) => {
-            const card = element('button', 'tarot-pick'); card.dataset.card = id; card.style.setProperty('--slot', i); card.style.setProperty('--tilt', (i - 3.5) * 3 + 'deg');
-            card.setAttribute('aria-label', (i + 1) + '번째 타로 카드 선택'); card.setAttribute('aria-pressed', 'false');
-            const inner = element('span', 'tarot-inner'), back = element('span', 'tarot-back'), front = element('span', 'tarot-front');
-            back.append(element('small', '', 'GOGO ORACLE'), element('b', '', '✧'), element('i', '', String(i + 1).padStart(2, '0')));
-            front.append(element('small', '', 'YOUR JOURNEY'), element('b', '', cardArt[id]?.[0] || '✧'), element('strong', '', bridge.getCatalog().cards[id]));
-            front.setAttribute('aria-hidden', 'true'); back.setAttribute('aria-hidden', 'true'); inner.append(back, front); card.append(inner); $('#tarot-deck').append(card);
-        });
-        $('#tarot-deck').classList.remove('has-choice');
-        $('#reveal-tarot').textContent = '한 장을 골라주세요 ✧'; $('#tarot-feedback').textContent = '카드를 섞거나, 지금 마음이 가는 한 장을 골라주세요.';
-        $('#tarot-step').textContent = '01 SHUFFLE — 02 PICK — 03 REVEAL'; sync();
-    }
-    async function shuffleDeck() {
-        if (locked || !bridge.isReady()) return;
-        locked = true; const signal = lifetime.signal, version = epoch; sync(); tone(420, .12);
-        $('#tarot-feedback').textContent = '여덟 가지 여행의 운명을 섞는 중…';
-        try {
-            await Promise.all($$('.tarot-pick').map((card, i) => animate(card, [{ transform: 'rotate(0)' }, { transform: 'translateX(' + (3.5 - i) * 70 + 'px) rotate(' + i * 5 + 'deg) scale(.85)' }, { transform: 'rotate(0)' }], { duration: 700, easing: 'ease-in-out' }, signal)));
-            signal.throwIfAborted(); renderDeck(); $('#tarot-feedback').textContent = '새롭게 섞었어요. 당신을 부르는 카드는 어떤 건가요?';
-        } catch (error) { if (!signal.aborted) $('#tarot-feedback').textContent = '다시 섞어주세요.'; }
-        finally { if (version === epoch) { locked = false; sync(); } }
-    }
-    function pickCard(card) {
-        if (locked || tarotRevealed) return;
-        selectedCard = card.dataset.card; tone(620, .08);
-        $$('.tarot-pick').forEach(b => { b.classList.toggle('selected', b === card); b.setAttribute('aria-pressed', b === card); });
-        $('#tarot-deck').classList.add('has-choice'); $('#reveal-tarot').textContent = '이 카드 펼치기 ✧';
-        $('#tarot-feedback').textContent = '한 장을 골랐어요. 준비되면 카드를 펼쳐보세요.'; $('#tarot-step').textContent = '✓ SHUFFLE — ✓ PICK — 03 REVEAL'; sync();
-    }
-    function revealCard() {
-        if (!selectedCard || locked) return;
-        if (completed) { reveal(completed); return; }
-        play('#tarot-feedback', async signal => {
-            const card = $$('.tarot-pick').find(b => b.dataset.card === selectedCard); tarotRevealed = true;
-            card.classList.add('flipped'); card.setAttribute('aria-label', bridge.getCatalog().cards[selectedCard] + ' 카드');
-            $('#tarot-feedback').textContent = bridge.getCatalog().cards[selectedCard] + ' · ' + cardArt[selectedCard]?.[1];
-            $('#tarot-step').textContent = '✓ SHUFFLE — ✓ PICK — ✓ REVEAL'; tone(740, .2);
-            await pause(1400, signal);
-            const next = await bridge.recommend('TAROT', { cardId: selectedCard }); signal.throwIfAborted();
-            $('#reveal-tarot').textContent = '카드 결과 다시 보기 →'; return next;
-        });
-    }
     function renderQuiz() {
         const [question, a, b] = bridge.questions[quizIndex];
         $('#quiz-title').textContent = question; $('#answer-a').textContent = a; $('#answer-b').textContent = b;
@@ -264,13 +206,11 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         });
     }
     function refresh() {
-        if (wheelPhase === 'idle') renderWheel(areas());
-        if (!$('#tarot-deck').childElementCount) renderDeck(); sync();
+        if (wheelPhase === 'idle') renderWheel(areas()); sync();
     }
     function resetCurrent() {
         completed = null;
         if (current === 'roulette') resetWheel();
-        if (current === 'tarot') renderDeck();
         if (current === 'mbti') { answers = []; quizIndex = 0; renderQuiz(); }
     }
     function enter(screen) {
@@ -279,14 +219,10 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         if (dialog.open) dialog.close(); current = screen;
         wheelPhase = 'idle';
         if (screen === 'roulette') resetWheel();
-        if (screen === 'tarot') renderDeck();
         if (screen === 'mbti') renderQuiz();
         sync();
     }
     $('#spin-wheel').addEventListener('click', spin);
-    $('#shuffle-tarot').addEventListener('click', shuffleDeck);
-    $('#tarot-deck').addEventListener('click', event => { const card = event.target.closest('[data-card]'); if (card) pickCard(card); });
-    $('#reveal-tarot').addEventListener('click', revealCard);
     $$('.story-answer').forEach(button => button.addEventListener('click', () => answerQuiz(button.dataset.answer)));
     $('#quiz-back').addEventListener('click', () => { if (!locked && quizIndex > 0) { quizIndex--; completed = null; renderQuiz(); } });
     $('#quiz-next').addEventListener('click', nextQuiz);

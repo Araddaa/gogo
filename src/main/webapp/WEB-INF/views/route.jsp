@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" defer></script>
     <script src="${ctx}/assets/js/route-map.js" defer></script>
+    <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#rt-main">본문으로 바로가기</a>

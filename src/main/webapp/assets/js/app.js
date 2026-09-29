@@ -91,7 +91,7 @@
     function route() {
         let screen = location.hash.slice(1) || 'start';
         if (screen === 'main-content') { $('#main-content').focus(); return; }
-        if (screen === 'dart') { location.replace(`${context}/dart`); return; } // 다트는 서버 렌더링 JSP 페이지
+        if (screen === 'dart' || screen === 'tarot') { location.replace(`${context}/${screen}`); return; } // 다트·타로는 서버 렌더링 JSP 페이지
         if (!$(`#screen-${CSS.escape(screen)}`)) screen = 'start';
         if (screen === 'result' && !result) screen = 'games';
         current = screen;

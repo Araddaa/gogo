@@ -1,0 +1,192 @@
+/* 여행 타로 (tarot.jsp). 어두운 점술 테이블 위에 78장 덱·더미·부채꼴·스프레드를 그린다. */
+.tr-body { background:#1f2536; }
+.tr-page { --gold:#dcc288; --gold-deep:#b89a5c; --cream:#f3ead2; --night:#1f2536; --muted-night:#a39f95;
+  color:#efe6cc; background:#1f2536; background-image:radial-gradient(ellipse at 50% 38%,#4a3f6a55,transparent 62%),radial-gradient(#d4bd8522 .7px,transparent .7px);
+  background-size:auto,30px 30px; padding:26px clamp(16px,5vw,80px) 70px; overflow:hidden; }
+.tr-page p { color:var(--muted-night); }
+.tr-page .text-button { color:var(--gold); font-size:13px; }
+.tr-page :focus-visible { outline-color:var(--gold); }
+.tr-defs { position:absolute; width:0; height:0; overflow:hidden; }
+
+.tr-heading { text-align:center; max-width:720px; margin:6px auto 22px; }
+.tr-heading .text-button { display:inline-block; margin-bottom:18px; }
+.tr-eyebrow { display:block; font:10px/1 ui-monospace,monospace; letter-spacing:2.6px; color:var(--gold-deep); margin-bottom:14px; }
+.tr-heading h1 { color:#f5ecd4; font-size:clamp(28px,3.4vw,42px); letter-spacing:-1.6px; line-height:1.35; margin-bottom:12px; }
+.tr-heading h1 em { color:var(--gold); }
+.tr-heading p { font-size:13px; line-height:1.8; }
+
+/* 진행 단계 */
+.tr-table { max-width:1080px; margin:0 auto; text-align:center; }
+.tr-steps { list-style:none; display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; padding:0; margin:0 0 10px; font-size:12px; color:#8a8698; }
+.tr-steps li { display:flex; align-items:center; gap:6px; }
+.tr-steps b { display:grid; place-items:center; width:20px; height:20px; border:1px solid #8a869866; border-radius:50%; font:600 10px/1 ui-monospace,monospace; }
+.tr-steps li.done { color:var(--gold-deep); }
+.tr-steps li.done b { border-color:var(--gold-deep); }
+.tr-steps li.now { color:#f5ecd4; font-weight:600; }
+.tr-steps li.now b { background:var(--gold); border-color:var(--gold); color:#232a3c; }
+.tr-live { min-height:26px; margin:6px auto 18px; max-width:640px; color:var(--gold)!important; font-size:13px!important; line-height:1.6!important; }
+
+/* 버튼 */
+.tr-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin:24px 0 12px; }
+.tr-btn { display:inline-flex; align-items:center; gap:12px; min-height:48px; padding:0 24px; border:1px solid #d9c08566; border-radius:99px; color:#f0e4c3; font-size:14px; font-weight:600; transition:transform .16s,background .16s,box-shadow .16s; }
+.tr-btn:hover:not(:disabled) { transform:translateY(-2px); background:#ffffff0d; }
+.tr-btn.primary { background:var(--gold); color:#262b3a; border-color:var(--gold); box-shadow:0 4px 0 #8c754c; }
+.tr-btn.primary:hover:not(:disabled) { background:#efd9a4; }
+.tr-btn span { font-size:18px; font-weight:400; }
+.tr-option { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:14px; }
+.tr-toggle { border:1px solid #d9c08540; border-radius:99px; padding:8px 16px; font-size:12px; color:#d8ceb2; }
+.tr-toggle b { margin-left:8px; font:600 10px ui-monospace,monospace; letter-spacing:1px; color:#8a8698; }
+.tr-toggle[aria-pressed=true] b { color:var(--gold); }
+.tr-option small { font-size:11px; color:#8a8698; }
+.tr-restart { margin-top:26px; }
+.tr-restart .text-button { color:#8a8698; font-size:12px; }
+
+/* 카드 뒷면 공통 */
+.tr-stack,.tr-half,.tr-back,.tr-fan-card,.tr-pile .tr-stack { background:url(../images/tarot-back.svg) center/100% 100% no-repeat; border-radius:8px; }
+
+/* 1. 섞기: 덱 한 벌. 방금 섞었으면 반으로 갈라 엇갈려 끼우는 연출 */
+.tr-deck-area { display:flex; flex-direction:column; align-items:center; gap:14px; margin-top:8px; }
+.tr-deck { position:relative; width:132px; height:220px; }
+.tr-deck .tr-stack { position:absolute; inset:0; box-shadow:1px 1px 0 #c9ad6c,2px 2px 0 #27304a,3px 3px 0 #c9ad6c,4px 4px 0 #27304a,5px 5px 0 #c9ad6c,6px 6px 0 #27304a,8px 10px 18px #0008; }
+.tr-deck .tr-half { position:absolute; inset:0; display:none; box-shadow:2px 2px 0 #c9ad6c,3px 3px 0 #27304a,6px 8px 14px #0007; }
+.tr-deck.shuffling .tr-half { display:block; }
+.tr-deck.shuffling .tr-half.left { animation:tr-riffle-l .62s ease-in-out 2; }
+.tr-deck.shuffling .tr-half.right { animation:tr-riffle-r .62s ease-in-out 2; }
+.tr-deck.shuffling .tr-stack { animation:tr-settle 1.24s ease-out; }
+@keyframes tr-riffle-l { 0%,100% { transform:none; } 35% { transform:translate(-78px,8px) rotate(-14deg); } 65% { transform:translate(-18px,2px) rotate(-4deg); } }
+@keyframes tr-riffle-r { 0%,100% { transform:none; } 35% { transform:translate(78px,8px) rotate(14deg); } 65% { transform:translate(18px,2px) rotate(4deg); } }
+@keyframes tr-settle { 0%,80% { opacity:0; } 100% { opacity:1; } }
+.tr-deck-note { margin:0; font-size:12px!important; }
+.tr-deck-note b { color:var(--gold); }
+
+/* 2. 떼기: 세 더미 */
+.tr-piles { display:flex; justify-content:center; gap:clamp(14px,4vw,40px); margin:10px 0 6px; }
+.tr-pile { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:0; color:#e9dcb8; transition:transform .18s; }
+.tr-pile .tr-stack { display:block; width:112px; height:186px; box-shadow:1px 1px 0 #c9ad6c,2px 2px 0 #27304a,3px 3px 0 #c9ad6c,4px 4px 0 #27304a,calc(var(--layers) * 1px + 2px) calc(var(--layers) * 1px + 3px) 0 #c9ad6c,6px 10px 16px #0008; }
+.tr-pile b { font-size:14px; }
+.tr-pile small { font-size:11px; color:#8a8698; }
+.tr-pile:hover,.tr-pile:focus-visible { transform:translateY(-10px); }
+.tr-pile:hover .tr-stack { outline:2px solid var(--gold); outline-offset:4px; }
+.tr-piles.fresh .tr-pile:nth-of-type(1) { animation:tr-split-l .55s cubic-bezier(.2,.7,.3,1) both; }
+.tr-piles.fresh .tr-pile:nth-of-type(3) { animation:tr-split-r .55s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes tr-split-l { from { transform:translateX(calc(100% + clamp(14px,4vw,40px))); } }
+@keyframes tr-split-r { from { transform:translateX(calc(-100% - clamp(14px,4vw,40px))); } }
+
+/* 3~5. 스프레드 세 칸 */
+.tr-spread { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,3vw,34px); max-width:900px; margin:0 auto; align-items:start; }
+.tr-slot header { display:flex; flex-direction:column; align-items:center; gap:2px; margin-bottom:12px; }
+.tr-slot header span { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; border:1px solid var(--gold-deep); color:var(--gold); font:600 11px/1 ui-monospace,monospace; }
+.tr-slot h3 { margin:6px 0 0; font-size:16px; color:#f5ecd4; letter-spacing:-.4px; }
+.tr-slot header small { font-size:11px; color:#8a8698; }
+.tr-slot-card { width:min(100%,170px); aspect-ratio:120/200; margin:0 auto; perspective:900px; }
+.tr-slot-card form { height:100%; }
+.tr-back { display:block; width:100%; height:100%; box-shadow:4px 8px 16px #0008; }
+.tr-empty { display:grid; place-items:center; height:100%; border:1.5px dashed #d9c08540; border-radius:8px; color:#d9c08540; font:28px Georgia,serif; }
+.tr-flip-me { position:relative; padding:0; animation:tr-glow 1.8s ease-in-out infinite; }
+.tr-flip-me em { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); padding:5px 12px; border-radius:99px; background:var(--gold); color:#262b3a; font-size:12px; font-weight:700; white-space:nowrap; }
+.tr-flip-me:hover { transform:translateY(-6px); }
+@keyframes tr-glow { 0%,100% { box-shadow:4px 8px 16px #0008,0 0 0 0 #dcc28800; } 50% { box-shadow:4px 8px 16px #0008,0 0 24px 4px #dcc28866; } }
+.tr-slot.fresh.filled:not(.revealed) .tr-back { animation:tr-drop .5s cubic-bezier(.2,.8,.3,1.1) both; }
+@keyframes tr-drop { from { transform:translateY(120px) scale(.7) rotate(-8deg); opacity:0; } }
+.tr-flip { position:relative; height:100%; transform-style:preserve-3d; }
+.tr-slot.fresh .tr-flip { animation:tr-flip .8s cubic-bezier(.3,.7,.3,1) both; }
+.tr-slot.fresh .tr-flip::after { content:''; position:absolute; inset:0; border-radius:8px; background:url(../images/tarot-back.svg) center/100% 100%; animation:tr-flip-back .8s steps(1,end) both; }
+@keyframes tr-flip { from { transform:rotateY(180deg) translateY(-10px); } 60% { transform:rotateY(40deg) translateY(-14px); } }
+@keyframes tr-flip-back { 0% { opacity:1; } 50% { opacity:0; } 100% { opacity:0; } }
+.tr-face { display:block; width:100%; height:100%; filter:drop-shadow(4px 8px 10px #0009); }
+.tr-face.rev { transform:rotate(180deg); }
+.tr-face-paper { fill:#f3ead2; }
+.tr-face-line { fill:none; stroke:#b3955a; stroke-width:1.2; }
+.tr-face-num { font:700 11px Georgia,'Times New Roman',serif; letter-spacing:1.5px; fill:#4a4254; text-anchor:middle; }
+.tr-face-name { font:700 11px 'Noto Sans KR',sans-serif; fill:#2c2a3a; text-anchor:middle; letter-spacing:-.3px; }
+.tr-face-en { font:500 5.4px Georgia,serif; letter-spacing:1.1px; fill:#7a7068; text-anchor:middle; }
+.tr-art-line { fill:none; stroke:#2c2a3a; stroke-width:1.4; }
+.tr-slot-read { margin-top:14px; font-size:13px; }
+.tr-slot-read b { color:#f5ecd4; font-size:15px; }
+.tr-slot-read i { display:inline-block; margin-left:6px; padding:2px 8px; border-radius:99px; border:1px solid #9fc59a66; color:#b9dab4; font:normal 11px/1.5 'Noto Sans KR',sans-serif; }
+.tr-slot-read i.rev { border-color:#e0907a66; color:#f0b3a2; }
+.tr-slot-read p { margin:6px 0 0; font-size:12.5px; line-height:1.7; }
+.tr-slot-read .tr-keyword { color:var(--gold); font-weight:600; }
+
+/* 부채꼴로 펼친 78장. 각 카드를 아래쪽 한 점을 중심으로 돌려 호를 만든다 */
+.tr-fan-hint { margin:28px 0 0; font-size:13px!important; }
+.tr-fan-hint b { color:var(--gold); }
+.tr-fan { --cw:70px; --ch:116px; --origin:520px; --step:1.32deg; position:relative; height:336px; max-width:1000px; margin:6px auto 0; }
+.tr-fan-card { position:absolute; top:24px; left:50%; width:var(--cw); height:var(--ch); margin-left:calc(var(--cw) / -2); padding:0; border-radius:6px;
+  box-shadow:-2px 1px 4px #0008; transform-origin:50% var(--origin); transform:rotate(calc((var(--i) - 38.5) * var(--step))); transition:transform .15s ease; }
+.tr-fan-card:hover,.tr-fan-card:focus-visible { transform:rotate(calc((var(--i) - 38.5) * var(--step))) translateY(-24px); z-index:90; outline:2px solid var(--gold); outline-offset:2px; }
+.tr-fan.fresh .tr-fan-card { animation:tr-fan-open .75s cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--i) * 5ms); }
+@keyframes tr-fan-open { from { transform:rotate(0deg) translateY(30px); } }
+.tr-fan.busy { pointer-events:none; opacity:.8; }
+
+/* 읽기 */
+.tr-reading { max-width:680px; margin:34px auto 0; padding:24px clamp(18px,4vw,34px); border:1px solid #d9c08540; border-radius:18px; background:#ffffff08; }
+.tr-reading h3 { margin:0 0 12px; color:#f5ecd4; font-size:19px; }
+.tr-reading ul { list-style:none; padding:0; margin:0 0 14px; text-align:left; }
+.tr-reading li { position:relative; padding-left:22px; margin:8px 0; font-size:13.5px; line-height:1.7; color:#ddd3b8; }
+.tr-reading li::before { content:'✦'; position:absolute; left:0; color:var(--gold); }
+.tr-themes { font-size:13px!important; margin-bottom:18px; }
+.tr-themes span { display:inline-block; margin:0 4px; padding:3px 10px; border-radius:99px; background:#dcc28822; color:var(--gold); font-weight:600; }
+
+/* 설명 */
+.tr-how { max-width:960px; margin:56px auto 0; padding-top:30px; border-top:1px solid #d9c08526; }
+.tr-how h2 { color:#f5ecd4; font-size:18px; text-align:center; margin-bottom:18px; }
+.tr-how ol { list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(5,1fr); gap:14px; padding:0; margin:0; }
+.tr-how li { counter-increment:step; display:flex; flex-direction:column; gap:6px; padding:16px; border:1px solid #d9c08526; border-radius:14px; font-size:12px; line-height:1.7; color:var(--muted-night); }
+.tr-how li b { color:var(--gold); font-size:14px; }
+.tr-how li b::before { content:counter(step) '. '; }
+.tr-credit { margin-top:18px; font-size:11px!important; line-height:1.8!important; text-align:center; color:#77738a!important; }
+
+/* 카드 그림 색 (tarot-art.jspf 심볼 안에서 쓴다) */
+.t-k { fill:none; stroke:#2c2a3a; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.t-thin { stroke-width:1.1; }
+.t-kf { fill:#2c2a3a; }
+.t-g { fill:#e3b94f; stroke:#2c2a3a; stroke-width:1.3; }
+.t-w { fill:#fbf5e6; stroke:#2c2a3a; stroke-width:1.3; }
+.t-r { fill:#c9553f; stroke:#2c2a3a; stroke-width:1.3; }
+.t-b { fill:#5d82ad; stroke:#2c2a3a; stroke-width:1.3; }
+.t-v { fill:#7c9d62; stroke:#2c2a3a; stroke-width:1.3; }
+.t-e { fill:#c29c6c; stroke:#2c2a3a; stroke-width:1.3; }
+.t-p { fill:#8a6fa8; stroke:#2c2a3a; stroke-width:1.3; }
+.t-sky { fill:#d3e4e8; }
+.t-dusk { fill:#f1d9b8; }
+.t-night { fill:#2e3656; }
+.t-st { fill:#f7e7a1; }
+.t-nk { fill:none; stroke:#f3e3b0; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.t-lt2 { stroke:#f3e3b0; }
+.t-gk { fill:none; stroke:#c8982c; stroke-width:3; stroke-linecap:round; }
+.t-rk { fill:none; stroke:#c9553f; stroke-width:1.6; }
+.t-wt { fill:none; stroke:#5d9fc4; stroke-width:2.4; stroke-linecap:round; }
+.t-wd { fill:none; stroke:#8a5a2b; stroke-width:3.2; stroke-linecap:round; }
+.t-path { fill:none; stroke:#c29c6c; stroke-width:5; stroke-linecap:round; }
+.t-halo { fill:#f7e7a1; opacity:.55; }
+.t-wreath { fill:none; stroke:#6f9557; stroke-width:6; stroke-dasharray:3 2; }
+.t-lt,.t-dt,.t-kt { font:700 9px Georgia,serif; text-anchor:middle; }
+.t-lt { fill:#f3e3b0; }
+.t-dt,.t-kt { fill:#2c2a3a; }
+.t-bg-WANDS { fill:#f1d9b8; }
+.t-bg-CUPS { fill:#d4e7ee; }
+.t-bg-SWORDS { fill:#dfe3ec; }
+.t-bg-PENTACLES { fill:#e3ebcf; }
+
+@media (max-width:1000px) {
+  .tr-fan { --cw:56px; --ch:94px; --origin:420px; --step:1.05deg; height:262px; }
+  .tr-how ol { grid-template-columns:repeat(2,1fr); }
+}
+@media (max-width:700px) {
+  .tr-page { padding:18px 16px 56px; }
+  .tr-fan { --cw:44px; --ch:74px; --origin:300px; --step:.72deg; height:150px; }
+  .tr-fan-card { top:16px; border-radius:4px; }
+  .tr-fan-card:hover,.tr-fan-card:focus-visible { transform:rotate(calc((var(--i) - 38.5) * var(--step))) translateY(-14px); }
+  .tr-slot h3 { font-size:13px; }
+  .tr-slot header small { display:none; }
+  .tr-slot-read p { font-size:11.5px; }
+  .tr-slot-read i { display:block; width:max-content; margin:4px auto 0; }
+  .tr-deck { width:108px; height:180px; }
+  .tr-pile .tr-stack { width:88px; height:146px; }
+  .tr-how ol { grid-template-columns:1fr; }
+  .tr-steps { gap:4px 10px; font-size:11px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tr-page *,.tr-page *::before,.tr-page *::after { animation:none!important; transition:none!important; }
+}

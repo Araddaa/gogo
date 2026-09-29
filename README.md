@@ -17,7 +17,7 @@ Figma Make의 색상·타이포그래피·화면 구성을 참고한 JSP 화면 
 
 실행 설정, 실제 API와 검증 범위는 [`doce/JSP_IMPLEMENTATION.md`](doce/JSP_IMPLEMENTATION.md)에 정리했습니다. 현재는 전국 17개 여행 지역, 실제 관광지·음식점·카페 **31,343곳**을 지원합니다. 한국관광공사 TourAPI 적재 방법은 [`doce/TOURAPI_IMPORT.md`](doce/TOURAPI_IMPORT.md)에, 처음 공공데이터 713곳의 출처·전국 필터는 [`doce/NATIONWIDE_IMPLEMENTATION.md`](doce/NATIONWIDE_IMPLEMENTATION.md)에 정리했습니다.
 
-게임은 JSP·Servlet으로 만든 다트 여행 지도(`/dart`: 다트를 직접 당겼다 놓아 세 발 던지고 여행 티켓 고르기, 서버 판정·다트 여권), STOP 룰렛, 12장면 여행 스토리, 섞고 뒤집는 타로로 개편했습니다. 조작 방법·상태 처리·검증은 [`doce/GAME_ARCADE.md`](doce/GAME_ARCADE.md)를 확인하세요.
+게임은 JSP·Servlet으로 만든 다트 여행 지도(`/dart`: 다트를 직접 당겼다 놓아 세 발 던지고 여행 티켓 고르기, 서버 판정·다트 여권), STOP 룰렛, 12장면 여행 스토리, 78장 여행 타로(`/tarot`: 직접 섞고 떼고 부채꼴에서 세 장을 뽑아 순서대로 뒤집기, 정·역방향 읽기)로 개편했습니다. 조작 방법·상태 처리·검증은 [`doce/GAME_ARCADE.md`](doce/GAME_ARCADE.md)를 확인하세요.
 
 추천 결과 화면의 **여행 루트 짜기**는 여행 기간·스타일·이동 수단에 맞춰 날짜별 동선과 시간표를 자동으로 짜고, 지도와 카카오맵 길찾기 링크로 보여줍니다(`/route`). 규칙은 [`doce/ROUTE_PLANNER.md`](doce/ROUTE_PLANNER.md)를 확인하세요.
 

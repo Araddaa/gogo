@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/dart-board.css">
     <script src="${ctx}/assets/js/dart-board.js" defer></script>
+    <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body data-context="${ctx}">
 <a class="skip-link" href="#db-main">본문으로 바로가기</a>

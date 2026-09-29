@@ -215,7 +215,8 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     }
     function sendName() {
         const name = $('#vb-name').value.trim();
-        if (name && /^[\p{L}\p{N} _-]{1,12}$/u.test(name)) sendOnline('hello', { name });
+        if (name && /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,11}$/u.test(name)) sendOnline('hello', { name });
+        else if (name) onlineStatus('별명은 글자·숫자로 시작하는 12자 이내로 적어 주세요.');
     }
     function onlineLobby() {
         $('#vb-online-lobby').hidden = false; $('#vb-online-wait').hidden = true;
@@ -317,9 +318,15 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
         try { socket = new WebSocket(`${scheme}//${location.host}${document.body.dataset.context}/ws/volley`); }
         catch { onlineStatus('서버에 연결할 수 없어요. 다시 연결을 눌러주세요.'); $('#vb-reconnect').hidden = false; return; }
         const connection = socket;
-        socket.addEventListener('open', () => { sendName(); sendOnline('list'); onlineStatus('연결됐어요. 방을 만들거나 참가해 보세요.'); });
+        // 서버는 90초 동안 아무 메시지도 없는 연결을 끊는다. 로비에서 기다리는 동안에도 연결을 유지한다.
+        let keepAlive = 0;
+        socket.addEventListener('open', () => {
+            sendName(); sendOnline('list'); onlineStatus('연결됐어요. 방을 만들거나 참가해 보세요.');
+            keepAlive = setInterval(() => { if (connection.readyState === WebSocket.OPEN) connection.send('{"type":"ping"}'); }, 25000);
+        });
         socket.addEventListener('message', event => { try { handleOnline(JSON.parse(event.data)); } catch { onlineStatus('서버 메시지를 확인할 수 없어요.'); } });
         socket.addEventListener('close', () => {
+            clearInterval(keepAlive);
             if (socket !== connection) return;
             socket = null;
             if (mode !== 'online') return;

@@ -15,6 +15,9 @@ public class AuthServlet extends HttpServlet {
     private final UserRepository users=new UserRepository();
     private static final String DUMMY_HASH=Passwords.hash("non-account-timing-comparison");
     private static final Map<String,long[]> ATTEMPTS=new LinkedHashMap<>();
+    private static final Map<String,long[]> IP_ATTEMPTS=new LinkedHashMap<>();
+    private static final int MAX_PER_ACCOUNT=12,MAX_PER_IP=40,MAX_TRACKED=5000;
+    private static final long WINDOW=900_000;
     @Override protected void doGet(HttpServletRequest req,HttpServletResponse resp)throws IOException{
         var session=req.getSession();
         if(session.getAttribute("csrfToken")==null)session.setAttribute("csrfToken",UUID.randomUUID().toString());
@@ -66,7 +69,7 @@ public class AuthServlet extends HttpServlet {
         }else if(!"탈퇴".equals(Json.string(body,"confirmation",""))){
             throw new ApiException(400,"확인란에 '탈퇴'를 입력해 주세요.");
         }
-        rateLimit(req.getRemoteAddr()+":account:"+user.userId());
+        rateLimit(req.getRemoteAddr(),req.getRemoteAddr()+":account:"+user.userId());
         try{
             Database.initialize();
             var credentials=users.findById(user.userId());
@@ -92,5 +95,18 @@ public class AuthServlet extends HttpServlet {
             synchronized(ATTEMPTS){ATTEMPTS.remove(req.getRemoteAddr()+":account:"+user.userId());}
         }catch(SQLException e){ApiFilter.databaseError(resp,e);}
     }
-    private static void rateLimit(String key){synchronized(ATTEMPTS){long now=System.currentTimeMillis();ATTEMPTS.entrySet().removeIf(e->now-e.getValue()[0]>900_000);if(ATTEMPTS.size()>=2000&&!ATTEMPTS.containsKey(key))throw new ApiException(429,"로그인 요청이 많습니다. 잠시 후 시도해 주세요.");long[] attempt=ATTEMPTS.computeIfAbsent(key,k->new long[]{now,0});if(++attempt[1]>12)throw new ApiException(429,"로그인 시도가 많습니다. 15분 후 다시 시도해 주세요.");}}
+    private static void rateLimit(String ip,String key){
+        long now=System.currentTimeMillis();
+        synchronized(ATTEMPTS){
+            count(IP_ATTEMPTS,ip,now,MAX_PER_IP);
+            count(ATTEMPTS,key,now,MAX_PER_ACCOUNT);
+        }
+    }
+    private static void count(Map<String,long[]> attempts,String key,long now,int limit){
+        attempts.entrySet().removeIf(e->now-e.getValue()[0]>WINDOW);
+        var oldest=attempts.keySet().iterator();
+        while(attempts.size()>=MAX_TRACKED&&!attempts.containsKey(key)&&oldest.hasNext()){oldest.next();oldest.remove();}
+        long[] attempt=attempts.computeIfAbsent(key,k->new long[]{now,0});
+        if(++attempt[1]>limit)throw new ApiException(429,"로그인 시도가 많습니다. 15분 후 다시 시도해 주세요.");
+    }
 }

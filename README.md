@@ -33,7 +33,7 @@ Figma Make의 색상·타이포그래피·화면 구성을 참고한 JSP 화면 
 mvn clean package
 ```
 
-성공하면 `target/gogo.war`가 생성됩니다. 이를 Tomcat에 배포하면 애플리케이션 경로는 기본적으로 `/gogo`입니다. `/gogo/api/health`는 초기 연결 확인용 엔드포인트입니다.
+성공하면 `target/gogo.war`가 생성됩니다. 이를 Tomcat에 배포하면 애플리케이션 경로는 기본적으로 `/gogo`입니다. `/gogo/api/health`는 초기 연결 확인용 엔드포인트이고, `/gogo/api/health/db`는 실제 MySQL 연결과 `SELECT 1`까지 확인합니다(성공 `{"status":"ok","database":"connected"}`, 실패 503).
 
 ## 개발 서버 실행
 

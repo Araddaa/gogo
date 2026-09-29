@@ -177,10 +177,12 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     const SCALE = 2;
     canvas.width = V.W * SCALE; canvas.height = V.H * SCALE;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let game = null, mode = '1p', level = 'normal', target = 15, paused = true, sound = true;
+    let game = null, mode = '1p', level = 'normal', target = 15, paused = true, sound = false;
     let memo = {}, effects = [], trail = [], shake = 0, clouds = [[40, 38, 1], [190, 62, .7], [330, 30, 1.2]], time = 0;
     const held = new Set(), pressed = new Set();
     let audio = null;
+    let socket = null, onlineRole = '', roomCode = '', opponent = '', remoteHeld = null, remotePower = false;
+    let localReady = false, peerReady = false, stateClock = 0, inputClock = 0;
 
     // ---------- 소리 (Web Audio로 짧게 만든다) ----------
     function beep(freq, length = .06, type = 'square', volume = .05, slide = 0) {
@@ -205,11 +207,139 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     }
     function addEffect(kind, x, y) { effects.push({ kind, x, y, t: 0 }); }
 
+    // ---------- 온라인 방과 경기 동기화 ----------
+    function onlineStatus(message) { $('#vb-online-status').textContent = message; }
+    function sendOnline(type, values = {}) {
+        if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+        socket.send(JSON.stringify({ type, ...values })); return true;
+    }
+    function sendName() {
+        const name = $('#vb-name').value.trim();
+        if (name && /^[\p{L}\p{N} _-]{1,12}$/u.test(name)) sendOnline('hello', { name });
+    }
+    function onlineLobby() {
+        $('#vb-online-lobby').hidden = false; $('#vb-online-wait').hidden = true;
+        $('#vb-network-status').hidden = true;
+    }
+    function onlineWaiting() {
+        $('#vb-online-lobby').hidden = true; $('#vb-online-wait').hidden = false;
+        $('#vb-room-code').textContent = roomCode;
+        $('#vb-menu').hidden = false; $('#vb-over').hidden = true; $('#vb-pause').hidden = true;
+        $('#vb-network-status').hidden = true;
+    }
+    function leaveOnline(message = '온라인 대전에서 나왔어요.') {
+        if (onlineRole) sendOnline('leave');
+        onlineRole = ''; roomCode = ''; opponent = ''; game = null; paused = true;
+        localReady = false; peerReady = false; remoteHeld = null; remotePower = false;
+        held.clear(); pressed.clear();
+        $('#vb-menu').hidden = false; $('#vb-over').hidden = true; $('#vb-pause').hidden = true;
+        onlineLobby(); onlineStatus(message);
+        if (mode === 'online') sendOnline('list');
+    }
+    function renderRooms(rooms) {
+        const list = $('#vb-rooms'); list.replaceChildren();
+        if (!Array.isArray(rooms) || !rooms.length) { const item = document.createElement('li'); item.textContent = '지금은 열린 방이 없어요.'; list.append(item); return; }
+        for (const room of rooms) {
+            if (!/^[A-HJ-NP-Z2-9]{4}$/.test(room.code || '')) continue;
+            const item = document.createElement('li'), label = document.createElement('span'), button = document.createElement('button');
+            label.textContent = `${room.host || '여행자'} · ${room.target}점 · ${room.code}`;
+            button.type = 'button'; button.textContent = '참가';
+            button.addEventListener('click', () => joinRoom(room.code));
+            item.append(label, button); list.append(item);
+        }
+    }
+    function validSnapshot(snapshot) {
+        return snapshot && Array.isArray(snapshot.players) && snapshot.players.length === 2
+            && snapshot.players.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))
+            && snapshot.ball && Number.isFinite(snapshot.ball.x) && Number.isFinite(snapshot.ball.y)
+            && Array.isArray(snapshot.score) && snapshot.score.length === 2
+            && snapshot.score.every(n => Number.isInteger(n) && n >= 0 && n <= 15)
+            && [7, 15].includes(snapshot.target) && ['play', 'point', 'over'].includes(snapshot.phase);
+    }
+    function handleOnline(message) {
+        switch (message.type) {
+            case 'rooms': renderRooms(message.rooms); break;
+            case 'created':
+                onlineRole = 'host'; roomCode = message.code; target = message.target;
+                onlineStatus('방이 열렸어요. 친구를 기다리는 중이에요.'); onlineWaiting(); break;
+            case 'joined':
+                onlineRole = 'guest'; roomCode = message.code; target = message.target; opponent = message.opponent || '상대';
+                game = V.newGame(target); paused = true; localReady = false; peerReady = false;
+                $('#vb-menu').hidden = true; $('#vb-over').hidden = true;
+                $('#vb-network-status').hidden = false; $('#vb-network-status').textContent = `귤 · ${opponent}님과 연결 중`;
+                break;
+            case 'peer-joined':
+                if (onlineRole !== 'host') break;
+                opponent = message.opponent || '상대'; onlineStatus(`${opponent}님이 참가했어요.`); start(); break;
+            case 'peer-left':
+                if (onlineRole === 'host') {
+                    game = null; paused = true; remoteHeld = null; remotePower = false;
+                    localReady = false; peerReady = false; onlineWaiting();
+                    onlineStatus(message.reason || '상대가 나갔어요. 다른 참가자를 기다려요.');
+                } else if (onlineRole === 'guest') leaveOnline(message.reason || '방장이 나갔어요.');
+                break;
+            case 'input':
+                if (onlineRole === 'host') {
+                    remoteHeld = { left: !!message.left, right: !!message.right, up: !!message.up, down: !!message.down };
+                    remotePower ||= !!message.power;
+                }
+                break;
+            case 'state':
+                if (onlineRole !== 'guest' || !validSnapshot(message.game)) break;
+                const wasOver = game?.phase === 'over';
+                game = message.game; paused = !!message.paused;
+                $('#vb-network-status').textContent = `귤 · ${opponent}님과 대전 중 · ${roomCode}`;
+                if (Array.isArray(message.events)) play(message.events.filter(e => ['hit', 'spike', 'net', 'wall', 'point', 'over'].includes(e.type)));
+                trail.push([game.ball.x, game.ball.y]); if (trail.length > 7) trail.shift();
+                if (game.phase === 'over') { if (!wasOver) showOver(); }
+                else {
+                    $('#vb-pause').hidden = !paused;
+                    if (!paused) { localReady = false; peerReady = false; $('#vb-over').hidden = true; }
+                }
+                break;
+            case 'ready':
+                if (game?.phase !== 'over') break;
+                peerReady = true;
+                if (onlineRole === 'host' && localReady) start();
+                else if (onlineRole === 'guest') $('#vb-over-note').textContent = '상대가 다시 하기를 선택했어요.';
+                break;
+            case 'pause': if (onlineRole === 'host' && game?.phase !== 'over') togglePause(); break;
+            case 'error': onlineStatus(message.message || '온라인 요청을 처리하지 못했어요.'); break;
+        }
+    }
+    function connectOnline() {
+        if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
+        if (!('WebSocket' in window)) { onlineStatus('이 브라우저는 온라인 대전을 지원하지 않아요.'); return; }
+        onlineStatus('온라인 서버에 연결 중이에요…'); $('#vb-reconnect').hidden = true;
+        const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        try { socket = new WebSocket(`${scheme}//${location.host}${document.body.dataset.context}/ws/volley`); }
+        catch { onlineStatus('서버에 연결할 수 없어요. 다시 연결을 눌러주세요.'); $('#vb-reconnect').hidden = false; return; }
+        const connection = socket;
+        socket.addEventListener('open', () => { sendName(); sendOnline('list'); onlineStatus('연결됐어요. 방을 만들거나 참가해 보세요.'); });
+        socket.addEventListener('message', event => { try { handleOnline(JSON.parse(event.data)); } catch { onlineStatus('서버 메시지를 확인할 수 없어요.'); } });
+        socket.addEventListener('close', () => {
+            if (socket !== connection) return;
+            socket = null;
+            if (mode !== 'online') return;
+            leaveOnline('서버 연결이 끊겼어요. 다시 연결해 주세요.'); $('#vb-reconnect').hidden = false;
+        });
+        socket.addEventListener('error', () => onlineStatus('서버에 연결하지 못했어요.'));
+    }
+    function joinRoom(code) {
+        const cleaned = String(code).trim().toUpperCase();
+        if (!/^[A-HJ-NP-Z2-9]{4}$/.test(cleaned)) { onlineStatus('방 코드 네 글자를 확인해 주세요.'); return; }
+        sendName(); if (!sendOnline('join', { code: cleaned })) onlineStatus('서버 연결을 확인해 주세요.');
+    }
+    function sendState(events = []) {
+        if (onlineRole === 'host' && game) sendOnline('state', { game, paused, events });
+    }
+
     // ---------- 입력 ----------
     const KEYS = {
         p1: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], power: ['KeyF', 'KeyZ'] },
         p2: { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], power: ['Enter', 'NumpadEnter'] },
     };
+    const BOTH_KEYS = { left: [...KEYS.p1.left, ...KEYS.p2.left], right: [...KEYS.p1.right, ...KEYS.p2.right], up: [...KEYS.p1.up, ...KEYS.p2.up], down: [...KEYS.p1.down, ...KEYS.p2.down], power: [...KEYS.p1.power, ...KEYS.p2.power, 'Space'] };
     const GAME_CODES = new Set(['Space', ...Object.values(KEYS.p1).flat(), ...Object.values(KEYS.p2).flat()]);
     function inputFor(map, extra) {
         const has = codes => codes.some(c => held.has(c));
@@ -221,9 +351,13 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     function inputs() {
         const touch = touchInput();
         if (mode === '2p') return [inputFor(KEYS.p1), inputFor(KEYS.p2)];
+        if (mode === 'online') {
+            const remote = { left: false, right: false, up: false, down: false, ...remoteHeld, power: remotePower };
+            remotePower = false;
+            return [inputFor(BOTH_KEYS, touch), remote];
+        }
         // 혼자 할 때는 방향키·WASD 어느 쪽이든, Space·Enter·F·Z로 파워
-        const both = { left: [...KEYS.p1.left, ...KEYS.p2.left], right: [...KEYS.p1.right, ...KEYS.p2.right], up: [...KEYS.p1.up, ...KEYS.p2.up], down: [...KEYS.p1.down, ...KEYS.p2.down], power: [...KEYS.p1.power, ...KEYS.p2.power, 'Space'] };
-        return [inputFor(both, touch), V.ai(game, 1, level, memo, 1 / 60)];
+        return [inputFor(BOTH_KEYS, touch), V.ai(game, 1, level, memo, 1 / 60)];
     }
     addEventListener('keydown', event => {
         if (event.target.closest('input, select, textarea, button, a') && !GAME_CODES.has(event.code)) return;
@@ -234,7 +368,11 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
         held.add(event.code);
     });
     addEventListener('keyup', event => held.delete(event.code));
-    addEventListener('blur', () => { held.clear(); if (game && game.phase !== 'over' && !paused) togglePause(); });
+    addEventListener('blur', () => {
+        held.clear(); pressed.clear();
+        if (mode === 'online' && onlineRole === 'guest') sendOnline('input', { left: false, right: false, up: false, down: false, power: false });
+        else if (game && game.phase !== 'over' && !paused) togglePause();
+    });
 
     const touchHeld = { left: false, right: false, up: false, down: false, power: false };
     let touchPower = false;
@@ -330,7 +468,7 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
         ctx.textAlign = 'right'; ctx.strokeText(game.score[1], V.W - 18, 10); ctx.fillText(game.score[1], V.W - 18, 10);
         ctx.font = '700 10px "Noto Sans KR", sans-serif'; ctx.lineWidth = 3;
         ctx.textAlign = 'left'; ctx.strokeText('감', 20, 44); ctx.fillText('감', 20, 44);
-        ctx.textAlign = 'right'; const right = mode === '2p' ? '귤' : '귤 · COM'; ctx.strokeText(right, V.W - 20, 44); ctx.fillText(right, V.W - 20, 44);
+        ctx.textAlign = 'right'; const right = mode === '1p' ? '귤 · COM' : '귤'; ctx.strokeText(right, V.W - 20, 44); ctx.fillText(right, V.W - 20, 44);
         if (game.phase === 'point') {
             ctx.textAlign = 'center'; ctx.font = '800 22px "Noto Sans KR", sans-serif'; ctx.lineWidth = 5;
             const text = (game.lastScorer === 0 ? '감' : '귤') + ' 득점!';
@@ -353,15 +491,28 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     let last = 0, acc = 0;
     function frame(now) {
         const dt = Math.min(.1, (now - (last || now)) / 1000); last = now; time += dt;
-        if (game && !paused) {
+        if (mode === 'online' && onlineRole === 'guest') {
+            if (game && !paused && game.phase !== 'over') {
+                inputClock += dt;
+                if (inputClock >= 1 / 30 || pressed.size || touchPower) {
+                    sendOnline('input', inputFor(BOTH_KEYS, touchInput()));
+                    pressed.clear(); inputClock = 0;
+                }
+            }
+        } else if (game && !paused) {
             acc += dt;
             while (acc >= FIXED) {
                 const events = V.step(game, inputs(), FIXED);
                 pressed.clear();
                 if (events.length) play(events);
                 trail.push([game.ball.x, game.ball.y]); if (trail.length > 7) trail.shift();
+                if (events.length && onlineRole === 'host') sendState(events);
                 if (game.phase === 'over') { showOver(); break; }
                 acc -= FIXED;
+            }
+            if (onlineRole === 'host' && !paused) {
+                stateClock += dt;
+                if (stateClock >= .05) { sendState(); stateClock = 0; }
             }
         }
         render(dt);
@@ -369,26 +520,33 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     }
 
     function start() {
+        if (mode === 'online' && onlineRole !== 'host') return;
         game = V.newGame(target, -1); memo = {}; effects = []; trail = []; acc = 0; held.clear(); pressed.clear();
+        remoteHeld = null; remotePower = false; localReady = false; peerReady = false; stateClock = 0;
         $('#vb-menu').hidden = true; $('#vb-over').hidden = true; $('#vb-pause').hidden = true; paused = false;
         document.body.classList.toggle('vb-two', mode === '2p');
+        $('#vb-network-status').hidden = mode !== 'online';
+        if (mode === 'online') { $('#vb-network-status').textContent = `감 · ${opponent}님과 대전 중 · ${roomCode}`; sendState(); }
         canvas.focus({ preventScroll: true });
         beep(440, .08); setTimeout(() => beep(660, .1), 90);
     }
     function togglePause() {
+        if (mode === 'online' && onlineRole === 'guest') { sendOnline('pause'); return; }
         paused = !paused; held.clear(); $('#vb-pause').hidden = !paused;
+        if (onlineRole === 'host') sendState();
         if (paused) $('#vb-resume').focus();
         else canvas.focus({ preventScroll: true });
     }
     function showOver() {
         paused = true;
         const win = game.winner, you = mode === '1p';
-        $('#vb-over-title').textContent = you ? (win === 0 ? '감 승리! 🎉' : '귤(COM) 승리…') : (win === 0 ? '감 승리!' : '귤 승리!');
+        $('#vb-over-title').textContent = mode === 'online' ? (win === (onlineRole === 'host' ? 0 : 1) ? '승리! 🎉' : '아쉬운 패배…') : you ? (win === 0 ? '감 승리! 🎉' : '귤(COM) 승리…') : (win === 0 ? '감 승리!' : '귤 승리!');
         $('#vb-over-score').textContent = `${game.score[0]} : ${game.score[1]}`;
         if (you && win === 0) {
             try { const k = 'gogo-volley-wins-' + level; localStorage.setItem(k, String(Number(localStorage.getItem(k) || 0) + 1)); } catch { /* 저장 못 해도 괜찮다 */ }
         }
-        $('#vb-over-note').textContent = you ? record() : '한 판 더?';
+        $('#vb-over-note').textContent = you ? record() : mode === 'online' ? '둘 다 준비하면 다음 경기가 시작돼요.' : '한 판 더?';
+        $('#vb-again').disabled = false; $('#vb-again').textContent = mode === 'online' ? '다시 하기 준비 ↻' : '한 판 더 ↻';
         $('#vb-over').hidden = false; $('#vb-again').focus();
     }
     function record() {
@@ -398,14 +556,42 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     function pick(group, value) {
         document.querySelectorAll(`[data-${group}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset[group] === value));
     }
-    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; pick('mode', mode); $('#vb-levels').hidden = mode !== '1p'; }));
+    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+        if (mode === 'online' && b.dataset.mode !== 'online') leaveOnline();
+        mode = b.dataset.mode; pick('mode', mode);
+        $('#vb-levels').hidden = mode !== '1p'; $('#vb-online').hidden = mode !== 'online';
+        $('#vb-start').hidden = mode === 'online'; $('#vb-online-keys').hidden = mode !== 'online';
+        document.body.classList.toggle('vb-online-mode', mode === 'online');
+        if (mode === 'online') { onlineLobby(); connectOnline(); }
+    }));
     document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { level = b.dataset.level; pick('level', level); }));
     document.querySelectorAll('[data-target]').forEach(b => b.addEventListener('click', () => { target = Number(b.dataset.target); pick('target', b.dataset.target); }));
     $('#vb-start').addEventListener('click', start);
-    $('#vb-again').addEventListener('click', start);
-    $('#vb-menu-back').addEventListener('click', () => { $('#vb-over').hidden = true; $('#vb-menu').hidden = false; game = null; $('#vb-start').focus(); });
+    $('#vb-again').addEventListener('click', () => {
+        if (mode !== 'online') { start(); return; }
+        localReady = true; $('#vb-again').disabled = true; $('#vb-over-note').textContent = '상대가 다시 하기를 선택할 때까지 기다려요.';
+        sendOnline('ready'); if (onlineRole === 'host' && peerReady) start();
+    });
+    $('#vb-menu-back').addEventListener('click', () => {
+        if (mode === 'online') leaveOnline();
+        else { $('#vb-over').hidden = true; $('#vb-menu').hidden = false; game = null; $('#vb-start').focus(); }
+    });
     $('#vb-resume').addEventListener('click', togglePause);
-    $('#vb-quit').addEventListener('click', () => { $('#vb-pause').hidden = true; $('#vb-menu').hidden = false; game = null; paused = true; $('#vb-start').focus(); });
+    $('#vb-quit').addEventListener('click', () => {
+        if (mode === 'online') leaveOnline();
+        else { $('#vb-pause').hidden = true; $('#vb-menu').hidden = false; game = null; paused = true; $('#vb-start').focus(); }
+    });
+    $('#vb-create').addEventListener('click', () => { sendName(); if (!sendOnline('create', { target })) onlineStatus('서버 연결을 확인해 주세요.'); });
+    $('#vb-reconnect').addEventListener('click', connectOnline);
+    $('#vb-join').addEventListener('click', () => joinRoom($('#vb-code').value));
+    $('#vb-code').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); joinRoom(event.currentTarget.value); } });
+    $('#vb-refresh').addEventListener('click', () => { if (!sendOnline('list')) onlineStatus('서버 연결을 확인해 주세요.'); });
+    $('#vb-leave-room').addEventListener('click', () => leaveOnline());
+    $('#vb-copy-code').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(roomCode); onlineStatus('방 코드를 복사했어요.'); }
+        catch { onlineStatus(`방 코드: ${roomCode}`); }
+    });
+    $('#vb-name').addEventListener('change', sendName);
     $('#vb-sound').addEventListener('click', event => { sound = !sound; event.currentTarget.setAttribute('aria-pressed', sound); event.currentTarget.textContent = sound ? '소리 ON' : '소리 OFF'; });
     $('#vb-pause-button').addEventListener('click', () => { if (game && game.phase !== 'over') togglePause(); });
     requestAnimationFrame(frame);

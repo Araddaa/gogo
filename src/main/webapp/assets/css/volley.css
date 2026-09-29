@@ -11,7 +11,7 @@
 .vb-hud { position:absolute; top:10px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
 .vb-stage:has(.vb-panel:not([hidden])) .vb-hud { display:none; }
 .vb-hud button { padding:4px 10px; border-radius:99px; background:#ffffffcc; border:1.5px solid #243746; font-size:11px; font-weight:700; }
-.vb-network-status { position:absolute; top:8px; right:10px; z-index:1; margin:0; max-width:42%; padding:5px 9px; border-radius:12px; background:#243746cc; color:white; font-size:11px; text-align:right; }
+.vb-network-status { position:absolute; bottom:8px; left:10px; z-index:1; margin:0; max-width:75%; padding:5px 9px; border-radius:12px; background:#243746cc; color:white; font-size:11px; }
 
 .vb-panel { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:18px; background:rgba(20,40,60,.72); color:#fff; text-align:center; overflow:auto; }
 .vb-panel h2 { margin:0; font-size:clamp(24px,4vw,36px); font-weight:800; letter-spacing:-1px; }
@@ -33,6 +33,7 @@
 .vb-online-wait { display:grid; justify-items:center; gap:7px; text-align:center; }
 .vb-online-wait strong { font:800 34px/1 ui-monospace,monospace; letter-spacing:5px; color:#ffe14d; }
 .vb-online-wait small { color:#dbe9f3; font-size:10px; }
+.vb-online[hidden],.vb-online-wait[hidden],.vb-online-mode .vb-keys div:not(#vb-online-keys),#vb-online-keys[hidden] { display:none; }
 .vb-start { padding:12px 28px; border-radius:99px; background:#ff8a2a; border:2px solid #243746; box-shadow:0 4px 0 #243746; color:#fff; font-size:16px; font-weight:800; }
 .vb-start:hover { transform:translateY(-2px); }
 .vb-link { color:#dbe9f3; font-size:13px; text-decoration:underline; }

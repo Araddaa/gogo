@@ -28,7 +28,7 @@
 
     <div class="vb-stage">
         <canvas id="vb-canvas" width="864" height="608" tabindex="0" aria-label="감귤 배구 경기장. 왼쪽 감을 방향키와 Space로 조작해요."></canvas>
-        <div class="vb-hud"><button type="button" id="vb-sound" aria-pressed="true">소리 ON</button><button type="button" id="vb-pause-button">일시정지 (P)</button></div>
+        <div class="vb-hud"><button type="button" id="vb-sound" aria-pressed="false">소리 OFF</button><button type="button" id="vb-pause-button">일시정지 (P)</button></div>
         <p class="vb-network-status" id="vb-network-status" hidden></p>
 
         <section id="vb-menu" class="vb-panel" aria-labelledby="vb-menu-title">

@@ -30,6 +30,7 @@
 
 - **들어가는 법** (`easter.js`, 홈·다트·타로·루트·오류 페이지): 키보드로 `p` `i` `k` `a`를 차례로 누르기(한/영 상관없음), 코나미 커맨드 `↑↑↓↓←→←→BA`, 또는 왼쪽 위 **ㄱㄱ 로고를 빠르게 다섯 번** 누르기(휴대폰). 로고를 한 번만 누르면 0.4초 뒤 원래대로 이동합니다. 입력창에 글을 쓰는 중에는 반응하지 않습니다.
 - **경기** (`/volley`, `VolleyServlet` → `volley.jsp`): 원작과 같은 432×304 경기장, 15점(또는 7점) 선승. 공이 떨어진 쪽의 상대가 득점하고 득점한 쪽이 서브합니다. 혼자 하기(컴퓨터 쉬움·보통·어려움)와 둘이 하기를 지원합니다.
+- **온라인 대전** (`/ws/volley`, `VolleyEndpoint`): 메뉴에서 온라인 대전을 고르면 별명과 목표 점수를 정해 방을 만들거나, 열린 방 목록·네 글자 코드로 참가할 수 있습니다. 방장은 감, 참가자는 귤을 조작합니다. 방장 브라우저가 물리와 득점을 계산해 경기 상태를 보내고, 참가자는 입력을 보냅니다. 일시정지·재경기 준비·퇴장·연결 종료도 양쪽에 반영됩니다. 같은 서버의 서로 다른 브라우저나 기기에서 접속해야 하며, 서버를 재시작하면 대기 중인 방은 사라집니다.
 - **조작**: 이동·점프, 파워 키를 공중에서 누르면 스파이크(↓ 내려찍기, ↑ 띄우기, 뒤쪽 키 짧게), 땅에서 방향키와 함께 누르면 다이빙. 혼자 하기는 방향키/WASD + Space/Enter/F/Z, 둘이 하기는 감 `WASD`+`F`, 귤 방향키+`Enter`. 터치 화면에는 버튼이 나옵니다. `P`/`Esc` 일시정지.
 - **컴퓨터**: 공이 떨어질 곳을 미리 계산해(그물·벽 반영) 공 바깥쪽에 서고, 그물 가까이 뜬 공은 뛰어올라 스파이크, 못 닿을 공은 다이빙합니다. 난이도는 반응 속도·위치 오차·스파이크/다이빙 확률로 나눕니다.
 - 물리·판정·컴퓨터(`GogoVolley`)는 화면과 떨어진 순수 함수이고 `tools/volley.test.cjs`가 득점·서브, 받기 방향, 스파이크, 다이빙과 그물 넘기 금지, 그물 충돌, 낙하 예측, 컴퓨터끼리 한 경기 완주를 확인합니다. 컴퓨터끼리 15점 경기 5판 평균: 한 점에 공 터치 7~14번, 스파이크 2~4번.
@@ -79,6 +80,8 @@
 | `src/main/webapp/assets/js/volley.js`, `assets/css/volley.css` | 감귤 배구 물리·컴퓨터(`GogoVolley`)·그리기·입력 |
 | `src/main/webapp/assets/js/easter.js` | 이스터 에그 입구 (pika, 코나미 커맨드, 로고 다섯 번) |
 | `tools/volley.test.cjs` | 감귤 배구 물리·판정·컴퓨터 테스트 |
+| `src/main/java/com/gogo/realtime/VolleyEndpoint.java` | 온라인 방 목록·생성·참가와 역할별 WebSocket 메시지 중계 |
+| `tools/volley-online.test.cjs` | 실행 중인 서버의 두 WebSocket 연결로 방 생명주기·입력·상태·재경기·일시정지 확인 |
 | `tools/game-math.test.cjs` | 다트 당기기 조준(반대 방향·세기·짧은 당김 무시·지도 안쪽 고정), 룰렛 정렬, 카드 셔플 |
 
 지도 데이터 출처: 통계청 SGIS 행정구역 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 2026-04-01 시·군·구 경계(CC BY 4.0), 주변국은 Natural Earth(퍼블릭 도메인). 2026-07-01 판은 광주·전남이 통합되어 서비스의 17개 시·도 코드와 맞지 않으므로 쓰지 않습니다. 출처 표기는 다트 페이지 아래에 있습니다.
@@ -89,6 +92,7 @@ JSTL 3.0(`jakarta.tags.core`)은 Tomcat 10.1과 Jetty 모두 기본 제공하지
 
 ```powershell
 node --test tools/game-math.test.cjs tools/volley.test.cjs
+$env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs # 실행 중인 서버 필요
 mvn test
 mvn '-Dgogo.integration=true' test
 mvn -DskipTests package

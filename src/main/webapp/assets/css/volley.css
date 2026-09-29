@@ -57,6 +57,8 @@
 @media (max-width:560px) {
   .vb-keys { display:none; }
   .vb-panel { gap:8px; }
+  .vb-online-mode .vb-stage:has(#vb-menu:not([hidden])) { min-height:min(620px,calc(100svh - 110px)); }
+  .vb-online-mode #vb-menu { justify-content:flex-start; }
   .vb-choice button { padding:5px 10px; font-size:12px; }
   .vb-start { padding:9px 20px; font-size:14px; }
 }

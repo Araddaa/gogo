@@ -35,7 +35,7 @@
             <h2 id="vb-menu-title">감 <b>vs</b> 귤</h2>
             <div class="vb-choice" role="group" aria-label="경기 방식">
                 <button type="button" data-mode="1p" aria-pressed="true">혼자 하기 (vs COM)</button>
-                <button type="button" data-mode="2p" aria-pressed="false">둘이 하기</button>
+                <button type="button" data-mode="2p" aria-pressed="false">한 기기 둘이 하기</button>
                 <button type="button" data-mode="online" aria-pressed="false">온라인 대전</button>
             </div>
             <div class="vb-choice" id="vb-levels" role="group" aria-label="컴퓨터 실력">

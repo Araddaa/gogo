@@ -54,6 +54,12 @@ test('two browsers can create a room, exchange only role-appropriate game messag
             assert.equal((await host.next('peer-joined')).opponent, '귤');
             await lobby.next('rooms', message => message.rooms.every(room => room.code !== created.code));
 
+            guest.send('state', { game: { score: [7, 0] } });
+            host.send('input', { left: true, right: false, up: false, down: false, power: false });
+            await new Promise(resolve => setTimeout(resolve, 100));
+            assert.equal(host.messages.some(message => message.type === 'state'), false, '참가자는 경기 상태를 보낼 수 없다');
+            assert.equal(guest.messages.some(message => message.type === 'input'), false, '방장은 참가자 입력을 가장할 수 없다');
+
             guest.send('input', { left: true, right: false, up: false, down: false, power: true });
             const input = await host.next('input');
             assert.equal(input.left, true);

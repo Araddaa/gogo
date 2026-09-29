@@ -250,8 +250,8 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     }
     function validSnapshot(snapshot) {
         return snapshot && Array.isArray(snapshot.players) && snapshot.players.length === 2
-            && snapshot.players.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))
-            && snapshot.ball && Number.isFinite(snapshot.ball.x) && Number.isFinite(snapshot.ball.y)
+            && snapshot.players.every(p => p && ['x', 'y', 'vx', 'vy', 'dive', 'diveDir', 'lying', 'power', 'cool', 'run'].every(key => Number.isFinite(p[key])) && typeof p.ground === 'boolean' && p.keys && typeof p.keys === 'object')
+            && snapshot.ball && ['x', 'y', 'vx', 'vy', 'spin'].every(key => Number.isFinite(snapshot.ball[key]))
             && Array.isArray(snapshot.score) && snapshot.score.length === 2
             && snapshot.score.every(n => Number.isInteger(n) && n >= 0 && n <= 15)
             && [7, 15].includes(snapshot.target) && ['play', 'point', 'over'].includes(snapshot.phase);
@@ -261,9 +261,11 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
             case 'rooms': renderRooms(message.rooms); break;
             case 'created':
                 onlineRole = 'host'; roomCode = message.code; target = message.target;
+                canvas.setAttribute('aria-label', '온라인 감귤 배구 경기장. 왼쪽 감을 방향키 또는 WASD와 Space로 조작해요.');
                 onlineStatus('방이 열렸어요. 친구를 기다리는 중이에요.'); onlineWaiting(); break;
             case 'joined':
                 onlineRole = 'guest'; roomCode = message.code; target = message.target; opponent = message.opponent || '상대';
+                canvas.setAttribute('aria-label', '온라인 감귤 배구 경기장. 오른쪽 귤을 방향키 또는 WASD와 Space로 조작해요.');
                 game = V.newGame(target); paused = true; localReady = false; peerReady = false;
                 $('#vb-menu').hidden = true; $('#vb-over').hidden = true;
                 $('#vb-network-status').hidden = false; $('#vb-network-status').textContent = `귤 · ${opponent}님과 연결 중`;
@@ -289,7 +291,7 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
                 const wasOver = game?.phase === 'over';
                 game = message.game; paused = !!message.paused;
                 $('#vb-network-status').textContent = `귤 · ${opponent}님과 대전 중 · ${roomCode}`;
-                if (Array.isArray(message.events)) play(message.events.filter(e => ['hit', 'spike', 'net', 'wall', 'point', 'over'].includes(e.type)));
+                if (Array.isArray(message.events)) play(message.events.filter(e => e && ['hit', 'spike', 'net', 'wall', 'point', 'over'].includes(e.type) && (!('x' in e) || Number.isFinite(e.x)) && (!('y' in e) || Number.isFinite(e.y))));
                 trail.push([game.ball.x, game.ball.y]); if (trail.length > 7) trail.shift();
                 if (game.phase === 'over') { if (!wasOver) showOver(); }
                 else {
@@ -533,6 +535,7 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     function togglePause() {
         if (mode === 'online' && onlineRole === 'guest') { sendOnline('pause'); return; }
         paused = !paused; held.clear(); $('#vb-pause').hidden = !paused;
+        if (mode === 'online' && paused) { remoteHeld = null; remotePower = false; }
         if (onlineRole === 'host') sendState();
         if (paused) $('#vb-resume').focus();
         else canvas.focus({ preventScroll: true });
@@ -559,6 +562,8 @@ if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', (
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
         if (mode === 'online' && b.dataset.mode !== 'online') leaveOnline();
         mode = b.dataset.mode; pick('mode', mode);
+        if (mode === '1p') canvas.setAttribute('aria-label', '감귤 배구 경기장. 왼쪽 감을 방향키 또는 WASD와 Space로 조작해요.');
+        if (mode === '2p') canvas.setAttribute('aria-label', '감귤 배구 경기장. 왼쪽 감은 WASD와 F, 오른쪽 귤은 방향키와 Enter로 조작해요.');
         $('#vb-levels').hidden = mode !== '1p'; $('#vb-online').hidden = mode !== 'online';
         $('#vb-start').hidden = mode === 'online'; $('#vb-online-keys').hidden = mode !== 'online';
         document.body.classList.toggle('vb-online-mode', mode === 'online');

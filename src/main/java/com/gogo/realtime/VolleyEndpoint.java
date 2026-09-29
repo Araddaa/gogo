@@ -79,6 +79,7 @@ public class VolleyEndpoint {
         if (!code.matches("[A-HJ-NP-Z2-9]{4}")) { error(session, "방 코드는 네 글자예요."); return; }
         Room room = ROOMS.get(code);
         if (room == null) { error(session, "그런 방이 없어요. 코드를 확인해 주세요."); return; }
+        if (room.host == null || !room.host.isOpen()) { ROOMS.remove(code); broadcastRooms(); error(session, "방장이 떠났어요. 다른 방을 골라주세요."); return; }
         if (room.host == session) return;
         if (room.guest != null) { error(session, "이미 두 명이 경기 중인 방이에요."); return; }
         leave(session);

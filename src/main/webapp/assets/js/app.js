@@ -64,39 +64,6 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let heroIndex = 0, heroTimer = null, heroBusy = false;
     const failedHeroSlides = new Set();
-    const photoSplit = 1.04 / 2.04 * 100;
-    const photoExpandMedia = window.matchMedia('(min-width: 761px)');
-    let photoLeft = photoSplit, photoExpanded = false, photoPointerId = null;
-    let photoDragStartX = 0, photoDragStartLeft = photoSplit, photoDidDrag = false, ignorePhotoClickUntil = 0;
-
-    function setPhotoExpanded(expanded) {
-        photoExpanded = expanded;
-        photoLeft = expanded ? 0 : photoSplit;
-        const page = $('#screen-start');
-        page.style.setProperty('--photo-left', `${photoLeft}%`);
-        page.classList.toggle('is-photo-expanded', expanded);
-        const handle = $('#photo-reveal-handle');
-        handle.setAttribute('aria-expanded', String(expanded));
-        handle.setAttribute('aria-label', expanded ? '오른쪽으로 드래그하거나 눌러 원래 화면으로 돌아가기' : '왼쪽으로 드래그하거나 눌러 사진 전체 보기');
-        handle.title = expanded ? '오른쪽으로 드래그하거나 클릭해 원래대로' : '왼쪽으로 드래그하거나 클릭해 사진 펼치기';
-        $('#photo-handle-arrow').textContent = expanded ? '→' : '←';
-        $('#photo-handle-label').textContent = expanded ? '돌아가기' : '펼치기';
-    }
-
-    function setHeroLayout(layout) {
-        if (layout === 'full') setPhotoExpanded(false);
-        $('#screen-start').classList.toggle('is-full-photo-mode', layout === 'full');
-        $$('[data-hero-layout]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.heroLayout === layout)));
-    }
-
-    function finishPhotoDrag(cancelled = false) {
-        if (photoPointerId === null) return;
-        photoPointerId = null;
-        $('#screen-start').classList.remove('is-photo-dragging');
-        if (!photoDidDrag) { if (cancelled) setPhotoExpanded(photoExpanded); return; } // A regular click toggles the photo instead.
-        setPhotoExpanded(cancelled ? photoDragStartLeft === 0 : photoLeft < photoSplit / 2);
-        ignorePhotoClickUntil = Date.now() + 400;
-    }
 
     function startHeroCarousel() {
         if (heroTimer || current !== 'start' || document.hidden || reducedMotion.matches) return;
@@ -127,7 +94,6 @@
             oldPhoto.setAttribute('aria-hidden', 'true');
             heroIndex = nextIndex;
             window.setTimeout(() => {
-                $('#hero-photo-title').textContent = slide.title;
                 $('#hero-region-name').textContent = `${slide.region} 어때요?`;
                 $('#hero-next').setAttribute('aria-label', `다음 지역 사진 보기 · 현재 ${slide.region}`);
                 $('#hero-photo-index').textContent = slide.index;
@@ -461,30 +427,6 @@
     $('#start-guest').addEventListener('click',()=>go('preferences'));
     $('#start-login').addEventListener('click',()=>user?go('preferences'):openLogin(()=>go('preferences')));
     $('#hero-next').addEventListener('click',()=>{stopHeroCarousel();advanceHero();startHeroCarousel();});
-    $$('[data-hero-layout]').forEach(button => button.addEventListener('click', () => setHeroLayout(button.dataset.heroLayout)));
-    const photoHandle = $('#photo-reveal-handle');
-    photoHandle.addEventListener('pointerdown', event => {
-        if (!photoExpandMedia.matches || $('#screen-start').classList.contains('is-full-photo-mode') || event.button !== 0) return;
-        event.preventDefault();
-        photoHandle.focus({ preventScroll:true });
-        photoPointerId = event.pointerId;
-        photoDragStartX = event.clientX;
-        photoDragStartLeft = photoLeft;
-        photoDidDrag = false;
-        $('#screen-start').classList.add('is-photo-dragging');
-        photoHandle.setPointerCapture(event.pointerId);
-    });
-    photoHandle.addEventListener('pointermove', event => {
-        if (photoPointerId !== event.pointerId) return;
-        const delta = event.clientX - photoDragStartX;
-        if (Math.abs(delta) > 5) photoDidDrag = true;
-        photoLeft = Math.min(photoSplit, Math.max(0, photoDragStartLeft + delta / $('#screen-start').getBoundingClientRect().width * 100));
-        $('#screen-start').style.setProperty('--photo-left', `${photoLeft}%`);
-    });
-    photoHandle.addEventListener('pointerup', event => { if (photoPointerId === event.pointerId) finishPhotoDrag(); });
-    photoHandle.addEventListener('pointercancel', event => { if (photoPointerId === event.pointerId) finishPhotoDrag(true); });
-    photoHandle.addEventListener('click', () => { if (Date.now() < ignorePhotoClickUntil) return; if (photoExpandMedia.matches && !$('#screen-start').classList.contains('is-full-photo-mode')) setPhotoExpanded(!photoExpanded); });
-    photoExpandMedia.addEventListener('change', () => { if (!photoExpandMedia.matches) setPhotoExpanded(false); });
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHeroCarousel();else startHeroCarousel();});
     reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)stopHeroCarousel();else startHeroCarousel();});
     $('#profile-button').addEventListener('click',()=>{if(user){$('#account-title').textContent=`${user.nickname}님, 반가워요.`;$('#account-dialog').showModal();}else openLogin(()=>{});});

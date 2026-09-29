@@ -42,6 +42,12 @@
                 <button type="button" data-level="easy" aria-pressed="false">쉬움</button>
                 <button type="button" data-level="normal" aria-pressed="true">보통</button>
                 <button type="button" data-level="hard" aria-pressed="false">어려움</button>
+                <button type="button" data-level="master" aria-pressed="false" title="수를 읽고 빈 곳으로 스파이크를 꽂는 최강 컴퓨터">고수 ⚡</button>
+            </div>
+            <div class="vb-choice" id="vb-assist" role="group" aria-label="내 선수 어시스트">
+                <button type="button" data-assist="0" aria-pressed="false" title="원작 그대로">어시스트 끄기</button>
+                <button type="button" data-assist="1" aria-pressed="true" title="떨어질 자리 표시 · 넓은 판정 · 넉넉한 스파이크 타이밍">어시스트 약하게</button>
+                <button type="button" data-assist="2" aria-pressed="false" title="약하게 + 받을 자리로 끌어 주기 · 방향 없이 치면 빈 곳 조준">어시스트 강하게</button>
             </div>
             <div class="vb-choice" role="group" aria-label="목표 점수">
                 <button type="button" data-target="7" aria-pressed="false">7점 승부</button>

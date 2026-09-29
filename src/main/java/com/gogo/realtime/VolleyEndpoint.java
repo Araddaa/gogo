@@ -12,10 +12,11 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 감귤 배구 온라인 방 (WebSocket /ws/volley). 서버는 방과 역할을 관리하고, 방장의 경기 상태와 참가자의 입력만 중계한다.
- * 경기 물리는 방장 브라우저(volley.js의 GogoVolley)가 돌린다.
- * 받는 메시지: hello, list, create, join, leave, input(참가자), state(방장), ready, pause(참가자), ping.
- * 보내는 메시지: rooms, created, joined, peer-joined, peer-left, input, state, ready, pause, error.
+ * 감귤 배구 온라인 방 (WebSocket /ws/volley). 서버가 경기를 돌린다(서버 호스팅):
+ * 두 사람이 입력만 보내면, 서버의 VolleyMatch가 초당 60번 판정하고 30번 두 사람에게 같은 상태를 보낸다.
+ * 그래서 방장이 탭을 내려도 경기가 멈추지 않고, 방장·참가자 조건이 같으며, 점수를 브라우저가 조작할 수 없다.
+ * 받는 메시지: hello, list, create, join, leave, input, ready, pause, ping.
+ * 보내는 메시지: rooms, created, joined, peer-joined, peer-left, state, ready, error, pong.
  *
  * 보호 장치:
  *  - 다른 사이트의 페이지가 방문자 브라우저로 접속하지 못하게 Origin을 Host와 비교한다(허용 목록은 GOGO_ALLOWED_ORIGINS).
@@ -40,8 +41,67 @@ public class VolleyEndpoint {
         final String code; final int target; final long createdAt = System.currentTimeMillis();
         volatile long waitingSince = System.currentTimeMillis();
         volatile Session host, guest; volatile String hostName;
+        /** 두 사람이 모이면 생기는 경기. 참가자가 나가면 없어진다. */
+        volatile VolleyMatch match;
         Room(String code, int target) { this.code = code; this.target = target; }
     }
+
+    // ---------- 서버 경기 루프 ----------
+    /** 모든 방의 경기를 한 스레드가 초당 60번 진행한다. 보내기는 대기열(Outbox)에 넣기만 해서 느린 연결이 루프를 붙잡지 못한다. */
+    private static final ScheduledExecutorService TICKER = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "volley-ticker"); thread.setDaemon(true); return thread;
+    });
+    static {
+        TICKER.scheduleAtFixedRate(VolleyEndpoint::tickAll, 0, 1_000_000 / 60, TimeUnit.MICROSECONDS);
+    }
+    private static void tickAll() {
+        for (Room room : ROOMS.values()) {
+            try {
+                VolleyMatch match = room.match;
+                if (match == null) continue;
+                String state = match.tick();
+                if (state != null) { offer(room.host, state, true); offer(room.guest, state, true); }
+            } catch (RuntimeException e) { /* 한 방의 문제로 다른 방이 멈추지 않게 한다 */ }
+        }
+    }
+    /** 웹앱을 내릴 때 경기 스레드를 멈춘다 (VolleyLifecycle). */
+    static void shutdown() { TICKER.shutdownNow(); }
+
+    /**
+     * 연결마다 하나씩 두는 보내기 대기열. 한 번에 하나만 보내고(비동기), 경기 상태는 가장 최신 것 하나만 남긴다.
+     * 받지 않는 연결은 쌓인 메시지가 64개를 넘거나 보내기 제한 시간을 넘으면 끊는다.
+     */
+    static final class Outbox implements SendHandler {
+        private final Session session;
+        private final Deque<String> queue = new ArrayDeque<>();
+        private String latestState;
+        private boolean sending;
+        Outbox(Session session) { this.session = session; }
+        synchronized void offer(String text, boolean state) {
+            if (!session.isOpen()) return;
+            if (state) latestState = text;
+            else if (queue.size() >= 64) { close(session, CloseReason.CloseCodes.GOING_AWAY, "slow"); return; }
+            else queue.add(text);
+            if (!sending) next();
+        }
+        private void next() {
+            String text = queue.isEmpty() ? latestState : queue.poll();
+            if (text == latestState) latestState = null;
+            if (text == null || !session.isOpen()) { sending = false; return; }
+            sending = true;
+            try { session.getAsyncRemote().sendText(text, this); }
+            catch (RuntimeException e) { sending = false; close(session, CloseReason.CloseCodes.GOING_AWAY, "send"); }
+        }
+        @Override public synchronized void onResult(SendResult result) {
+            if (!result.isOK()) { sending = false; close(session, CloseReason.CloseCodes.GOING_AWAY, "send"); return; }
+            next();
+        }
+    }
+    /** 연결의 보내기 대기열에 넣는다. 연결이 없거나 이미 정리됐으면 아무것도 하지 않는다. */
+    private static void offer(Session session, String text, boolean state) {
+        if (session != null && session.getUserProperties().get("outbox") instanceof Outbox box) box.offer(text, state);
+    }
+    private static int sideOf(Room room, Session session) { return room.host == session ? 0 : room.guest == session ? 1 : -1; }
 
     /** 연결마다 따로 두는 속도 제한 기록. */
     private static final class Limits {
@@ -98,6 +158,8 @@ public class VolleyEndpoint {
         session.setMaxTextMessageBufferSize(MAX_MESSAGE);
         session.setMaxIdleTimeout(IDLE_MILLIS);
         session.getUserProperties().put("limits", new Limits());
+        session.getAsyncRemote().setSendTimeout(SEND_TIMEOUT_MILLIS);
+        session.getUserProperties().put("outbox", new Outbox(session));
         session.getUserProperties().put("name", "여행자" + (1000 + RANDOM.nextInt(9000)));
         LOBBY.add(session);
         send(session, rooms());
@@ -111,16 +173,24 @@ public class VolleyEndpoint {
             JsonObject m = JsonParser.parseString(text).getAsJsonObject();
             String type = m.get("type").getAsString();
             switch (type) {
-                case "ping" -> { /* 연결 유지용 */ }
+                case "ping" -> { // 연결 유지용. 시각 t를 보내면 그대로 돌려줘 왕복 지연을 잴 수 있게 한다
+                    JsonElement t = m.get("t");
+                    if (t != null && t.isJsonPrimitive() && t.getAsJsonPrimitive().isNumber() && Double.isFinite(t.getAsDouble())) send(session, object("pong", "t", t.getAsDouble()));
+                }
                 case "hello" -> { String name = m.get("name").getAsString().strip(); if (name.matches("[\\p{L}\\p{N}][\\p{L}\\p{N} _-]{0,11}")) session.getUserProperties().put("name", name); }
                 case "list" -> send(session, rooms());
                 case "create" -> { int target = m.get("target").getAsInt(); if (target != 7 && target != 15) { error(session, "목표 점수를 확인해 주세요."); return; } create(session, target); }
                 case "join" -> join(session, m.get("code").getAsString().strip().toUpperCase(Locale.ROOT));
                 case "leave" -> { leave(session); broadcastRooms(); }
                 case "input" -> input(session, m);
-                case "state" -> state(session, m, text);
-                case "ready" -> { Room room = roomOf(session); if (room != null && room.guest != null) send(room.host == session ? room.guest : room.host, object("ready")); }
-                case "pause" -> { Room room = roomOf(session); if (room != null && room.guest == session) send(room.host, object("pause")); }
+                case "ready" -> { // 경기가 끝난 뒤 다시 하기. 상대에게 알리고, 둘 다 준비되면 서버가 새 경기를 시작한다
+                    Room room = roomOf(session); VolleyMatch match = room == null ? null : room.match; int side = room == null ? -1 : sideOf(room, session);
+                    if (match != null && side >= 0 && match.phase().equals("over")) { send(side == 0 ? room.guest : room.host, object("ready")); match.ready(side); }
+                }
+                case "pause" -> { // 누구든 멈추고, 다시 누르면 이어간다
+                    Room room = roomOf(session); VolleyMatch match = room == null ? null : room.match;
+                    if (match != null && sideOf(room, session) >= 0) match.togglePause();
+                }
                 default -> error(session, "알 수 없는 요청이에요.");
             }
         } catch (RuntimeException e) {
@@ -182,6 +252,7 @@ public class VolleyEndpoint {
                 room.guest = session;
                 session.getUserProperties().put("room", code);
                 LOBBY.remove(session);
+                room.match = new VolleyMatch(room.target); // 두 사람이 모이면 서버가 경기를 시작한다
             }
         }
         if (room != null) {
@@ -199,6 +270,7 @@ public class VolleyEndpoint {
             session.getUserProperties().remove("room");
             if (session.isOpen() && session.getUserProperties().containsKey("limits")) LOBBY.add(session);
             if (room == null) return false;
+            room.match = null; // 한 사람이라도 나가면 경기는 끝난다
             if (room.host == session) {
                 ROOMS.remove(room.code);
                 if (room.guest != null) { notify = room.guest; notify.getUserProperties().remove("room"); if (notify.isOpen()) LOBBY.add(notify); reason = "방장이 나갔어요."; }
@@ -223,24 +295,20 @@ public class VolleyEndpoint {
         }
     }
 
+    /** 방장이면 왼쪽(감), 참가자면 오른쪽(귤) 선수의 입력으로 경기에 넣는다. 다섯 키 모두 true/false여야 받는다. */
     private static void input(Session session, JsonObject message) {
         Room room = roomOf(session);
-        if (room == null || room.guest != session || room.host == null) return;
-        JsonObject out = new JsonObject(); out.addProperty("type", "input");
-        for (String key : List.of("left", "right", "up", "down", "power")) {
-            JsonElement value = message.get(key);
+        VolleyMatch match = room == null ? null : room.match;
+        int side = room == null ? -1 : sideOf(room, session);
+        if (match == null || side < 0) return;
+        boolean[] keys = new boolean[5];
+        List<String> names = List.of("left", "right", "up", "down", "power");
+        for (int i = 0; i < 5; i++) {
+            JsonElement value = message.get(names.get(i));
             if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) return;
-            out.addProperty(key, value.getAsBoolean());
+            keys[i] = value.getAsBoolean();
         }
-        send(room.host, out.toString());
-    }
-
-    private static void state(Session session, JsonObject message, String text) {
-        Room room = roomOf(session);
-        if (room == null || room.host != session || room.guest == null) return;
-        if (!message.has("game") || !message.get("game").isJsonObject()) return;
-        if (message.has("events") && (!message.get("events").isJsonArray() || message.getAsJsonArray("events").size() > 16)) return;
-        send(room.guest, text);
+        match.input(side, keys[0], keys[1], keys[2], keys[3], keys[4]);
     }
 
     private static Room roomOf(Session session) {
@@ -270,15 +338,8 @@ public class VolleyEndpoint {
     }
     private static void error(Session session, String message) { send(session, object("error", "message", message)); }
 
-    /** 세션마다 한 번에 하나씩, 제한 시간 안에만 보낸다. 받지 않는 연결은 끊는다. */
-    private static void send(Session session, String text) {
-        if (session == null || !session.isOpen()) return;
-        synchronized (session) {
-            try { session.getAsyncRemote().sendText(text).get(SEND_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-            catch (ExecutionException | TimeoutException | RuntimeException e) { close(session, CloseReason.CloseCodes.GOING_AWAY, "slow"); }
-        }
-    }
+    /** 순서를 지켜 보내기 대기열에 넣는다(기다리지 않는다). */
+    private static void send(Session session, String text) { offer(session, text, false); }
     private static void close(Session session, CloseReason.CloseCode code, String reason) {
         try { if (session.isOpen()) session.close(new CloseReason(code, reason)); } catch (Exception ignored) { /* 이미 닫힘 */ }
     }

@@ -6,6 +6,7 @@ set "GOGO_MAVEN="
 set "GOGO_JAVA_VERSION="
 set "GOGO_JAVA_MAJOR="
 set "GOGO_PUSHED="
+if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=127.0.0.1"
 
 rem Always run from this project's directory, even when launched elsewhere.
 pushd "%~dp0"
@@ -49,6 +50,7 @@ echo.
 echo ==================================================
 echo  GOGO server
 echo  URL  : http://localhost:8080/  [redirects to /gogo/]
+echo  Bind : %GOGO_BIND_HOST%  [set GOGO_BIND_HOST=0.0.0.0 for LAN play]
 echo  Stop : Ctrl+C, then Y if Windows asks to terminate
 echo ==================================================
 echo  JDK  : %GOGO_JAVA_VERSION%
@@ -57,7 +59,7 @@ echo.
 echo Starting the server. The first run may download dependencies.
 echo Wait for "Started ServerConnector" before opening the URL.
 echo.
-call "%GOGO_MAVEN%" -B -ntp -Dmaven.test.skip=true -Djetty.http.port=8080 jetty:run
+call "%GOGO_MAVEN%" -B -ntp -Dmaven.test.skip=true -Djetty.http.port=8080 "-Djetty.http.host=%GOGO_BIND_HOST%" jetty:run
 set "GOGO_EXIT_CODE=%ERRORLEVEL%"
 goto finish
 

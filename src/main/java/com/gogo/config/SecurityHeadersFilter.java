@@ -1,0 +1,28 @@
+package com.gogo.config;
+
+import jakarta.servlet.*;
+import jakarta.servlet.annotation.WebFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
+/**
+ * 모든 응답에 붙이는 기본 보안 헤더.
+ *  - 다른 사이트가 이 페이지를 iframe에 넣어 버튼을 누르게 하는 클릭재킹을 막는다(frame-ancestors, X-Frame-Options).
+ *  - 파일 형식 추측(nosniff), 다른 사이트로 넘어갈 때 전체 주소가 새지 않게(Referrer-Policy) 한다.
+ *    지도 타일 서버(OpenStreetMap)는 출처(Origin) 정도의 Referer를 요구하므로 strict-origin-when-cross-origin을 쓴다.
+ *  - 쓰지 않는 기기 권한(카메라·마이크·위치)은 끈다.
+ * 스크립트 출처를 묶는 전체 CSP는 인라인 이벤트·지도 라이브러리를 정리한 뒤 붙인다.
+ */
+@WebFilter("/*")
+public class SecurityHeadersFilter implements Filter {
+    @Override public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
+        if (response instanceof HttpServletResponse http) {
+            http.setHeader("X-Content-Type-Options", "nosniff");
+            http.setHeader("X-Frame-Options", "DENY");
+            http.setHeader("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
+            http.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+            http.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        }
+        chain.doFilter(request, response);
+    }
+}

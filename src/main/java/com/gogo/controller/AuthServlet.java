@@ -33,12 +33,13 @@ public class AuthServlet extends HttpServlet {
         if(!loginId.matches("[a-z0-9_]{3,40}")||password.length()<10||password.length()>128)throw new ApiException(400,"아이디는 영문·숫자·밑줄 3~40자, 비밀번호는 10~128자로 입력해 주세요.");
         boolean register="/register".equals(req.getPathInfo());
         if(register&&(nickname.isEmpty()||nickname.length()>30))throw new ApiException(400,"별명을 1~30자로 입력해 주세요.");
-        rateLimit(req.getRemoteAddr()+":"+loginId);
+        rateLimit(req.getRemoteAddr(),req.getRemoteAddr()+":"+loginId);
         try{
             Database.initialize();User user;
             if(register){try{user=users.create(loginId,Passwords.hash(password),nickname);}catch(SQLException e){if(e.getErrorCode()==1062)throw new ApiException(409,"이미 사용 중인 아이디입니다.");throw e;}}
             else{var credentials=users.find(loginId);boolean valid=Passwords.verify(password,credentials==null?DUMMY_HASH:credentials.passwordHash());if(credentials==null||!valid)throw new ApiException(401,"아이디 또는 비밀번호를 확인해 주세요.");user=credentials.user();}
-            synchronized(ATTEMPTS){ATTEMPTS.remove(req.getRemoteAddr()+":"+loginId);}
+            // 성공한 시도는 세지 않는다: 같은 공유기·학교망 뒤의 여러 사람이 정상 로그인만으로 막히지 않게.
+            synchronized(ATTEMPTS){ATTEMPTS.remove(req.getRemoteAddr()+":"+loginId);long[] ip=IP_ATTEMPTS.get(req.getRemoteAddr());if(ip!=null&&ip[1]>0)ip[1]--;}
             req.changeSessionId();var session=req.getSession();session.setAttribute("user",user);
             // Preserve guest trip/result so signing in to save does not lose the recommendation.
             if(session.getAttribute("sessionPreference")==null)session.setAttribute("sessionPreference",users.preferences(user.userId()));

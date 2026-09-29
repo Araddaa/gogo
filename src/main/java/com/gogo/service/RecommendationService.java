@@ -107,6 +107,12 @@ public final class RecommendationService {
             Object value=session.getAttribute("rouletteSpin");String token=Json.string(payload,"rouletteToken","");
             if(!(value instanceof Spin spin)||spin.expiresAt()<System.currentTimeMillis()||!spin.token().equals(token))throw new ApiException(409,"룰렛 결과가 만료됐어요. 다시 돌려 주세요.");
             region=((Spin)value).regionId();selectedProvince=((Spin)value).provinceCode();
+        }else if(game.equals("TAROT")&&payload.has("readingId")){
+            // 78장 타로(/tarot): 세 장은 브라우저가 아니라 세션의 리딩에서 다시 읽는다.
+            Object value=session.getAttribute(TarotReading.SESSION_KEY);
+            if(!(value instanceof TarotReading reading)||!reading.getId().equals(Json.string(payload,"readingId",""))||!reading.isComplete())throw new ApiException(409,"타로 리딩이 만료됐어요. 카드를 다시 펼쳐 주세요.");
+            gameThemes=TarotGame.themes(reading);
+            summary.put("cardName",TarotGame.cardNames(reading));summary.put("spread",TarotGame.spread(reading));summary.put("deck",TarotDeck.VERSION);
         }else if(game.equals("TAROT")){
             String card=Json.string(payload,"cardId","");gameThemes=TravelRules.TAROT.get(card);
             if(gameThemes==null)throw new ApiException(400,"올바른 타로 카드를 선택해 주세요.");

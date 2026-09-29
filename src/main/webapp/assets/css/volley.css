@@ -1,0 +1,64 @@
+/* 감귤 배구 (volley.jsp). 경기장은 432×304 캔버스를 2배로 그려 화면 폭에 맞춘다. */
+.vb-body { background:#eaf7ff; min-height:100vh; }
+.vb-page { max-width:900px; margin:0 auto; padding:22px 16px 60px; }
+.vb-heading { text-align:center; margin-bottom:16px; }
+.vb-secret { display:inline-block; padding:5px 12px; border-radius:99px; background:#ffe14d; font:700 11px/1.4 ui-monospace,monospace; letter-spacing:1.5px; transform:rotate(-2deg); }
+.vb-heading h1 { margin:10px 0 4px; font-size:clamp(30px,5vw,44px); font-weight:800; letter-spacing:-2px; }
+.vb-heading p { margin:0; }
+
+.vb-stage { position:relative; border-radius:18px; overflow:hidden; border:3px solid #243746; box-shadow:6px 8px 0 #243746; background:#7ccaf5; }
+#vb-canvas { display:block; width:100%; height:auto; aspect-ratio:432/304; outline:none; touch-action:none; }
+.vb-hud { position:absolute; top:10px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+.vb-stage:has(.vb-panel:not([hidden])) .vb-hud { display:none; }
+.vb-hud button { padding:4px 10px; border-radius:99px; background:#ffffffcc; border:1.5px solid #243746; font-size:11px; font-weight:700; }
+.vb-network-status { position:absolute; bottom:8px; left:10px; z-index:1; margin:0; max-width:75%; padding:5px 9px; border-radius:12px; background:#243746cc; color:white; font-size:11px; }
+
+.vb-panel { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:18px; background:rgba(20,40,60,.72); color:#fff; text-align:center; overflow:auto; }
+.vb-panel h2 { margin:0; font-size:clamp(24px,4vw,36px); font-weight:800; letter-spacing:-1px; }
+.vb-panel h2 b { color:#ffe14d; font-size:.7em; margin:0 6px; }
+.vb-panel p { margin:0; color:#dbe9f3; }
+.vb-choice { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+.vb-choice button { padding:7px 14px; border-radius:99px; border:1.5px solid #ffffff88; color:#fff; font-size:13px; font-weight:600; }
+.vb-choice button[aria-pressed=true] { background:#ffe14d; border-color:#ffe14d; color:#243746; }
+.vb-online { width:min(100%,430px); display:grid; gap:8px; padding:12px; border:1px solid #ffffff88; border-radius:14px; background:#13283ae0; text-align:left; }
+.vb-online label,.vb-room-heading { font-size:12px; font-weight:700; }
+.vb-online input { width:100%; min-height:35px; padding:6px 9px; border:1px solid #ffffff88; border-radius:8px; background:#fff; color:#243746; }
+#vb-online-status { min-height:18px; font-size:11px; color:#ffe9af; }
+.vb-online-actions,.vb-join,.vb-room-heading { display:flex; align-items:center; gap:8px; }
+.vb-online-actions button,.vb-join button,.vb-room-heading button,.vb-rooms button { padding:7px 11px; border-radius:8px; background:#ffe14d; color:#243746; font-size:11px; font-weight:700; }
+.vb-join label { white-space:nowrap; }.vb-join input { width:85px; text-transform:uppercase; letter-spacing:2px; }
+.vb-room-heading { justify-content:space-between; margin-top:3px; }.vb-room-heading button { background:#fff; }
+.vb-rooms { max-height:110px; overflow:auto; display:grid; gap:4px; margin:0; padding:0; list-style:none; }
+.vb-rooms li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border-radius:8px; background:#ffffff18; font-size:11px; }
+.vb-online-wait { display:grid; justify-items:center; gap:7px; text-align:center; }
+.vb-online-wait strong { font:800 34px/1 ui-monospace,monospace; letter-spacing:5px; color:#ffe14d; }
+.vb-online-wait small { color:#dbe9f3; font-size:10px; }
+.vb-online[hidden],.vb-online-wait[hidden],.vb-online-mode .vb-keys div:not(#vb-online-keys),#vb-online-keys[hidden] { display:none; }
+.vb-start { padding:12px 28px; border-radius:99px; background:#ff8a2a; border:2px solid #243746; box-shadow:0 4px 0 #243746; color:#fff; font-size:16px; font-weight:800; }
+.vb-start:hover { transform:translateY(-2px); }
+.vb-link { color:#dbe9f3; font-size:13px; text-decoration:underline; }
+.vb-final { font:800 40px/1 ui-monospace,monospace; color:#ffe14d!important; }
+.vb-keys { margin:4px 0 0; display:grid; gap:4px; font-size:12px; color:#dbe9f3; max-width:680px; }
+.vb-keys div { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+.vb-keys dt { font-weight:700; color:#fff; white-space:nowrap; }
+.vb-keys dd { margin:0; }
+.vb-keys kbd { display:inline-block; min-width:18px; padding:0 4px; margin:0 1px; border:1px solid #ffffff88; border-radius:4px; font:11px/16px ui-monospace,monospace; }
+
+.vb-touch { display:none; justify-content:space-between; gap:12px; margin-top:14px; user-select:none; -webkit-user-select:none; }
+.vb-touch div { display:flex; gap:8px; }
+.vb-touch button { width:64px; height:56px; border-radius:16px; border:2px solid #243746; background:#fff; box-shadow:0 3px 0 #243746; font-size:18px; font-weight:800; touch-action:none; }
+.vb-touch button:active { transform:translateY(2px); box-shadow:0 1px 0 #243746; }
+.vb-touch .vb-power { background:#ffe14d; }
+@media (pointer:coarse) { .vb-touch { display:flex; } body.vb-two .vb-touch { display:none; } }
+
+.vb-credit { margin:22px auto 0; max-width:680px; text-align:center; font-size:12px; line-height:1.8; }
+.vb-credit a { color:var(--blue); text-decoration:underline; }
+.vb-back { text-align:center; margin-top:8px; }
+@media (max-width:560px) {
+  .vb-keys { display:none; }
+  .vb-panel { gap:8px; }
+  .vb-online-mode .vb-stage:has(#vb-menu:not([hidden])) { min-height:min(620px,calc(100svh - 110px)); }
+  .vb-online-mode #vb-menu { justify-content:flex-start; }
+  .vb-choice button { padding:5px 10px; font-size:12px; }
+  .vb-start { padding:9px 20px; font-size:14px; }
+}

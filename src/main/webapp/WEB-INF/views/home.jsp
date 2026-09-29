@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css">
     <script src="${pageContext.request.contextPath}/assets/js/games.js" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/app.js" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
 </head>
 <body data-context="${pageContext.request.contextPath}">
 <a class="skip-link" href="#main-content">본문으로 바로가기</a>

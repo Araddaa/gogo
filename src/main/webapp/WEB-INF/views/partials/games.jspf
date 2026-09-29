@@ -17,10 +17,5 @@
         <div class="story-controls"><button id="quiz-back" class="text-button">← 이전 장면</button><button class="arcade-button" id="quiz-next" disabled>다음 장면으로 →</button></div><p id="quiz-feedback" class="arcade-status" role="status">더 마음이 가는 이야기를 골라주세요.</p><p class="micro">12번의 선택으로 완성하는 나의 여행 캐릭터 · 가볍게 즐기는 성향 놀이예요.</p>
     </div>
 </section>
-<section id="screen-tarot" class="screen arcade-page tarot-arcade" hidden aria-labelledby="tarot-title">
-    <div class="arcade-top"><a href="#games">← 게임 라운지</a><span>04 / 04 · THE TRAVEL ORACLE</span><div class="arcade-settings"><button data-sound aria-pressed="false">소리 OFF</button><button data-calm aria-pressed="false">동작 줄이기</button></div></div>
-    <div class="oracle-heading"><span class="oracle-star" aria-hidden="true">✧</span><span class="eyebrow">A JOURNEY WRITTEN IN THE CARDS</span><h1 id="tarot-title" tabindex="-1">우연히 고른 한 장,<br>당신을 기다리는 <em>여행.</em></h1><p>카드를 섞고, 마음이 머무는 한 장을 골라 펼쳐보세요.</p></div>
-    <div class="oracle-table"><div class="oracle-orbit" aria-hidden="true"></div><div class="tarot-deck" id="tarot-deck"></div></div>
-    <div class="oracle-controls"><p id="tarot-feedback" class="arcade-status" role="status">아직 쓰이지 않은 여덟 가지 여행 이야기.</p><div><button class="oracle-shuffle" id="shuffle-tarot">카드 섞기 ↻</button><button class="arcade-button" id="reveal-tarot" disabled>한 장을 골라주세요 <span>✧</span></button></div><span id="tarot-step">01 SHUFFLE <i>—</i> 02 PICK <i>—</i> 03 REVEAL</span></div>
-</section>
+<%-- 여행 타로는 서버 렌더링 JSP 페이지(/tarot, tarot.jsp)로 옮겼다. --%>
 <dialog id="game-reveal" class="game-reveal" aria-labelledby="game-reveal-title" aria-describedby="game-reveal-description"><button id="game-reveal-close" class="dialog-close" aria-label="게임 결과 닫기">×</button><div class="reveal-confetti" aria-hidden="true"></div><span class="eyebrow" id="game-reveal-eyebrow">DESTINATION UNLOCKED</span><span class="reveal-symbol" id="game-reveal-symbol" aria-hidden="true">↗</span><h2 id="game-reveal-title"></h2><p id="game-reveal-description"></p><span id="game-reveal-detail" class="reveal-detail"></span><button id="game-reveal-go" class="arcade-button">추천 여행지 보러 가기 →</button><button id="game-reveal-replay" class="text-button">한 번 더 플레이 ↻</button></dialog>

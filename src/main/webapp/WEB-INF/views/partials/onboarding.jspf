@@ -10,7 +10,7 @@
     <a class="game-card dart-card" href="${pageContext.request.contextPath}/dart"><span class="game-number">01</span><div class="game-art dart-art" aria-hidden="true"><i></i><b>↙</b><span>×3</span></div><div class="game-card-bottom"><div><small>당겼다 놓아 세 발 · 티켓 고르기</small><h2>다트 여행 지도</h2></div><span class="round-arrow">↗</span></div></a>
     <a class="game-card roulette-card" href="#roulette"><span class="game-number">02</span><div class="game-art mini-wheel" aria-hidden="true"><b>GO</b></div><div class="game-card-bottom"><div><small>행운의 한 판 · 약 10초</small><h2>지역 룰렛</h2></div><span class="round-arrow">↗</span></div></a>
     <a class="game-card mbti-card" href="#mbti"><span class="game-number">03</span><div class="game-art question-art" aria-hidden="true"><b>?</b><span>✳</span></div><div class="game-card-bottom"><div><small>선택형 스토리 · 약 2분</small><h2>나의 여행 스토리</h2></div><span class="round-arrow">↗</span></div></a>
-    <a class="game-card tarot-card" href="#tarot"><span class="game-number">04</span><div class="game-art mini-tarot" aria-hidden="true"><i></i><b>✦</b></div><div class="game-card-bottom"><div><small>카드 섞기 & 뒤집기 · 약 20초</small><h2>여행 타로</h2></div><span class="round-arrow">↗</span></div></a>
+    <a class="game-card tarot-card" href="${pageContext.request.contextPath}/tarot"><span class="game-number">04</span><div class="game-art mini-tarot" aria-hidden="true"><i></i><b>✦</b></div><div class="game-card-bottom"><div><small>78장 섞고 떼고 세 장 뽑기 · 약 1분</small><h2>여행 타로</h2></div><span class="round-arrow">↗</span></div></a>
 </div><a href="#conditions" class="text-button back-link">← 조건 다시 보기</a></section>
 
 

@@ -14,6 +14,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
         <jetty.http.port>8080</jetty.http.port>
+        <jetty.http.host>127.0.0.1</jetty.http.host>
         <jetty.version>12.0.39</jetty.version>
     </properties>
 
@@ -33,6 +34,19 @@
             <groupId>jakarta.servlet</groupId>
             <artifactId>jakarta.servlet-api</artifactId>
             <version>6.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- 감귤 배구 WebSocket API. Tomcat은 구현을 제공하고, 개발용 Jetty는 아래 플러그인 의존성에서 구현을 받는다. -->
+        <dependency>
+            <groupId>jakarta.websocket</groupId>
+            <artifactId>jakarta.websocket-api</artifactId>
+            <version>2.1.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.websocket</groupId>
+            <artifactId>jakarta.websocket-client-api</artifactId>
+            <version>2.1.1</version>
             <scope>provided</scope>
         </dependency>
         <!-- JSTL 3.0 (jakarta.tags.*): Tomcat 10.1과 Jetty 모두 기본 제공하지 않으므로 WAR에 포함합니다. -->
@@ -81,11 +95,16 @@
                         <artifactId>jetty-rewrite</artifactId>
                         <version>${jetty.version}</version>
                     </dependency>
+                    <dependency>
+                        <groupId>org.eclipse.jetty.ee10.websocket</groupId>
+                        <artifactId>jetty-ee10-websocket-jakarta-server</artifactId>
+                        <version>${jetty.version}</version>
+                    </dependency>
                 </dependencies>
                 <configuration>
                     <jettyXmls>${project.basedir}/config/jetty-root-redirect.xml</jettyXmls>
                     <httpConnector>
-                        <host>127.0.0.1</host>
+                        <host>${jetty.http.host}</host>
                         <port>${jetty.http.port}</port>
                     </httpConnector>
                     <scan>0</scan>

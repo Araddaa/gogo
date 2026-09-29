@@ -1,0 +1,100 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 타로 테이블. 페이지(tarot.jsp)와 fetch 응답(tarot-table.jsp)이 같이 쓴다. 카드 앞면은 뒤집은 칸에서만 그린다. --%>
+<c:set var="stage" value="${reading.stage.name()}" />
+<c:set var="stepIndex" value="${stage == 'SHUFFLE' ? 0 : stage == 'CUTTING' ? 1 : stage == 'SPREAD' ? 2 : stage == 'REVEAL' ? 3 : 4}" />
+<div id="tr-table" class="tr-table" data-stage="${stage}" data-fresh="${reading.fresh}">
+    <ol class="tr-steps" aria-label="진행 단계">
+        <c:forEach items="${['섞기','떼기','세 장 뽑기','뒤집기','읽기']}" var="step" varStatus="st">
+            <li class="${st.index < stepIndex ? 'done' : st.index == stepIndex ? 'now' : ''}"${st.index == stepIndex ? ' aria-current="step"' : ''}><b>${st.count}</b>${step}</li>
+        </c:forEach>
+    </ol>
+    <p id="tr-live" class="tr-live" role="status"><c:out value="${flash}"/></p>
+
+    <c:choose>
+        <c:when test="${stage == 'SHUFFLE'}">
+            <div class="tr-deck-area">
+                <div class="tr-deck${reading.fresh == 'shuffle' ? ' shuffling' : ''}" aria-hidden="true">
+                    <span class="tr-stack"></span><span class="tr-half left"></span><span class="tr-half right"></span>
+                </div>
+                <p class="tr-deck-note">78장 · 섞은 횟수 <b>${reading.shuffles}</b>번</p>
+            </div>
+            <div class="tr-actions">
+                <form method="post" action="${ctx}/tarot/shuffle"><input type="hidden" name="_csrf" value="${csrf}">
+                    <button class="tr-btn${reading.shuffles == 0 ? ' primary' : ''}">카드 섞기 <span aria-hidden="true">↻</span></button></form>
+                <form method="post" action="${ctx}/tarot/split"><input type="hidden" name="_csrf" value="${csrf}">
+                    <button class="tr-btn${reading.shuffles > 0 ? ' primary' : ''}"${reading.shuffles == 0 ? ' disabled' : ''}>세 더미로 떼기 <span aria-hidden="true">→</span></button></form>
+            </div>
+            <form class="tr-option" method="post" action="${ctx}/tarot/reversals"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="on" value="${reading.reversals ? 0 : 1}">
+                <button class="tr-toggle" aria-pressed="${reading.reversals}">역방향 카드도 읽기 <b>${reading.reversals ? 'ON' : 'OFF'}</b></button>
+                <small>섞을 때 거꾸로 들어간 카드는 역방향으로 읽어요.</small>
+            </form>
+        </c:when>
+
+        <c:when test="${stage == 'CUTTING'}">
+            <form class="tr-piles${reading.fresh == 'split' ? ' fresh' : ''}" method="post" action="${ctx}/tarot/cut"><input type="hidden" name="_csrf" value="${csrf}">
+                <c:forEach items="${reading.piles}" var="size" varStatus="st">
+                    <button class="tr-pile" name="pile" value="${st.count}" style="--layers:${size / 6}" aria-label="${st.count}번째 더미 ${size}장을 맨 위로">
+                        <span class="tr-stack"></span><b>${size}장</b><small>${st.count}번째 더미</small>
+                    </button>
+                </c:forEach>
+            </form>
+            <div class="tr-actions">
+                <form method="post" action="${ctx}/tarot/shuffle"><input type="hidden" name="_csrf" value="${csrf}"><button class="tr-btn">다시 섞기 ↻</button></form>
+            </div>
+        </c:when>
+
+        <c:otherwise>
+            <div class="tr-spread">
+                <c:forEach items="${reading.slots}" var="slot">
+                    <section class="tr-slot${slot.filled ? ' filled' : ''}${slot.revealed ? ' revealed' : ''}${slot.fresh ? ' fresh' : ''}" aria-labelledby="tr-slot-${slot.number}">
+                        <header><span>${slot.number}</span><h3 id="tr-slot-${slot.number}">${slot.title}</h3><small>${slot.question}</small></header>
+                        <div class="tr-slot-card">
+                            <c:choose>
+                                <c:when test="${slot.revealed}">
+                                    <c:set var="card" value="${slot.card}" /><c:set var="rev" value="${slot.reversed}" />
+                                    <div class="tr-flip"><%@ include file="tarot-face.jspf" %></div>
+                                </c:when>
+                                <c:when test="${slot.filled and stage == 'REVEAL' and slot.number == reading.nextFlip}">
+                                    <form method="post" action="${ctx}/tarot/flip"><input type="hidden" name="_csrf" value="${csrf}">
+                                        <button class="tr-back tr-flip-me" name="slot" value="${slot.number}" aria-label="${slot.number}번 카드 뒤집기"><em>뒤집기</em></button></form>
+                                </c:when>
+                                <c:when test="${slot.filled}"><span class="tr-back" aria-label="엎어 둔 카드"></span></c:when>
+                                <c:otherwise><span class="tr-empty" aria-label="빈 자리">${slot.number}</span></c:otherwise>
+                            </c:choose>
+                        </div>
+                        <c:if test="${slot.revealed}">
+                            <div class="tr-slot-read">
+                                <b><c:out value="${slot.card.name}"/></b> <i class="${slot.reversed ? 'rev' : ''}">${slot.reversed ? '역방향' : '정방향'}</i>
+                                <p class="tr-keyword"><c:out value="${slot.keyword}"/></p>
+                                <p><c:out value="${slot.travel}"/></p>
+                            </div>
+                        </c:if>
+                    </section>
+                </c:forEach>
+            </div>
+
+            <c:if test="${stage == 'SPREAD'}">
+                <p class="tr-fan-hint">부채꼴로 펼친 78장 중 마음이 가는 카드를 <b>${3 - reading.drawnCount}장</b> 더 골라 주세요.</p>
+                <form class="tr-fan${reading.fresh == 'cut' ? ' fresh' : ''}" method="post" action="${ctx}/tarot/draw" data-fan><input type="hidden" name="_csrf" value="${csrf}">
+                    <c:forEach begin="0" end="77" var="i">
+                        <button class="tr-fan-card" name="pos" value="${i}" style="--i:${i}"${reading.taken[i] ? ' disabled hidden' : ''} aria-label="왼쪽에서 ${i + 1}번째 카드 뽑기"></button>
+                    </c:forEach>
+                </form>
+            </c:if>
+
+            <c:if test="${stage == 'READ'}">
+                <section class="tr-reading" aria-labelledby="tr-reading-title">
+                    <h3 id="tr-reading-title">세 장이 들려주는 여행</h3>
+                    <ul><c:forEach items="${insights}" var="line"><li><c:out value="${line}"/></li></c:forEach></ul>
+                    <p class="tr-themes">카드가 고른 여행 테마 <c:forEach items="${themeLabels}" var="t"><span>#${t}</span></c:forEach></p>
+                    <form method="post" action="${ctx}/tarot/choose" data-plain><input type="hidden" name="_csrf" value="${csrf}">
+                        <button class="tr-btn primary">이 카드들이 고른 여행지 보기 <span aria-hidden="true">→</span></button></form>
+                </section>
+            </c:if>
+        </c:otherwise>
+    </c:choose>
+
+    <c:if test="${reading.shuffles > 0 or stage != 'SHUFFLE'}">
+        <form class="tr-restart" method="post" action="${ctx}/tarot/new"><input type="hidden" name="_csrf" value="${csrf}"><button class="text-button">처음부터 다시 ↺</button></form>
+    </c:if>
+</div>

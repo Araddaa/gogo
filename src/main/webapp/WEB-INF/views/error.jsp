@@ -12,6 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/error.css">
+    <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body class="error-page">
 <a class="skip-link" href="#error-main">본문으로 바로가기</a>

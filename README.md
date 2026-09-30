@@ -45,20 +45,6 @@ Windows에서는 프로젝트 루트의 **`run.bat`을 더블클릭**하면 개�
 
 종료는 실행 창에서 **Ctrl+C**를 누르고, Windows가 일괄 작업 종료 여부를 물으면 **Y**를 입력합니다. 시작에 실패하면 오류를 읽을 수 있도록 창을 유지합니다. 자동 실행 환경에서는 `GOGO_NO_PAUSE=1`로 이 대기를 끌 수 있습니다.
 
-### macOS
-
-Finder에서 프로젝트 루트의 **`run.command`를 더블클릭**하면 터미널이 열리며 서버가 실행됩니다. 같은 와이파이의 다른 기기도 접속하게 하려면 **`run-lan.command`**를 더블클릭합니다. 창에 이 Mac의 접속 주소(`http://<IP>:8080/gogo/`)가 표시됩니다. 터미널에서는 `./run.command` 또는 `./run.command --lan`으로 실행합니다.
-
-- **JDK 17 이상**: `JAVA_HOME` → `/usr/libexec/java_home -v 17+` → Homebrew `openjdk` → PATH 순서로 찾습니다. 없으면 `brew install openjdk@21` 등으로 설치합니다.
-- **Maven**: `MAVEN_HOME` → `M2_HOME` → PATH → Homebrew(`/opt/homebrew/bin/mvn`, `/usr/local/bin/mvn`) → `/Applications`·`~/Applications`의 IntelliJ 내장 Maven 순서로 찾습니다. 없으면 `brew install maven`으로 설치합니다.
-- **확인하는 것**: DB 설정(`.env`, `GOGO_ENV_FILE`, `GOGO_DB_URL`)과 포트가 비어 있는지 확인합니다. 이미 켜 둔 서버가 있으면 알려 주고 멈춥니다. 포트는 `GOGO_PORT`로 바꿀 수 있습니다.
-- **종료와 실패**: 종료는 **Ctrl+C**입니다. 시작에 실패하면 Enter를 누를 때까지 창을 유지합니다(`GOGO_NO_PAUSE=1`로 끔).
-- **처음 한 번만 필요할 수 있는 것**:
-  - ZIP으로 받았거나 "확인되지 않은 개발자" 경고가 나오면, Finder에서 파일을 **Control-클릭 → 열기**로 한 번 허용합니다. 또는 터미널에서 `xattr -d com.apple.quarantine run.command run-lan.command`를 실행합니다.
-  - 실행 권한이 없다는 메시지가 나오면 `chmod +x run.command run-lan.command`를 실행합니다(Git에는 실행 권한을 붙여 두었습니다).
-  - `run-lan.command`로 켰을 때 macOS가 Java의 네트워크 연결을 물으면 허용합니다.
-- **줄바꿈**: 두 파일은 `.gitattributes`로 줄바꿈을 LF로 고정했습니다. Windows에서 편집해도 Mac에서 실행됩니다.
-
 터미널에서 Maven을 직접 사용할 수도 있습니다.
 
 ```bash

@@ -9,6 +9,7 @@
 
     <section class="db-tickets" aria-labelledby="db-tickets-title">
         <h2 id="db-tickets-title">발급된 여행 티켓</h2>
+                <c:if test="${round.tickets.size() > 1}"><p class="db-swipe-hint">← 옆으로 넘겨서 티켓을 확인해 보세요 →</p></c:if>
         <c:choose>
             <c:when test="${empty round.tickets}"><p class="db-empty">아직 티켓이 없어요. 첫 다트를 던져보세요.</p></c:when>
             <c:otherwise>

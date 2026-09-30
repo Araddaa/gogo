@@ -42,6 +42,9 @@ if (typeof document !== 'undefined') (() => {
     const VISUAL = 110;                                          // 당길 때 다트가 실제로 뒤로 물러나는 최대 거리
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let dartsLeft = Number(page.dataset.dartsLeft), drag = null, keyShot = null, busy = false, lastTick = -1;
+    // 눈가리개 모드: 던지기 전마다 지도를 PEEK초 보여주고 가린다. 판정은 그대로 서버가 한다.
+    const blindButton = $('#db-blind'), BLIND_KEY = 'gogoDartBlind', PEEK = 3;
+    let blind = false, peeking = false, peekTimer = null;
 
     function toMap(event) {
         const point = svg.createSVGPoint(); point.x = event.clientX; point.y = event.clientY;
@@ -66,12 +69,42 @@ if (typeof document !== 'undefined') (() => {
         return t;
     }
     function status(text) { live.textContent = text; }
-    function canThrow() { return dartsLeft > 0 && !busy; }
+    function canThrow() { return dartsLeft > 0 && !busy && !peeking; }
     function syncReady() {
         ready.classList.toggle('spent', dartsLeft <= 0);
         launch.classList.toggle('done', dartsLeft <= 0);
-        hint.textContent = dartsLeft > 0 ? `↓ 다트를 잡아 당겼다 놓기 · 남은 다트 ${dartsLeft}` : '세 발을 모두 던졌어요 · 티켓을 골라주세요';
-        const lucky = $('.db-lucky'); if (lucky) lucky.disabled = dartsLeft <= 0 || busy;
+        hint.textContent = dartsLeft <= 0 ? '세 발을 모두 던졌어요 · 티켓을 골라주세요'
+            : peeking ? '지도를 외우는 중… 잠시만요' : `↓ 다트를 잡아 당겼다 놓기 · 남은 다트 ${dartsLeft}`;
+        const lucky = $('.db-lucky'); if (lucky) lucky.disabled = dartsLeft <= 0 || busy || peeking;
+    }
+
+    // ------------------------------------------------------------------ blindfold: 3초 보여주고 가리기
+
+    function stopPeek() { clearInterval(peekTimer); clearTimeout(peekTimer); peekTimer = null; }
+    /** 지도를 PEEK초 보여준 뒤 천으로 덮는다. 다트를 다 던졌으면 가리지 않고 결과를 보여준다. */
+    function peek() {
+        stopPeek();
+        svg.classList.remove('blind');
+        if (!blind || dartsLeft <= 0) { peeking = false; svg.classList.remove('peeking'); syncReady(); return; }
+        peeking = true; svg.classList.add('peeking'); syncReady();
+        let left = PEEK;
+        status(`지도를 잘 외워두세요… ${left}`);
+        peekTimer = setInterval(() => {
+            left--;
+            if (left > 0) { status(`지도를 잘 외워두세요… ${left}`); return; }
+            stopPeek();
+            peeking = false; svg.classList.remove('peeking'); svg.classList.add('blind'); syncReady();
+            status('눈을 가렸어요! 기억을 믿고 당겼다 놓아보세요.');
+        }, 1000);
+    }
+    function setBlind(on) {
+        if (busy) return;
+        blind = on;
+        blindButton.setAttribute('aria-pressed', String(on));
+        blindButton.textContent = on ? '🙈 눈 가리는 중 🙈' : '🙈 눈 가리고 고고 🙈';
+        try { on ? sessionStorage.setItem(BLIND_KEY, '1') : sessionStorage.removeItem(BLIND_KEY); } catch (e) { /* 저장 못 해도 이번 화면에선 동작 */ }
+        if (on) { cancel(); keyShot = null; placeReady(null); peek(); }
+        else { stopPeek(); peeking = false; svg.classList.remove('blind', 'peeking'); syncReady(); status('눈가리개를 벗었어요. 지도를 보며 던져요.'); }
     }
 
     // ------------------------------------------------------------------ pointer: grab, pull, release
@@ -136,15 +169,20 @@ if (typeof document !== 'undefined') (() => {
         ready.setAttribute('visibility', 'hidden'); aimGroup.classList.remove('on');
         placeReady(null);
         await fly(from || { ...home }, { x: parseFloat(result.dataset.x), y: parseFloat(result.dataset.y) });
+        svg.classList.remove('blind');   // 눈가리개를 벗고 어디에 꽂혔는지 공개
         $('#db-marks').replaceWith(document.importNode(doc.getElementById('db-marks'), true));
         $('#db-panel').replaceWith(document.importNode(doc.getElementById('db-panel'), true));
         $('#db-marks .db-mark:last-child')?.classList.add('pop');
         $('#db-panel .db-ticket:last-child')?.classList.add('fresh');
+                const ticketList = $('#db-panel .db-ticket-list'); if (ticketList) ticketList.scrollLeft = ticketList.scrollWidth;   // 방금 받은 티켓이 보이게
         if (result.dataset.hit === 'true') svg.querySelector(`path[data-code="${CSS.escape(result.dataset.code)}"]`)?.classList.add('picked', 'flash');
         dartsLeft = Number(result.dataset.dartsLeft);
         status(result.textContent);
         busy = false;
-        ready.setAttribute('visibility', 'visible'); syncReady();
+        ready.setAttribute('visibility', 'visible');
+        // 눈가리개 모드면 결과를 잠깐 읽게 한 뒤 다음 다트를 위해 다시 3초 보여주고 가린다.
+        if (blind && dartsLeft > 0) { peeking = true; peekTimer = setTimeout(peek, 2200); }
+        syncReady();
         // 다음 다트 장전. 위치는 transform 속성이 정하므로 투명도만 애니메이션한다.
         if (dartsLeft > 0 && !calm.matches) ready.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
     }
@@ -215,5 +253,12 @@ if (typeof document !== 'undefined') (() => {
         cancel(); keyShot = null; placeReady(null);
         send({ lucky: '1' }, { ...home });
     });
+    if (blindButton) {
+        blindButton.hidden = false;   // JavaScript가 있을 때만 쓸 수 있는 모드
+        blindButton.addEventListener('click', () => setBlind(!blind));
+        let saved = false;
+        try { saved = sessionStorage.getItem(BLIND_KEY) === '1'; } catch (e) { /* 무시 */ }
+        if (saved && dartsLeft > 0) setBlind(true);
+    }
     placeReady(null); syncReady();
 })();

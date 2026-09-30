@@ -149,3 +149,26 @@ path.db-compass { fill:var(--ink); }
 
 .db-radius { display:block; margin-top:6px; font-size:11px; opacity:.7; }
 .db-widen { margin-top:6px; background:transparent; border-style:dashed; }
+
+
+/* 눈가리개 모드: 지도를 3초 보여주고 천으로 덮는다 */
+.db-blindfold { opacity:0; pointer-events:none; transition:opacity .45s ease; }
+.db-map.blind .db-blindfold { opacity:1; pointer-events:auto; }   /* 천이 지도 위 마우스를 막아 지역 이름 말풍선도 안 뜬다 */
+.db-cloth { fill:#2b3a33; }
+.db-cloth-emoji { font-size:110px; text-anchor:middle; }
+.db-cloth-title { font-size:58px; font-weight:800; fill:var(--lime); text-anchor:middle; }
+.db-cloth-hint { font-size:28px; fill:#e7ece8; text-anchor:middle; }
+.db-map.peeking { outline:4px dashed var(--lime); outline-offset:-4px; }
+.db-blind-toggle { width:100%; min-height:42px; font-size:12px; }
+.db-blind-toggle[hidden] { display:none; }
+.db-blind-toggle[aria-pressed="true"] { background:var(--ink); color:var(--lime); }
+@media (prefers-reduced-motion: reduce) { .db-blindfold { transition:none; } }
+
+
+/* 발급된 티켓을 가로로 한 장씩 넘겨 보기 */
+.db-ticket-list { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 8px 12px; margin:0 -8px; overscroll-behavior-x:contain; }
+.db-ticket { flex:0 0 86%; scroll-snap-align:center; }
+.db-ticket:only-child { flex-basis:100%; }
+.db-ticket-list::-webkit-scrollbar { height:6px; }
+.db-ticket-list::-webkit-scrollbar-thumb { background:#1c292433; border-radius:6px; }
+.db-swipe-hint { margin:-6px 0 8px; font-size:11px; color:var(--muted); }

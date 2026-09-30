@@ -59,6 +59,13 @@
                     <text class="db-compass" x="${board.width - 50}" y="64">N</text>
                     <path class="db-compass" d="M${board.width - 50} 76l-13 36h26z"/>
                     <%@ include file="partials/dart-marks.jspf" %>
+                    <%-- 눈가리개 모드: 지도를 3초 보여준 뒤 이 천으로 덮는다. 조준점과 날아가는 다트는 천 위에 보인다. --%>
+                    <g id="db-blindfold" class="db-blindfold" aria-hidden="true">
+                        <rect class="db-cloth" x="0" y="0" width="${board.width}" height="${board.height}"/>
+                        <text class="db-cloth-emoji" x="${board.width / 2}" y="${board.height / 2 - 40}">🙈</text>
+                        <text class="db-cloth-title" x="${board.width / 2}" y="${board.height / 2 + 50}">눈가리개 중</text>
+                        <text class="db-cloth-hint" x="${board.width / 2}" y="${board.height / 2 + 100}">방금 본 지도를 떠올리며 던져보세요</text>
+                    </g>
 
                     <%-- 발사대: 여기서 다트를 잡아 당긴다. 터치 스크롤과 겹치지 않게 이 구역만 끌기를 받는다. --%>
                     <g class="db-launch" id="db-launch">
@@ -88,10 +95,11 @@
         <aside class="db-side" aria-label="던지기와 여행 티켓">
             <div class="db-console">
                 <p id="db-live" class="db-live" role="status"><c:out value="${flash}"/></p>
+                        <button type="button" id="db-blind" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🙈 눈 가리고 고고 🙈</button>
                 <p class="db-keys">키보드: <kbd>←</kbd><kbd>→</kbd> 방향 · <kbd>↑</kbd><kbd>↓</kbd> 세기 · <kbd>Space</kbd> 던지기</p>
                 <form method="post" action="${ctx}/dart/throw" data-lucky>
                     <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="lucky" value="1">
-                    <button class="button secondary db-lucky"${round.finished ? ' disabled' : ''}>조준 없이 운에 맡기고 한 발 <span aria-hidden="true">🎲</span></button>
+                    <button class="button secondary db-lucky"${round.finished ? ' disabled' : ''}>🎲 조준 없이 운에 맡기고 고고 🎲</button>
                 </form>
                 <noscript><p class="db-noscript">JavaScript가 꺼져 있어 '운에 맡기고 한 발'로 던질 수 있어요.</p></noscript>
             </div>

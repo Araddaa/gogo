@@ -7,13 +7,18 @@ public final class RouteDay {
     private final int number;
     private final List<RouteStop> stops;
     private final List<String> legUrls;
-    private final String dayUrl, color;
+    private final String dayUrl, color, overnightUrl;
     private final double km;
     private final int moveMinutes;
 
     public RouteDay(int number, List<RouteStop> stops, String dayUrl, List<String> legUrls, String color, double km, int moveMinutes) {
+        this(number, stops, dayUrl, legUrls, color, km, moveMinutes, null);
+    }
+
+    public RouteDay(int number, List<RouteStop> stops, String dayUrl, List<String> legUrls, String color, double km, int moveMinutes, String overnightUrl) {
         this.number = number; this.stops = List.copyOf(stops); this.dayUrl = dayUrl; this.legUrls = List.copyOf(legUrls);
         this.color = color; this.km = km; this.moveMinutes = moveMinutes;
+        this.overnightUrl = overnightUrl;
     }
 
     public int getNumber() { return number; }
@@ -22,10 +27,12 @@ public final class RouteDay {
     public String getDayUrl() { return dayUrl; }
     /** 구간별 길찾기 링크 (stops[i] → stops[i+1]). */
     public List<String> getLegUrls() { return legUrls; }
+    /** 전날 마지막 방문지 근처에서 오늘 첫 방문지로 가는 링크. */
+    public String getOvernightUrl() { return overnightUrl; }
     public String getColor() { return color; }
     public String getKmText() { return Math.round(km) + "km"; }
     public String getMoveText() { return RouteDay.duration(moveMinutes); }
-    public String getStart() { return stops.get(0).getArrive(); }
+    public String getStart() { return stops.get(0).isOvernightLeg() ? "10:00" : stops.get(0).getArrive(); }
     public String getEnd() { return stops.get(stops.size() - 1).getLeave(); }
     /** SVG polyline points (지도 좌표). */
     public String getPoints() {

@@ -100,4 +100,93 @@ class RouteServiceTest {
         for (JsonElement c : foreign.getAsJsonArray("candidates")) c.getAsJsonObject().addProperty("latitude", 45.0);
         assertThrows(com.gogo.config.ApiException.class, () -> routes.plan(foreign, null));
     }
+
+    @Test void nationwideDayTripKeepsOnlyStopsThatFitBeforeEvening() {
+        JsonObject input = snapshot("DAY_TRIP", "BUSY", "PUBLIC");
+        input.add("candidates", JsonParser.parseString("""
+            [{"placeId":1,"name":"서울","latitude":37.5665,"longitude":126.9780},
+             {"placeId":2,"name":"강릉","latitude":37.7519,"longitude":128.8761},
+             {"placeId":3,"name":"부산","latitude":35.1796,"longitude":129.0756},
+             {"placeId":4,"name":"제주","latitude":33.4996,"longitude":126.5312}]
+            """));
+        TripRoute route = routes.plan(input, null);
+        assertEquals(1, route.getStopCount());
+        assertEquals(3, route.getUnused().size());
+        assertEquals(1L, route.getStartPlaceId());
+        assertEquals("11:00", route.getDays().get(0).getEnd());
+        assertEquals("0분", route.getMoveText(), "제외한 구간은 합계에도 들어가지 않는다");
+        assertTrue(route.getNotes().stream().anyMatch(n -> n.contains("3곳") && n.contains("하루 안")));
+        assertEquals(4, routes.planForRouting(input, null).getStopCount(), "경로를 받을 때는 먼 후보도 먼저 확인한다");
+    }
+
+    @Test void visitsThatOnlyOverflowTodayMoveToTheNextMorning() {
+        TripRoute route = routes.plan(snapshot("ONE_NIGHT", "BALANCED", "CAR"), null,
+            (aLat, aLng, bLat, bLng, transit) -> new RouteService.Timing(50, 180, "도로 실측"));
+        assertEquals(2, route.getDays().size());
+        assertEquals(2, route.getDays().get(0).getStops().size());
+        RouteDay second = route.getDays().get(1);
+        assertEquals("10:00", second.getStart(), "첫 방문 도착이 아닌 아침 이동 출발 시각");
+        assertEquals("13:00", second.getStops().get(0).getArrive());
+        assertTrue(second.getStops().get(0).isOvernightLeg());
+        assertNotNull(second.getOvernightUrl());
+        assertEquals(3, route.getStopCount());
+        assertEquals(7, route.getUnused().size());
+        assertTrue(route.getNotes().stream().anyMatch(n -> n.contains("18:00") && n.contains("3곳")));
+        for (RouteDay day : route.getDays()) {
+            assertTrue(day.getEnd().compareTo("18:00") <= 0);
+            String leave = "10:00";
+            for (RouteStop stop : day.getStops()) {
+                assertTrue(stop.getArrive().compareTo(leave) >= 0);
+                assertTrue(stop.getLeave().compareTo(stop.getArrive()) > 0);
+                leave = stop.getLeave();
+            }
+        }
+    }
+
+    @Test void anUnreachableCandidateDoesNotBlockLaterNearbyPlaces() {
+        JsonObject input = snapshot("DAY_TRIP", "BUSY", "CAR");
+        // 선상에 놓아 최적 방문 순서를 1,2,3,4로 고정한다.
+        JsonArray places = new JsonArray();
+        for (int i = 1; i <= 4; i++) {
+            JsonObject p = new JsonObject(); p.addProperty("placeId", i); p.addProperty("name", "장소" + i);
+            p.addProperty("latitude", 35.0 + i * .001); p.addProperty("longitude", 129.0); places.add(p);
+        }
+        input.add("candidates", places);
+        TripRoute route = routes.plan(input, null, (aLat, aLng, bLat, bLng, transit) ->
+            new RouteService.Timing(1, Math.abs(bLat - 35.002) < 1e-9 ? 600 : 20, "도로 실측"));
+        assertEquals(List.of(1L, 3L, 4L), route.getDays().get(0).getStops().stream().map(RouteStop::getPlaceId).toList());
+        assertEquals(List.of(2L), route.getUnused().stream().map(TripRoute.Candidate::placeId).toList());
+        assertEquals("40분", route.getMoveText());
+        assertEquals(2, route.getDays().get(0).getLegUrls().size());
+    }
+
+    @Test void everyMorningLegHasALinkEvenWhenEachDayHasOnlyOneStop() {
+        JsonObject input = snapshot("LONG_TRIP", "BUSY", "CAR");
+        JsonArray places = input.getAsJsonArray("candidates");
+        while (places.size() > 4) places.remove(places.size() - 1);
+        TripRoute route = routes.plan(input, null, (aLat, aLng, bLat, bLng, transit) -> new RouteService.Timing(2, 10, "도로 실측"));
+        assertEquals(4, route.getDays().size());
+        assertNull(route.getDays().get(0).getOvernightUrl());
+        for (int i = 1; i < 4; i++) {
+            RouteDay day = route.getDays().get(i);
+            RouteStop from = route.getDays().get(i - 1).getStops().get(0), to = day.getStops().get(0);
+            assertEquals(1, day.getStops().size());
+            assertEquals("10:00", day.getStart());
+            assertEquals("10:10", to.getArrive());
+            assertEquals(day.getOvernightUrl(), day.getDayUrl(), "하루 자동차 링크도 아침 이동을 포함한다");
+            assertTrue(day.getOvernightUrl().contains(String.format(Locale.ROOT, ",%.6f,%.6f/", from.getLatitude(), from.getLongitude())));
+            assertTrue(day.getOvernightUrl().endsWith(String.format(Locale.ROOT, ",%.6f,%.6f", to.getLatitude(), to.getLongitude())));
+        }
+        assertEquals("30분", route.getMoveText());
+    }
+
+    @Test void visitFinishingExactlyAtSixIsAllowedAndHugeTimesCannotOverflow() {
+        JsonObject input = snapshot("DAY_TRIP", "BUSY", "CAR");
+        TripRoute atLimit = routes.plan(input, null, (aLat, aLng, bLat, bLng, transit) -> new RouteService.Timing(1, 80, "도로 실측"));
+        assertEquals(4, atLimit.getStopCount());
+        assertEquals("18:00", atLimit.getDays().get(0).getEnd());
+        TripRoute huge = routes.plan(input, null, (aLat, aLng, bLat, bLng, transit) -> new RouteService.Timing(1, Integer.MAX_VALUE, "도로 실측"));
+        assertEquals(1, huge.getStopCount());
+        assertEquals("11:00", huge.getDays().get(0).getEnd());
+    }
 }

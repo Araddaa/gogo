@@ -30,7 +30,11 @@
         <c:when test="${stage == 'SHUFFLE'}">
             <div class="tr-deck-area">
                 <div class="tr-deck${not styleChanged and reading.fresh == 'shuffle' ? ' shuffling' : ''}" aria-hidden="true">
-                    <span class="tr-stack"></span><span class="tr-half left"></span><span class="tr-half right"></span>
+                    <%-- 26개 그림 레이어로 78장 덱의 두께를 표현한다. 카드 앞면 정보는 보내지 않는다. --%>
+                    <span class="tr-deck-shadow"></span>
+                    <c:forEach begin="0" end="25" var="layer">
+                        <span class="tr-shuffle-card" style="--i:${layer};--side:${layer % 2 == 0 ? -1 : 1}"></span>
+                    </c:forEach>
                 </div>
                 <p class="tr-deck-note">78장 · 섞은 횟수 <b>${reading.shuffles}</b>번</p>
             </div>

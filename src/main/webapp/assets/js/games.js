@@ -27,11 +27,30 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     const chapters = ['여행의 시작', '새로운 발견', '뜻밖의 갈림길', '나만의 여행법'];
     const scenes = ['낯선 곳으로 떠난 첫날','주말 여행의 초대장','처음 만난 동네','다음 목적지를 고르는 시간','집으로 보내는 엽서','우연히 발견한 장소','예상 밖의 소나기','친구에게 보내는 여행 편지','두 갈래 길 앞에서','출발 전날, 가방 앞에서','계획에 없던 골목 입구','마지막 페이지를 채울 시간'];
     const glyphs = [['☀','☾'],['✺','♧'],['▥','⌁'],['⌖','✧'],['◉','✎'],['▤','✦'],['↗','♡'],['▦','✉'],['⌚','♡'],['▣','✺'],['→','⌁'],['▤','≋']];
+    const characterNotes = {
+        ESTJ: '차근차근 걸은 거리 끝에서, 도시가 품은 이야기를 발견해요.',
+        ESTP: '일단 걸어볼까요? 뜻밖의 골목과 시원한 바다가 당신을 기다려요.',
+        ESFJ: '함께 먹은 한 끼와 나눈 웃음이, 그 도시를 오래 기억하게 해요.',
+        ESFP: '좋은 사람, 맛있는 한 입, 우연히 만난 풍경. 오늘을 가득 즐겨요.',
+        ENTJ: '보고 싶었던 풍경을 하나씩 만나며, 나만의 여행 지도를 완성해요.',
+        ENTP: '익숙한 길 너머가 궁금한 당신. 새로운 풍경이 다음 이야기가 돼요.',
+        ENFJ: '함께 걷고 함께 맛보는 순간, 평범한 하루도 특별한 여행이 돼요.',
+        ENFP: '마음에 드는 카페 하나로도 충분해요. 그 길에서 또 다른 설렘을 찾아요.',
+        ISTJ: '오래된 거리와 조용한 이야기 사이, 나의 속도로 쉬어 가요.',
+        ISTP: '파도 소리에 귀 기울이며, 오늘은 조금 느슨하게 흘러가도 좋아요.',
+        ISFJ: '따뜻한 한 끼와 익숙한 다정함. 여행에서도 작은 안심을 발견해요.',
+        ISFP: '작은 카페의 창가처럼, 마음이 머무는 곳이 오늘의 목적지예요.',
+        INTJ: '숲길을 따라 천천히 읽어 내려가는 풍경. 깊이 남는 여행을 좋아해요.',
+        INTP: '숲과 바다 사이에서 잠깐 길을 벗어나도 좋아요. 새로운 생각이 기다려요.',
+        INFJ: '아름다운 풍경과 정성스러운 한 끼. 마음에 남을 장면을 모아가요.',
+        INFP: '서두르지 않아도 괜찮아요. 초록빛 풍경 속에서 나만의 쉼표를 찾아요.'
+    };
+    const characterTraits = { E: '함께하는 활기', I: '나만의 여유', S: '눈앞의 발견', N: '새로운 상상', T: '차분한 판단', F: '마음의 울림', J: '계획의 편안함', P: '우연의 즐거움' };
     let current = '', epoch = 0, lifetime = new AbortController(), frame = 0;
     let locked = false, sound = false, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let audio = null, lastTone = 0, lastWheelIndex = -1, completed = null;
     let wheelPhase = 'idle', rotation = 0, wheelAreas = [];
-    let answers = [], quizIndex = 0;
+    let answers = [], quizIndex = 0, paintedQuizIndex = -1, quizAnimation = null;
     const dialog = $('#game-reveal');
 
     function element(tag, className, text) {
@@ -72,6 +91,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     function stopFrame() { cancelAnimationFrame(frame); frame = 0; }
     function settings() {
         document.body.classList.toggle('calm-games', calm);
+        if (calm) quizAnimation?.cancel();
         $$('[data-sound]').forEach(b => { b.textContent = sound ? '소리 ON' : '소리 OFF'; b.setAttribute('aria-pressed', sound); });
         $$('[data-calm]').forEach(b => { b.setAttribute('aria-pressed', calm); b.textContent = calm ? '동작 줄임 ON' : '동작 줄이기'; b.disabled = locked || wheelPhase === 'spinning'; });
     }
@@ -81,6 +101,8 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         $$('.story-answer').forEach(b => { b.disabled = locked; });
         $('#quiz-back').disabled = locked || quizIndex === 0;
         $('#quiz-next').disabled = locked || !answers[quizIndex] || !loaded;
+        $('#quiz-next').textContent = locked && current === 'mbti' ? '여행 캐릭터를 찾고 있어요…' : quizIndex === 11 ? '나의 여행 캐릭터 만나기 ✳' : '다음 장면으로 →';
+        $('.story-shell').setAttribute('aria-busy', locked && current === 'mbti');
         settings();
     }
     function available(feedback) {
@@ -109,7 +131,18 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         const province = summary.provinceName || top.provinceName || '새로운 여행';
         let title = province + ', 도착!', description = '당신의 다음 목적지가 정해졌어요.', symbol = '↗';
         if (next.gameType === 'TAROT') { title = summary.cardName; description = cardArt[summary.cardId]?.[1] || '오늘의 카드가 이끄는 여행'; symbol = cardArt[summary.cardId]?.[0] || '✧'; }
-        if (next.gameType === 'MBTI') { title = bridge.travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'; description = '열두 번의 선택이 가리킨 풍경이에요. 이제 그 분위기를 닮은 여행지를 만나보세요.'; symbol = '✳'; }
+        const isMbti = next.gameType === 'MBTI';
+        dialog.classList.toggle('is-mbti-reveal', isMbti);
+        $('#mbti-character-detail').hidden = !isMbti;
+        $('#mbti-character-traits').replaceChildren();
+        if (isMbti) {
+            title = bridge.travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자';
+            description = characterNotes[summary.mbtiType] || '열두 번의 선택이 가리킨 풍경이에요. 그 분위기를 닮은 여행지를 만나보세요.';
+            symbol = { S: '☀', N: '✳' }[summary.mbtiType?.[1]] || '✳';
+            if (/^[EI][SN][TF][JP]$/.test(summary.mbtiType || '')) {
+                $('#mbti-character-traits').replaceChildren(...[...summary.mbtiType].map(letter => element('span', 'character-trait', characterTraits[letter])));
+            }
+        }
         $('#game-reveal-title').textContent = title;
         $('#game-reveal-description').textContent = description;
         $('#game-reveal-symbol').textContent = symbol;
@@ -183,6 +216,20 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         $('#quiz-title').textContent = question; $('#answer-a').textContent = a; $('#answer-b').textContent = b;
         $('#quiz-scene').textContent = scenes[quizIndex]; $('#quiz-chapter').textContent = 'CHAPTER 0' + (Math.floor(quizIndex / 3) + 1) + ' · ' + chapters[Math.floor(quizIndex / 3)];
         $('#quiz-progress-text').textContent = (quizIndex + 1) + ' / 12'; $('#quiz-progress').value = answers.filter(Boolean).length;
+        $('#quiz-answered').textContent = answers.filter(Boolean).length + '장면 기록';
+        $('#quiz-number').textContent = String(quizIndex + 1).padStart(2, '0');
+        $('#screen-mbti').dataset.chapter = Math.floor(quizIndex / 3);
+        $$('.journal-chapters [data-chapter]').forEach(item => {
+            const chapter = Number(item.dataset.chapter), active = chapter === Math.floor(quizIndex / 3);
+            item.classList.toggle('is-current', active);
+            item.classList.toggle('is-complete', [0, 1, 2].every(offset => Boolean(answers[chapter * 3 + offset])));
+            if (active) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+        });
+        if (paintedQuizIndex !== quizIndex) {
+            quizAnimation?.cancel();
+            if (!calm) quizAnimation = $('#quiz-page').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 320, easing: 'ease-out' });
+            paintedQuizIndex = quizIndex;
+        }
         $('#choice-art-a').textContent = glyphs[quizIndex][0]; $('#choice-art-b').textContent = glyphs[quizIndex][1];
         $('#story-traveler').style.left = (5 + quizIndex / 11 * 82) + '%';
         $('#story-trail').replaceChildren(...Array.from({ length: 12 }, (_, i) => element('i', i < quizIndex ? 'passed' : i === quizIndex ? 'here' : '')));
@@ -217,6 +264,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     function enter(screen) {
         if (screen === current) return;
         epoch++; lifetime.abort(); lifetime = new AbortController(); stopFrame(); locked = false; completed = null;
+        quizAnimation?.cancel(); paintedQuizIndex = -1;
         if (dialog.open) dialog.close(); current = screen;
         wheelPhase = 'idle';
         if (screen === 'roulette') resetWheel();

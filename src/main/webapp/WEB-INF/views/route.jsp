@@ -17,6 +17,7 @@
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+    <script src="${ctx}/assets/js/header.js" defer></script>
     <script src="${ctx}/assets/js/route-map.js" defer></script>
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>

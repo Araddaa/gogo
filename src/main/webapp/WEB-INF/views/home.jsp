@@ -9,8 +9,9 @@
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css">
-    <script src="${pageContext.request.contextPath}/assets/js/games.js" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20260930-mbti-2">
+    <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20260930-mbti-2" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/header.js" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/app.js" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
 </head>

@@ -13,6 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/tarot.css">
+    <script src="${ctx}/assets/js/header.js" defer></script>
     <script src="${ctx}/assets/js/tarot.js" defer></script>
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>

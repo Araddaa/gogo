@@ -12,6 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/volley.css">
+    <script src="${ctx}/assets/js/header.js" defer></script>
     <script src="${ctx}/assets/js/volley.js" defer></script>
 </head>
 <body class="vb-body" data-context="${ctx}">

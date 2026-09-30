@@ -53,8 +53,6 @@
     let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
     let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null;
     let register = false, afterLogin = null, toastTimer;
-    const topbar = $('.topbar');
-    let lastScrollY = window.scrollY, scrollDirection = 0, scrollDistance = 0;
     const heroSlides = [
         { region:'부산', title:'부산의 골목에서', index:'01 — BUSAN, KOREA', image:`${context}/assets/images/busan-village.jpg`, alt:'부산의 알록달록한 산복마을 풍경', tone:'light' },
         { region:'서울', title:'서울의 밤거리에서', index:'02 — SEOUL, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Seoul%2C_South_Korea_%28Unsplash%29.jpg/1920px-Seoul%2C_South_Korea_%28Unsplash%29.jpg', alt:'밤에 빛나는 서울 도심 풍경', credit:'Alexandre Chambon · CC0', source:'https://commons.wikimedia.org/wiki/File:Seoul,_South_Korea_(Unsplash).jpg', tone:'light' },
@@ -152,23 +150,6 @@
         finally { button.disabled = false; }
     }
     function go(screen) { if (location.hash === `#${screen}`) route(); else location.hash = screen; }
-    function updateHeaderVisibility() {
-        const y = Math.max(0, window.scrollY);
-        const delta = y - lastScrollY;
-        lastScrollY = y;
-        if (y <= 12) {
-            topbar.classList.remove('is-scroll-hidden');
-            scrollDirection = 0;
-            scrollDistance = 0;
-            return;
-        }
-        if (Math.abs(delta) < 1) return;
-        const direction = Math.sign(delta);
-        if (direction !== scrollDirection) { scrollDirection = direction; scrollDistance = 0; }
-        scrollDistance += Math.abs(delta);
-        if (direction > 0 && y > topbar.offsetHeight - 12 && scrollDistance > 20 && !topbar.contains(document.activeElement)) topbar.classList.add('is-scroll-hidden');
-        if (direction < 0 && scrollDistance > 12) topbar.classList.remove('is-scroll-hidden');
-    }
     function route() {
         let screen = location.hash.slice(1) || 'start';
         if (screen === 'main-content') { $('#main-content').focus(); return; }
@@ -184,10 +165,7 @@
         if (screen === 'mypage') loadMyPage();
         document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
-        topbar.classList.remove('is-scroll-hidden');
-        lastScrollY = 0;
-        scrollDirection = 0;
-        scrollDistance = 0;
+        window.GogoHeader?.reset();
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
     }
     function preferences() { return Object.fromEntries(themes.map(([id]) => [id, $(`input[name="preference"][value="${id}"]`).checked ? 2 : 0])); }
@@ -486,8 +464,6 @@
     $$('[data-archive-filter]').forEach(button=>button.addEventListener('click',()=>{archiveFilter=button.dataset.archiveFilter;$$('[data-archive-filter]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));renderArchive();}));
     $('#retry-connection').addEventListener('click',initialize);
     window.addEventListener('hashchange',route);
-    window.addEventListener('scroll',updateHeaderVisibility,{ passive:true });
-    topbar.addEventListener('focusin',()=>topbar.classList.remove('is-scroll-hidden'));
     initForms();
     arcade = window.createGogoArcade({
         getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,

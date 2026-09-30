@@ -1,0 +1,14 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "created": "2026-09-30",
+  "edits": [
+    {
+      "id": "S10",
+      "prompt": "Use case: precise-object-edit. Input image is the edit target, an existing cute GOGO Ten of Swords tarot illustration. It currently has ELEVEN swords. Remove only the far-right sword (the short sword nearest right border, golden pommel at approximately 91% width and 50% height), replacing the whole removed sword with natural shore, water and flowers. There must be EXACTLY TEN swords left. Keep all other ten swords, cloak, sunrise, mountains, flowers, double gold frame, texture, palette and composition unchanged. No new symbols or text. Preserve portrait 3:5 proportions and opaque cream edges."
+    },
+    {
+      "id": "P10",
+      "prompt": "Use case: precise-object-edit. Input image is the edit target, an existing cute GOGO Ten of Pentacles tarot illustration. It currently has ELEVEN pentacle coins. Remove only the golden pentacle coin resting on top of the brown ceramic jar on the left, center approximately 11% width and 67% height; restore natural greenery behind and the visible empty jar rim. There must be EXACTLY TEN pentacle coins left: two on roof, two upper left and two upper right vines, and four coins along the bottom foreground. Keep all those other ten coins and family, dogs, architecture, landscape, frame, texture, palette and composition unchanged. No extra symbols, no new writing. Preserve portrait 3:5 proportions and opaque cream edges."
+    }
+  ]
+}

@@ -28,6 +28,17 @@ class RouteGeometryTest {
         assertArrayEquals(line[2], simple[1], 1e-12);
     }
 
+    @Test void backtrackingBeyondAnEndpointAndClosedLoopsArePreserved() {
+        double[][] backtrack = {{37, 127}, {37, 127.02}, {37, 127.01}};
+        assertEquals(3, RouteGeometryService.simplify(backtrack, .00003).length);
+        double[][] beforeStart = {{37, 127}, {37, 126.99}, {37, 127.01}};
+        assertEquals(3, RouteGeometryService.simplify(beforeStart, .00003).length);
+        double[][] loop = {{37, 127}, {37, 127.02}, {37, 127}};
+        assertEquals(3, RouteGeometryService.simplify(loop, .00003).length);
+        double[][] duplicates = {{37, 127}, {37, 127}, {37, 127}};
+        assertEquals(2, RouteGeometryService.simplify(duplicates, .00003).length);
+    }
+
     @Test void offlineServiceReturnsNothingSoTheRouteFallsBackToEstimates() {
         var offline = new RouteGeometryService(java.net.http.HttpClient.newHttpClient(), false);
         var legs = List.<RouteGeometryService.Point[]>of(new RouteGeometryService.Point[]{new RouteGeometryService.Point(1, 2), new RouteGeometryService.Point(3, 4)});

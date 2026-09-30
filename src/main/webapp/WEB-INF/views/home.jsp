@@ -28,7 +28,7 @@
     <%@ include file="partials/games.jspf" %>
     <section id="screen-result" class="screen result-page" hidden aria-labelledby="result-title">
         <div class="result-hero" id="result-hero"><span class="eyebrow">FOR YOUR NEXT TRIP</span><span class="region-badge" id="result-region"></span><h1 id="result-title" tabindex="-1"></h1><p id="result-description"></p><div class="result-tags" id="result-tags"></div><span class="result-illustration" aria-hidden="true">✳</span></div>
-        <div class="result-body"><div class="result-section-heading"><div><span class="eyebrow">CURATED SPOTS</span><h2>감감이 고른 국내 여행지</h2></div><span class="score-badge" id="result-score"></span></div><p id="result-reason" class="result-reason"></p><div class="place-grid" id="result-places"></div></div>
+        <div class="result-body"><div class="result-section-heading"><div><span class="eyebrow">CURATED SPOTS</span><h2>감감이 고른 국내 여행지</h2></div><span class="score-badge" id="result-score"></span></div><p id="result-reason" class="result-reason"></p><section id="result-tarot-reading" hidden aria-labelledby="result-tarot-heading"><h2 id="result-tarot-heading">세 장이 전하는 여행 이야기</h2><p id="result-tarot-overall"></p><div id="result-tarot-cards"></div><p class="micro">카드의 상징을 연결한 여행 제안이에요.</p></section><div class="place-grid" id="result-places"></div></div>
         <div class="result-actions"><a class="button secondary" href="#games">다시 발견하기</a><a class="button secondary" id="result-route" href="${pageContext.request.contextPath}/route">여행 루트 짜기 <span>↝</span></a><button class="button primary" id="save-result">로그인하고 보관하기 <span>♡</span></button></div>
     </section>
     <section id="screen-archive" class="screen page archive-page" hidden aria-labelledby="archive-title">

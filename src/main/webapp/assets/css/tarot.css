@@ -15,20 +15,18 @@
 .tr-heading p { font-size:13px; line-height:1.8; }
 
 /* 진행 단계 */
-.tr-table { max-width:1080px; margin:0 auto; text-align:center; }
-.tr-art-form { max-width:470px; margin:0 auto 26px; }
-.tr-art-style { min-width:0; padding:0; border:0; }
-.tr-art-style legend { float:none; width:100%; padding:0; margin-bottom:10px; font-size:12px; font-weight:600; color:var(--gold); }
-.tr-art-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.tr-art-choice { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border:1px solid #d9c08540; border-radius:14px; background:#ffffff05; color:#e9dcb8; text-align:left; transition:background .16s,border-color .16s; }
-.tr-art-choice:hover:not(:disabled) { background:#ffffff0d; border-color:var(--gold-deep); }
-.tr-art-choice[aria-pressed=true] { background:#dcc28818; border-color:var(--gold); box-shadow:0 0 0 1px #dcc28833; }
-.tr-art-choice img { flex:none; width:42px; height:70px; object-fit:cover; border-radius:4px; }
-.tr-art-choice b { display:block; font-size:13px; color:#f5ecd4; }
-.tr-art-choice small { display:block; margin-top:5px; font-size:10px; line-height:1.5; color:var(--muted-night); }
-.tr-art-check { visibility:hidden; flex:none; margin-left:auto; color:var(--gold); font-size:14px; }
-.tr-art-choice[aria-pressed=true] .tr-art-check { visibility:visible; }
-.tr-art-style p { margin:10px 0 0; font-size:11px; line-height:1.6; }
+.tr-table { position:relative; max-width:1080px; margin:0 auto; text-align:center; }
+/* 카드 그림 토글: 넓은 화면에서는 진행 단계 줄의 오른쪽 끝에 붙는다. */
+.tr-art-form { position:absolute; top:-8px; right:0; z-index:2; }
+.tr-art-style { display:flex; align-items:center; gap:6px; min-width:0; margin:0; padding:0; border:0; }
+.tr-art-label { float:left; padding:0; font-size:11px; font-weight:600; color:var(--gold-deep); }
+.tr-art-toggle { display:inline-flex; padding:2px; border:1px solid #d9c08540; border-radius:999px; background:#ffffff08; }
+.tr-art-choice { display:inline-flex; align-items:center; gap:5px; min-height:28px; padding:0 9px 0 7px; border:0; border-radius:999px; background:none; color:var(--muted-night); font-size:11px; font-weight:600; white-space:nowrap; transition:background .16s,color .16s; }
+.tr-art-choice:hover:not(:disabled):not([aria-pressed=true]) { color:#f5ecd4; background:#ffffff0d; }
+.tr-art-choice[aria-pressed=true] { background:var(--gold); color:#232a3c; box-shadow:0 1px 6px #0000004d; }
+.tr-art-choice img { flex:none; width:12px; height:20px; object-fit:cover; border-radius:2px; opacity:.85; }
+.tr-art-choice[aria-pressed=true] img { opacity:1; }
+.tr-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 .tr-steps { list-style:none; display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; padding:0; margin:0 0 10px; font-size:12px; color:#8a8698; }
 .tr-steps li { display:flex; align-items:center; gap:6px; }
 .tr-steps b { display:grid; place-items:center; width:20px; height:20px; border:1px solid #8a869866; border-radius:50%; font:600 10px/1 ui-monospace,monospace; }
@@ -54,20 +52,34 @@
 .tr-restart .text-button { color:#8a8698; font-size:12px; }
 
 /* 카드 뒷면 공통 */
-.tr-stack,.tr-half,.tr-back,.tr-fan-card,.tr-pile .tr-stack { background:url(../images/tarot-back.svg) center/100% 100% no-repeat; border-radius:8px; }
+.tr-stack,.tr-shuffle-card,.tr-back,.tr-fan-card,.tr-pile .tr-stack { background:url(../images/tarot-back.svg) center/100% 100% no-repeat; border-radius:8px; }
 
-/* 1. 섞기: 덱 한 벌. 방금 섞었으면 반으로 갈라 엇갈려 끼우는 연출 */
-.tr-deck-area { display:flex; flex-direction:column; align-items:center; gap:14px; margin-top:8px; }
-.tr-deck { position:relative; width:132px; height:220px; }
-.tr-deck .tr-stack { position:absolute; inset:0; box-shadow:1px 1px 0 #c9ad6c,2px 2px 0 #27304a,3px 3px 0 #c9ad6c,4px 4px 0 #27304a,5px 5px 0 #c9ad6c,6px 6px 0 #27304a,8px 10px 18px #0008; }
-.tr-deck .tr-half { position:absolute; inset:0; display:none; box-shadow:2px 2px 0 #c9ad6c,3px 3px 0 #27304a,6px 8px 14px #0007; }
-.tr-deck.shuffling .tr-half { display:block; }
-.tr-deck.shuffling .tr-half.left { animation:tr-riffle-l .62s ease-in-out 2; }
-.tr-deck.shuffling .tr-half.right { animation:tr-riffle-r .62s ease-in-out 2; }
-.tr-deck.shuffling .tr-stack { animation:tr-settle 1.24s ease-out; }
-@keyframes tr-riffle-l { 0%,100% { transform:none; } 35% { transform:translate(-78px,8px) rotate(-14deg); } 65% { transform:translate(-18px,2px) rotate(-4deg); } }
-@keyframes tr-riffle-r { 0%,100% { transform:none; } 35% { transform:translate(78px,8px) rotate(14deg); } 65% { transform:translate(18px,2px) rotate(4deg); } }
-@keyframes tr-settle { 0%,80% { opacity:0; } 100% { opacity:1; } }
+/* 1. 섞기: 종이 단면이 보이는 덱. JS에서 각 레이어를 시간차로 맞물리게 한다. */
+.tr-deck-area { display:flex; flex-direction:column; align-items:center; gap:24px; margin-top:8px; padding-top:34px; }
+.tr-deck { --riffle-distance:104px; position:relative; width:132px; height:220px; perspective:900px; }
+.tr-shuffle-card { position:absolute; inset:0; z-index:var(--i); border:1px solid #d6c392; transform-origin:50% 80%;
+  transform:translate3d(calc(var(--i) * .15px),calc(var(--i) * -.3px),0);
+  box-shadow:0 1px 0 #f0e3be,1px 2px 0 #373346,2px 3px 5px #0003; }
+.tr-shuffle-card::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(110deg,#ffffff15,transparent 40%,#00000016); }
+.tr-deck-shadow { position:absolute; inset:16px -10px -16px; border-radius:30px; background:#080b18; opacity:.4; filter:blur(14px); }
+.tr-deck.is-shuffling .tr-shuffle-card { will-change:transform; }
+.tr-deck.is-shuffling .tr-deck-shadow { animation:tr-shuffle-shadow 3.1s ease-in-out both; }
+/* JavaScript 없이 일반 폼으로 제출해도 두 묶음이 갈라졌다가 모인다. */
+.tr-deck.shuffling .tr-shuffle-card { animation:tr-shuffle-fallback 3.1s cubic-bezier(.4,0,.2,1) both; }
+@keyframes tr-shuffle-fallback {
+  0%,100% { transform:translate3d(calc(var(--i) * .15px),calc(var(--i) * -.3px),0); }
+  24%,45% { transform:translate3d(calc(var(--side) * var(--riffle-distance)),calc(-20px - var(--i) * .3px),12px) rotate(calc(var(--side) * 12deg)) rotateY(calc(var(--side) * -18deg)); }
+  68% { transform:translate3d(calc(var(--side) * 24px),calc(8px - var(--i) * .3px),0) rotate(calc(var(--side) * 3deg)); }
+  86% { transform:translate3d(calc(var(--i) * .15px),calc(-8px - var(--i) * .3px),0) rotate(-2deg); }
+}
+@keyframes tr-shuffle-shadow {
+  0%,100% { transform:scale(1); opacity:.4; }
+  25%,55% { transform:scale(2.1,.85); opacity:.22; }
+  78% { transform:scale(1.1); opacity:.32; }
+}
+.tr-table[aria-busy=true] button { cursor:wait; }
+.tr-table[aria-busy=true] .tr-actions .tr-btn { opacity:.65; }
 .tr-deck-note { margin:0; font-size:12px!important; }
 .tr-deck-note b { color:var(--gold); }
 
@@ -107,6 +119,10 @@
 @keyframes tr-flip-back { 0% { opacity:1; } 50% { opacity:0; } 100% { opacity:0; } }
 .tr-face { display:block; width:100%; height:100%; object-fit:contain; border-radius:8px; background:var(--cream); filter:drop-shadow(4px 8px 10px #0009); }
 .tr-face.rev { transform:rotate(180deg); }
+/* AI 생성 그림 표시: 그림을 가리지 않게 아래쪽 가운데에 반투명하게 */
+.tr-ai-mark { position:absolute; left:50%; bottom:7px; z-index:1; transform:translateX(-50%); padding:2px 8px; border-radius:99px;
+  background:rgba(20,24,36,.38); color:rgba(255,255,255,.82); font-size:9px; font-weight:600; letter-spacing:.2px; line-height:1.5; white-space:nowrap;
+  opacity:.72; pointer-events:none; user-select:none; }
 .tr-slot-read { margin-top:14px; font-size:13px; }
 .tr-slot-read b { color:#f5ecd4; font-size:15px; }
 .tr-slot-read i { display:inline-block; margin-left:6px; padding:2px 8px; border-radius:99px; border:1px solid #9fc59a66; color:#b9dab4; font:normal 11px/1.5 'Noto Sans KR',sans-serif; }
@@ -144,13 +160,13 @@
 .tr-credit { margin-top:18px; font-size:11px!important; line-height:1.8!important; text-align:center; color:#77738a!important; }
 
 @media (max-width:1000px) {
+  /* 진행 단계와 겹치지 않도록 토글을 한 줄 위로 올려 오른쪽에 둔다. */
+  .tr-art-form { position:static; display:flex; justify-content:flex-end; margin-bottom:14px; }
   .tr-fan { --cw:56px; --ch:94px; --origin:420px; --step:1.05deg; height:262px; }
   .tr-how ol { grid-template-columns:repeat(2,1fr); }
 }
 @media (max-width:700px) {
-  .tr-art-choice { gap:7px; padding:8px; }
-  .tr-art-choice img { width:33px; height:55px; }
-  .tr-art-check { font-size:12px; }
+  .tr-ai-mark { bottom:4px; padding:1px 6px; font-size:7.5px; }
   .tr-page { padding:18px 16px 56px; }
   .tr-fan { --cw:44px; --ch:74px; --origin:300px; --step:.72deg; height:150px; }
   .tr-fan-card { top:16px; border-radius:4px; }
@@ -159,7 +175,7 @@
   .tr-slot header small { display:none; }
   .tr-slot-read p { font-size:11.5px; }
   .tr-slot-read i { display:block; width:max-content; margin:4px auto 0; }
-  .tr-deck { width:108px; height:180px; }
+  .tr-deck { --riffle-distance:clamp(62px,20vw,86px); width:108px; height:180px; }
   .tr-pile .tr-stack { width:88px; height:146px; }
   .tr-how ol { grid-template-columns:1fr; }
   .tr-steps { gap:4px 10px; font-size:11px; }

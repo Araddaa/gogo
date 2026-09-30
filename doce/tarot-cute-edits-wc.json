@@ -1,0 +1,22 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "created": "2026-09-30",
+  "edits": [
+    {
+      "id": "W05",
+      "prompt": "Use case: precise-object-edit. Input is the edit target, cute Five of Wands tarot card. Change ONLY the extra unheld diagonal wooden stick in the center, running from lower-left center to upper-right center: REMOVE that entire sixth stick and naturally paint the meadow and existing clothing behind it. Keep exactly FIVE sticks, ONE held by each of the five people: raised top-left stick of the yellow-clothed person, short horizontal stick of the green-clothed left person, slanting horizontal stick of the blue-clothed right person, stick held by the pink-clothed lower-left person, and stick held by the green-clothed lower-right person. There must be exactly five continuous independent wooden sticks total and no unheld sixth stick. Preserve all five people, their expressions, background, palette, frame, cute hand-painted style, full portrait 3:5 canvas and all other details. No text or numbers."
+    },
+    {
+      "id": "W06",
+      "prompt": "Use case: precise-object-edit. Input is the edit target, cute Six of Wands tarot card. Keep the whole scene and existing five wands. ADD exactly ONE new distinct leafy wooden wand held by the mint-clothed small companion at middle-right, whose wand is currently missing. Position the new wand upright near the right edge, visibly separate from the straw-hat companion's wand above-left and the yellow-clothed companion's wand below-left. The final scene must have exactly SIX main wooden wands: one held by the rider, two held by companions on the left, and three held by companions on the right. Preserve all six people, white horse, background, expressions, cute hand-painted palette, gold frame, portrait 3:5 canvas. No other objects changed; no text."
+    },
+    {
+      "id": "W10",
+      "prompt": "Use case: precise-object-edit. Input is the edit target, cute Ten of Wands tarot card. Replace ONLY the overfull bundle of sticks on the traveler's back with EXACTLY TEN clearly separate straight wooden wands, each with ONE visible blunt cut top. Arrange these ten sticks in a single fan, evenly separated top ends across the existing bundle area; use no forked branches or short cut stubs which could read as extra wands. Exactly ten main shafts and ten blunt tops, no eleventh or twelfth. Maintain the tied bundle and burdened posture. Preserve the traveler, puppy, house, scenery, warm pastel cute gouache illustration, gold border, and full 3:5 portrait canvas. No text or numerals."
+    },
+    {
+      "id": "W06",
+      "prompt": "Use case: precise-object-edit. Input is cute Six of Wands tarot art. Add ONE and only ONE new straight vertical wooden wand near the FAR RIGHT EDGE of the picture, at 92% of image width, extending from 28% to 66% of image height. The wand must be a LONG separate uninterrupted stick with a single blunt cut top at the upper end, a couple of small leaves, easily countable and clearly separated horizontally from every other wand. It must appear in front of the distant roof and behind the straw hat, and be held by the small green-clothed companion's hand at the right edge. Do NOT place it close to or on top of the existing lower-right floral wand. Keep all FIVE existing main wands exactly as they are, so this addition makes SIX DISTINCT main wands total. Keep all people, horse, expressions, scenery, colors and gold frame unchanged. No text or numbers; preserve entire portrait canvas."
+    }
+  ]
+}

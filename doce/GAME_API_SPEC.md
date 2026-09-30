@@ -144,7 +144,7 @@ JSON 본문이 잘못되면 400, 본문이 너무 크면 413(최대 32,768자), 
 | 다트 | `/dart`의 폼 요청 | `DartServlet` → `RecommendationService` 내부 호출 |
 | 룰렛 | `POST /api/roulette` | `POST /api/recommendations` (`ROULETTE`) |
 | 타로 | `/tarot`의 폼 요청 | `TarotServlet` → `RecommendationService` 내부 호출 |
-| MBTI | 브라우저에서 12문항 응답 | `POST /api/recommendations` (`MBTI`) |
+| MBTI | 20문항 풀에서 축별 3문항씩 추첨하여 총 12문항 응답 | `POST /api/recommendations` (`MBTI`) |
 
 #### 룰렛 돌리기
 

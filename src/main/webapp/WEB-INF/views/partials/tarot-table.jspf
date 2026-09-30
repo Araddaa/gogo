@@ -6,7 +6,7 @@
     <form class="tr-art-form" method="post" action="${ctx}/tarot/style" data-art-style-form>
         <input type="hidden" name="_csrf" value="${csrf}">
         <fieldset id="tr-art-style" class="tr-art-style" tabindex="-1" aria-describedby="tr-art-hint">
-            <legend>오늘의 카드 그림</legend>
+            <legend>카드 그림</legend>
             <div class="tr-art-options">
                 <c:forEach items="${artStyles}" var="style">
                     <button class="tr-art-choice" name="style" value="${style.id}" aria-pressed="${style.id == artStyle.id}" aria-label="${style.label} 카드 그림 선택">
@@ -16,7 +16,7 @@
                     </button>
                 </c:forEach>
             </div>
-            <p id="tr-art-hint">그림은 바뀌어도 뽑은 카드와 해석은 그대로예요.</p>
+            <p id="tr-art-hint">그림을 바꿔도 카드와 해석은 같아요.</p>
         </fieldset>
     </form>
     <ol class="tr-steps" aria-label="진행 단계">
@@ -46,7 +46,7 @@
             </div>
             <form class="tr-option" method="post" action="${ctx}/tarot/reversals"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="on" value="${reading.reversals ? 0 : 1}">
                 <button class="tr-toggle" aria-pressed="${reading.reversals}">역방향 카드도 읽기 <b>${reading.reversals ? 'ON' : 'OFF'}</b></button>
-                <small>섞을 때 거꾸로 들어간 카드는 역방향으로 읽어요.</small>
+                <small>거꾸로 놓인 카드도 읽어요.</small>
             </form>
         </c:when>
 
@@ -94,7 +94,7 @@
             </div>
 
             <c:if test="${stage == 'SPREAD'}">
-                <p class="tr-fan-hint">부채꼴로 펼친 78장 중 마음이 가는 카드를 <b>${3 - reading.drawnCount}장</b> 더 골라 주세요.</p>
+                <p class="tr-fan-hint">마음이 가는 카드를 <b>${3 - reading.drawnCount}장</b> 더 골라 주세요.</p>
                 <form class="tr-fan${not styleChanged and reading.fresh == 'cut' ? ' fresh' : ''}" method="post" action="${ctx}/tarot/draw" data-fan><input type="hidden" name="_csrf" value="${csrf}">
                     <c:forEach begin="0" end="77" var="i">
                         <button class="tr-fan-card" name="pos" value="${i}" style="--i:${i}"${reading.taken[i] ? ' disabled hidden' : ''} aria-label="왼쪽에서 ${i + 1}번째 카드 뽑기"></button>
@@ -108,7 +108,7 @@
                     <ul><c:forEach items="${insights}" var="line"><li><c:out value="${line}"/></li></c:forEach></ul>
                     <p class="tr-themes">카드가 고른 여행 테마 <c:forEach items="${themeLabels}" var="t"><span>#${t}</span></c:forEach></p>
                     <form method="post" action="${ctx}/tarot/choose" data-plain><input type="hidden" name="_csrf" value="${csrf}">
-                        <button class="tr-btn primary">이 카드들이 고른 여행지 보기 <span aria-hidden="true">→</span></button></form>
+                        <button class="tr-btn primary">어울리는 여행지 보기 <span aria-hidden="true">→</span></button></form>
                 </section>
             </c:if>
         </c:otherwise>

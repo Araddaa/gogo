@@ -15,6 +15,7 @@
         const table = document.getElementById('tr-table');
         // 누른 버튼의 name/value(pile, pos, slot)를 먼저 담는다. 비활성화된 버튼은 폼 값에서 빠진다.
         const body = new URLSearchParams(new FormData(form, submitter));
+        const changingArt = form.hasAttribute('data-art-style-form');
         table.setAttribute('aria-busy', 'true');
         form.querySelectorAll('button').forEach(b => { b.disabled = true; });
         form.classList.add('busy');
@@ -31,7 +32,11 @@
             // 테이블 높이가 바뀌어도 보던 자리를 유지한다.
             const shift = next.getBoundingClientRect().top - top;
             if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
-            focusAfter(next);
+            if (changingArt) {
+                // 그림 선택은 게임 진행과 독립적이다. 다음 카드로 초점이 넘어가지 않게 한다.
+                next.querySelector('.tr-art-choice[aria-pressed="true"]')?.focus({ preventScroll: true });
+                roving(next);
+            } else focusAfter(next);
         } catch (error) {
             table.removeAttribute('aria-busy');
             form.querySelectorAll('button').forEach(b => { b.disabled = false; });

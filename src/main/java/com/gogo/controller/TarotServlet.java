@@ -1,6 +1,7 @@
 package com.gogo.controller;
 
 import com.gogo.config.*;
+import com.gogo.model.TarotArtStyle;
 import com.gogo.model.TarotReading;
 import com.gogo.service.*;
 import com.google.gson.JsonObject;
@@ -20,6 +21,7 @@ import java.util.*;
  * POST /tarot/draw         pos=0~77 자리의 카드를 뽑아 다음 칸에 엎어 두기
  * POST /tarot/flip         slot=1~3 뒤집기 (순서대로)
  * POST /tarot/reversals    on=1/0 역방향 읽기
+ * POST /tarot/style        style=classic/cute 카드 그림 선택 (진행 상태 유지)
  * POST /tarot/choose       다 읽은 세 장으로 추천을 만들고 추천 결과 화면으로 이동
  * POST /tarot/new          새로 시작
  * fetch 요청(X-Requested-With: fetch)이면 바뀐 테이블 조각(tarot-table.jsp)을, 폼 제출이면 /tarot로 되돌린다(PRG). 모든 POST는 _csrf를 확인한다.
@@ -27,6 +29,7 @@ import java.util.*;
 @WebServlet(urlPatterns = {"/tarot", "/tarot/*"})
 public class TarotServlet extends HttpServlet {
     private static final String FLASH = "tarotFlash";
+    private static final String STYLE_CHANGED = "tarotStyleChanged";
     private final RecommendationService recommendation = new RecommendationService();
     private final SecureRandom random = new SecureRandom();
 
@@ -36,6 +39,8 @@ public class TarotServlet extends HttpServlet {
         if (session.getAttribute("csrfToken") == null) session.setAttribute("csrfToken", UUID.randomUUID().toString());
         Object flash = session.getAttribute(FLASH);
         session.removeAttribute(FLASH);
+        req.setAttribute("styleChanged", Boolean.TRUE.equals(session.getAttribute(STYLE_CHANGED)));
+        session.removeAttribute(STYLE_CHANGED);
         prepare(req, session);
         req.setAttribute("flash", flash);
         resp.setHeader("Cache-Control", "no-store");
@@ -70,6 +75,11 @@ public class TarotServlet extends HttpServlet {
                             + (reading.isComplete() ? ". 세 장의 이야기가 모두 펼쳐졌어요." : "");
                     }
                     case "/reversals" -> { boolean on = "1".equals(req.getParameter("on")); TarotGame.reversals(reading, on); yield on ? "역방향도 읽어요." : "모든 카드를 정방향으로 읽어요."; }
+                    case "/style" -> {
+                        TarotArtStyle style = TarotArtStyle.fromParameter(req.getParameter("style"));
+                        session.setAttribute(TarotArtStyle.SESSION_KEY, style);
+                        yield style.getLabel() + " 그림을 골랐어요. 뽑은 카드와 해석은 그대로예요.";
+                    }
                     case "/new" -> { session.setAttribute(TarotReading.SESSION_KEY, TarotGame.newReading(random)); yield "새 덱을 준비했어요. 카드를 섞어 주세요."; }
                     case "/choose" -> null;
                     default -> throw new NoSuchElementException();
@@ -79,8 +89,15 @@ public class TarotServlet extends HttpServlet {
         catch (IllegalArgumentException | IllegalStateException e) { fail(req, resp, fetch, 409, e.getMessage()); return; }
 
         if (action.equals("/choose")) { choose(req, resp, session, reading); return; }
-        if (!fetch) { session.setAttribute(FLASH, message); resp.sendRedirect(req.getContextPath() + "/tarot"); return; }
+        boolean styleChanged = action.equals("/style");
+        if (!fetch) {
+            session.setAttribute(FLASH, message);
+            session.setAttribute(STYLE_CHANGED, styleChanged);
+            resp.sendRedirect(req.getContextPath() + "/tarot" + (styleChanged ? "#tr-art-style" : ""));
+            return;
+        }
         prepare(req, session);
+        req.setAttribute("styleChanged", styleChanged);
         req.setAttribute("flash", message);
         resp.setHeader("Cache-Control", "no-store");
         req.getRequestDispatcher("/WEB-INF/views/tarot-table.jsp").forward(req, resp);
@@ -104,6 +121,8 @@ public class TarotServlet extends HttpServlet {
         TarotReading reading = reading(session);
         req.setAttribute("reading", reading);
         req.setAttribute("csrf", session.getAttribute("csrfToken"));
+        req.setAttribute("artStyle", TarotArtStyle.fromSession(session.getAttribute(TarotArtStyle.SESSION_KEY)));
+        req.setAttribute("artStyles", TarotArtStyle.values());
         if (reading.isComplete()) {
             req.setAttribute("insights", TarotGame.insights(reading));
             req.setAttribute("themeLabels", TarotGame.themes(reading).stream().map(TravelRules.LABELS::get).toList());

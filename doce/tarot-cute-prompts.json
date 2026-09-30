@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "created": "2026-09-30",
+  "generator": "OpenAI built-in image_gen",
+  "style": "Use case: illustration-story. Asset type: one original CUTE tarot card illustration for the Korean travel game GOGO / 감감, from a coherent 78-card deck. Create ONE completed upright portrait card with EXACT 3:5 width-to-height proportions, flat front view, not a mockup. Art direction: irresistibly cute cozy storybook chibi people with large rounded heads, tiny dot eyes, little blush cheeks, compact bodies and short rounded hands; soft hand-painted gouache, clean rounded dark-indigo outlines, gentle paper texture. Cream background, pastel peach and blush pink, mint sage, butter yellow and periwinkle blue, small honey-gold accents. A playful friendly picture-book reinterpretation of Korean mountains, coasts, village streets and gardens. Clear sparse composition, charming expressive faces and clear tarot symbolism. Thin rounded honey-gold double-line frame just inside canvas and a tiny four-point star in each corner. Background painted all the way to the canvas edges, no transparency, no black outside corners. Keep all objects inside the border. No words, no titles, no letters, no numerals, no logo, no watermark, no split panels or collages. The app supplies the card names separately. If the scene includes a scary theme, show a gentle playful nonviolent metaphor, never injury or horror. Numbered suit cards must contain EXACTLY the specified number of clearly separate main suit symbols, no additional decorative suit symbols, no hidden extras. Each cup/sword/wand/pentacle must be easy to count. Human characters remain fully clothed in cozy simple travel clothing with Korean-inspired details. Avoid realistic adult portrait proportions, ornate realism, dense textures, grim darkness. ",
+  "cards": [
+    {
+      "id": "M00",
+      "name": "The Fool",
+      "scene": "The Fool: an optimistic young traveler stepping lightly toward a cliff-edge path above a misty mountain valley at sunrise, carrying a small bundle on a wooden staff over one shoulder and a white flower, a little white dog at their heel. A bright golden sun and distant peaks express a joyful beginning. Safe, poetic, no falling."
+    },
+    {
+      "id": "M01",
+      "name": "The Magician",
+      "scene": "The Magician: a calm standing figure at a small table in a lush garden, one hand lifts a wand to the golden sky and the other points toward the earth. On the table are exactly four distinct tools: a cup, a sword, a pentacle coin and a wooden wand. A delicate infinity loop floats above their head, flowers around them, focused creative possibility."
+    },
+    {
+      "id": "M02",
+      "name": "The High Priestess",
+      "scene": "A serene wise woman seated between one dark indigo pillar and one pale ivory pillar, a closed scroll resting in her lap and a crescent moon at her feet. Behind her a patterned pomegranate curtain opens toward a moonlit Korean lake, expressing intuition and hidden knowledge."
+    },
+    {
+      "id": "M03",
+      "name": "The Empress",
+      "scene": "A benevolent crowned woman seated on a cushioned chair in a lush garden by golden ripening fields, holding a small scepter, a crown of twelve stars above flowing dark hair. Peonies, flowing water and abundant greenery express nurturing creativity and harvest."
+    },
+    {
+      "id": "M04",
+      "name": "The Emperor",
+      "scene": "A composed mature ruler seated firmly on a carved stone throne with ram motifs, holding a scepter and small golden orb. Terracotta robes, mountain fortress and strong geometric rocks behind him, protective stable authority."
+    },
+    {
+      "id": "M05",
+      "name": "The Hierophant",
+      "scene": "A kindly elder teacher in ceremonial ivory and indigo robes seated in a quiet temple hall between two pillars, right hand raised in a teaching blessing, two attentive adult students below, crossed golden keys near the base. Tradition and shared wisdom."
+    },
+    {
+      "id": "M06",
+      "name": "The Lovers",
+      "scene": "Two adult travelers face one another with hands gently joined in a flowering garden, an ethereal winged guardian and radiant sun above, a distant mountain between them. A harmonious balanced composition expressing meaningful choice and connection. Fully clothed."
+    },
+    {
+      "id": "M07",
+      "name": "The Chariot",
+      "scene": "A confident armored traveler stands in a ceremonial chariot under a star-patterned indigo canopy, two resting guardian creatures, one dark and one ivory, before the vehicle. A coastal town behind, bold forward momentum and self-directed journey."
+    },
+    {
+      "id": "M08",
+      "name": "Strength",
+      "scene": "A peaceful woman gently rests her hands on a lion's head and soft mane in a mountain meadow; the relaxed lion trusts her. A fine golden infinity loop above her head, wildflowers and warm light. Compassionate courage rather than struggle."
+    },
+    {
+      "id": "M09",
+      "name": "The Hermit",
+      "scene": "A solitary elderly traveler in an indigo cloak stands on a misty mountain ridge at night, holding a lantern containing a bright six-point star, wooden walking staff in the other hand. Quiet introspection and patient guidance, generous moonlit space."
+    },
+    {
+      "id": "M10",
+      "name": "Wheel of Fortune",
+      "scene": "A large ornate golden wheel suspended between clouds above a Korean mountain valley, eight spokes, small sun and moon motifs, turning ribbons suggesting cycles and changing seasons. Four small winged guardians at the corners evoke the traditional lion, eagle, human and bull. No letters or numerals on wheel."
+    },
+    {
+      "id": "M11",
+      "name": "Justice",
+      "scene": "A dignified seated woman centered between two stone pillars, holding a perfectly level golden balance in one hand and a vertical upright sword in the other. Crimson and indigo robes, symmetrical composition, calm impartial clarity."
+    },
+    {
+      "id": "M12",
+      "name": "The Hanged Man",
+      "scene": "A serene fully clothed figure hangs peacefully upside down from one ankle on a living tree crossbranch, free leg bent across the straight leg, hands relaxed behind back, luminous gold halo around their head. No injury, no distress; stillness and a new perspective over a quiet reflecting pond."
+    },
+    {
+      "id": "M13",
+      "name": "Death",
+      "scene": "A dignified skeletal knight in indigo armor rides a white horse through an autumn landscape, carrying a dark banner with a white five-petal rose. A rising sun between two distant towers, new green shoots by fallen leaves symbolize endings and renewal. Poetic, non-graphic, no gore or corpses."
+    },
+    {
+      "id": "M14",
+      "name": "Temperance",
+      "scene": "A peaceful winged figure in ivory robes stands with one foot in a clear stream and the other on land, carefully pouring water between two golden cups. A winding path reaches a sunrise over mountains, balanced graceful composition expressing moderation."
+    },
+    {
+      "id": "M15",
+      "name": "The Devil",
+      "scene": "A shadowy horned mythical guardian perches above a low stone plinth, two fully clothed adults below wear visibly loose open chains they could remove. Small warm embers and tangled vines suggest attachments and temptation. Thoughtful symbolic fantasy, no nudity, no gore, no horror."
+    },
+    {
+      "id": "M16",
+      "name": "The Tower",
+      "scene": "Lightning strikes the golden crown of a tall stone tower on a rocky mountain, the crown tilts free and golden sparks burst into an indigo storm sky. Two tiny fully clothed travelers safely leap toward soft clouds, sudden disruption and awakening. Dramatic but no wounds or gore."
+    },
+    {
+      "id": "M17",
+      "name": "The Star",
+      "scene": "A hopeful woman in a flowing pale dress kneels beside a tranquil pond, pouring water from two jugs, one onto earth and one into the pond. One large eight-point golden star and seven smaller stars above, a small bird in a nearby tree, renewed hope, luminous night."
+    },
+    {
+      "id": "M18",
+      "name": "The Moon",
+      "scene": "A great golden moon above two distant stone towers, a winding silver path between them, a dog and a wolf gaze upward on opposite sides of a reflective pool, a tiny crayfish at the water edge. Dreamlike indigo Korean mountain landscape, mystery and intuition."
+    },
+    {
+      "id": "M19",
+      "name": "The Sun",
+      "scene": "A joyful child fully clothed in simple ivory travel clothes rides a gentle white pony beside a low stone wall and tall sunflowers, a flowing terracotta banner, huge radiant golden sun overhead. Warm innocence, confidence and happiness."
+    },
+    {
+      "id": "M20",
+      "name": "Judgement",
+      "scene": "A luminous winged messenger blows a golden trumpet above pale clouds, three fully clothed adult travelers below rise and lift their hands toward the dawn in a flowering valley. Renewal, awakening and answering a call. No graves or nudity."
+    },
+    {
+      "id": "M21",
+      "name": "The World",
+      "scene": "A graceful fully clothed traveling dancer holding two short wands floats within a large oval laurel wreath tied with terracotta ribbons. Four symbolic guardians, human, eagle, lion and bull, at corners, distant mountains and sea within the wreath. Completion and joyful wholeness."
+    },
+    {
+      "id": "W01",
+      "name": "Ace of Wands",
+      "scene": "One hand emerges from a small soft cloud holding a single upright wooden wand with fresh green leaves. A sunrise over winding Korean mountain paths and a distant village, fertile new energy. Exactly one wand."
+    },
+    {
+      "id": "W02",
+      "name": "Two of Wands",
+      "scene": "A thoughtful traveler on a stone terrace holds a small globe and one wooden wand; a second wand is fixed beside the terrace. They look toward the sea and mountains, planning a journey. Exactly two wands."
+    },
+    {
+      "id": "W03",
+      "name": "Three of Wands",
+      "scene": "A traveler seen from behind watches small sailboats crossing a golden sea from a coastal hill. Three upright wooden wands stand around them, one held lightly. Exactly three wands, anticipation and expanding horizons."
+    },
+    {
+      "id": "W04",
+      "name": "Four of Wands",
+      "scene": "Exactly four tall wooden wands form a festive gateway hung with a flower garland; two joyful adult travelers celebrate beneath it by a Korean village courtyard. Warm welcome, safe arrival, shared celebration."
+    },
+    {
+      "id": "W05",
+      "name": "Five of Wands",
+      "scene": "Five adult friends in an open meadow engage in a lively harmless practice contest, each holding one wooden wand. Exactly five wands cross playfully without injuries, spirited competition and differing directions."
+    },
+    {
+      "id": "W06",
+      "name": "Six of Wands",
+      "scene": "A successful traveler rides a white horse along a village path, lifting a wand with a laurel wreath. Five other wands are held by welcoming companions. Exactly six wands in total, recognition and achievement."
+    },
+    {
+      "id": "W07",
+      "name": "Seven of Wands",
+      "scene": "One determined traveler stands on a grassy rise holding a single wooden wand across their body. Exactly six more wands point upward from the lower foreground, no visible attackers or injuries. Seven wands total, standing one's ground."
+    },
+    {
+      "id": "W08",
+      "name": "Eight of Wands",
+      "scene": "Exactly eight slender wooden wands with small leafy tips soar diagonally through an open indigo and gold sky above a winding river and distant green mountains. No people, no additional wands, swift movement and messages."
+    },
+    {
+      "id": "W09",
+      "name": "Nine of Wands",
+      "scene": "A tired but resilient traveler with a simple cloth headband holds one wand while standing before a row of exactly eight upright wands. Nine total, guarded endurance and a final effort, no wounds."
+    },
+    {
+      "id": "W10",
+      "name": "Ten of Wands",
+      "scene": "One traveler leans forward carrying a bundle of exactly ten wooden wands on a village path approaching a warm home. Clear separate ten wand tops, effort and too much responsibility, tender human scale."
+    },
+    {
+      "id": "W11",
+      "name": "Page of Wands",
+      "scene": "A curious young adult in warm terracotta travel clothes studies a single leafy wooden wand held upright, standing on a sunny sandy path with low mountains behind. Open exploration, exactly one wand."
+    },
+    {
+      "id": "W12",
+      "name": "Knight of Wands",
+      "scene": "An adventurous adult knight in terracotta and indigo rides an energetic chestnut horse through an open dry mountain landscape, holding one leafy wooden wand aloft. Bold movement and enthusiasm, exactly one wand."
+    },
+    {
+      "id": "W13",
+      "name": "Queen of Wands",
+      "scene": "A confident queen seated on a lion-carved chair in a sunflower garden, holding one wooden wand and a sunflower. A small black cat sits at her feet, warm charisma and independence, exactly one wand."
+    },
+    {
+      "id": "W14",
+      "name": "King of Wands",
+      "scene": "A visionary king seated on a carved chair with lion and salamander motifs, holding one leafy wooden wand. Indigo and terracotta robes, sunlit mountains, a small salamander on a stone nearby, confident leadership."
+    },
+    {
+      "id": "C01",
+      "name": "Ace of Cups",
+      "scene": "A hand emerges from a pale cloud offering one ornate golden cup, five delicate streams overflow into a lotus pond; a white dove hovers above. Gentle blue and gold, emotional beginnings. Exactly one cup."
+    },
+    {
+      "id": "C02",
+      "name": "Two of Cups",
+      "scene": "Two adult travelers face each other beside a tranquil stream, each holding one golden cup in a mutual toast. A small winged lion emblem and intertwined golden ribbons above suggest union, exactly two cups, trust and connection."
+    },
+    {
+      "id": "C03",
+      "name": "Three of Cups",
+      "scene": "Three adult friends in flowing ivory, indigo and coral clothing raise exactly three golden cups in celebration in a lush harvest garden. Joyful friendship, flowers and fruit, one cup per person."
+    },
+    {
+      "id": "C04",
+      "name": "Four of Cups",
+      "scene": "A thoughtful traveler sits under a pine tree with crossed arms, exactly three cups on the grass before them; a fourth cup is offered from a small cloud at the side. Quiet contemplation, mild disinterest, exactly four cups."
+    },
+    {
+      "id": "C05",
+      "name": "Five of Cups",
+      "scene": "A cloaked traveler looks down at exactly three spilled golden cups on a riverbank, while two upright cups remain behind them. A bridge leads to a distant home. Exactly five cups, sadness with remaining hope."
+    },
+    {
+      "id": "C06",
+      "name": "Six of Cups",
+      "scene": "Two fully clothed children share a flower-filled cup in a safe old village courtyard; five other cups filled with white flowers arranged around them. Exactly six cups total, warm memories and kindness."
+    },
+    {
+      "id": "C07",
+      "name": "Seven of Cups",
+      "scene": "A dreaming traveler seen from behind looks at exactly seven golden cups floating on clouds; cups contain distinct symbolic visions: jewel, wreath, small castle, dragon, snake, veiled figure and glowing face. Possibility, fantasy, difficult choices."
+    },
+    {
+      "id": "C08",
+      "name": "Eight of Cups",
+      "scene": "A cloaked traveler walks away toward moonlit mountains using a simple walking stick. Exactly eight golden cups remain stacked in the foreground, five below and three above. Leaving something behind to seek meaning."
+    },
+    {
+      "id": "C09",
+      "name": "Nine of Cups",
+      "scene": "A contented adult sits on a simple bench before a curved shelf displaying exactly nine golden cups in a clear row. Warm indigo drapery, relaxed crossed arms, satisfaction and fulfilled wishes."
+    },
+    {
+      "id": "C10",
+      "name": "Ten of Cups",
+      "scene": "Two adult partners with two children stand joyfully in a garden overlooking a peaceful Korean home, with a rainbow carrying exactly ten golden cups overhead. Family harmony and lasting belonging."
+    },
+    {
+      "id": "C11",
+      "name": "Page of Cups",
+      "scene": "A curious young adult at the seaside holds one golden cup from which a small friendly fish peeks. Flowing indigo robe, gentle waves, imagination and a surprising new feeling, exactly one cup."
+    },
+    {
+      "id": "C12",
+      "name": "Knight of Cups",
+      "scene": "A gentle adult knight on a calm white horse approaches a stream, holding one golden cup forward. Pale-blue hills, graceful measured movement, a heartfelt invitation, exactly one cup."
+    },
+    {
+      "id": "C13",
+      "name": "Queen of Cups",
+      "scene": "An intuitive queen seated on a shell-carved chair at the water's edge contemplates one elaborate lidded golden cup. Soft indigo robes, gentle sea and pebbles, empathy and emotional depth."
+    },
+    {
+      "id": "C14",
+      "name": "King of Cups",
+      "scene": "A composed king seated on a stone chair surrounded by a softly moving sea holds one golden cup and a short scepter. A distant ship and small fish, balanced emotions and compassionate calm."
+    },
+    {
+      "id": "S01",
+      "name": "Ace of Swords",
+      "scene": "A hand rises from a small cloud holding one bright upright sword, its tip passes through a golden crown with laurel and olive leaves. Clear mountain sky, truth and breakthrough, exactly one sword."
+    },
+    {
+      "id": "S02",
+      "name": "Two of Swords",
+      "scene": "A blindfolded fully clothed adult sits calmly on a stone bench holding exactly two swords crossed before their chest. Moonlit calm sea and distant islands behind, balanced indecision. No injury."
+    },
+    {
+      "id": "S03",
+      "name": "Three of Swords",
+      "scene": "A symbolic terracotta heart floats under a rainy indigo cloud, pierced cleanly by exactly three slim swords. This is a flat emblem, not an anatomical organ, no blood or gore. Distant clearing sky, grief and honest healing."
+    },
+    {
+      "id": "S04",
+      "name": "Four of Swords",
+      "scene": "A fully clothed traveler rests peacefully on a stone bench in a quiet sanctuary, hands folded, eyes closed. Three swords hang vertically on the wall above; one lies horizontally below the bench. Exactly four swords, restorative stillness."
+    },
+    {
+      "id": "S05",
+      "name": "Five of Swords",
+      "scene": "One thoughtful adult holds three lowered swords in the foreground, two more swords lie on the ground, while two companions walk away toward the sea. Exactly five swords, uneasy conflict aftermath, no blood or injuries."
+    },
+    {
+      "id": "S06",
+      "name": "Six of Swords",
+      "scene": "A small wooden boat carries two cloaked travelers across a calm river, a guide poles the boat toward gentle mountains. Exactly six upright swords stand safely along the bow, transition and moving toward peace."
+    },
+    {
+      "id": "S07",
+      "name": "Seven of Swords",
+      "scene": "A cautious traveler quietly carries exactly five swords away from a camp while exactly two swords remain planted upright behind. Seven total, strategic discretion and secrecy, no confrontation."
+    },
+    {
+      "id": "S08",
+      "name": "Eight of Swords",
+      "scene": "A fully clothed blindfolded adult loosely wrapped with long cloth stands in an open meadow, exactly eight upright swords surrounding them with a visible gap to walk through. Restriction caused by uncertainty, no wounds, gentle symbolic depiction."
+    },
+    {
+      "id": "S09",
+      "name": "Nine of Swords",
+      "scene": "An anxious adult sits upright on a bed with hands covering their face, exactly nine horizontal swords arranged safely on the wall behind. Indigo night with a tiny light of dawn at the window, worry and sleeplessness, no injury."
+    },
+    {
+      "id": "S10",
+      "name": "Ten of Swords",
+      "scene": "A discarded indigo travel cloak lies on a quiet shore with exactly ten swords planted in the earth behind it like a closing chapter. No person harmed or body shown. Golden dawn breaks over the sea, painful ending becoming renewal."
+    },
+    {
+      "id": "S11",
+      "name": "Page of Swords",
+      "scene": "An alert young adult on a windy hill holds one upright sword in both hands, turning to survey the horizon. Moving clouds and small birds, curiosity and clear observation, exactly one sword."
+    },
+    {
+      "id": "S12",
+      "name": "Knight of Swords",
+      "scene": "A determined adult knight rides a white horse swiftly across a windswept plain, holding one sword raised toward the sky. Dynamic clouds, indigo cloak streaming, decisive focused movement, no battle or victims."
+    },
+    {
+      "id": "S13",
+      "name": "Queen of Swords",
+      "scene": "A clear-eyed queen on a butterfly-carved chair holds one upright sword in one hand and extends the other palm openly. Windy clear sky, clouds and a distant bird, independence and honest judgement."
+    },
+    {
+      "id": "S14",
+      "name": "King of Swords",
+      "scene": "A wise king sits upright on a stone chair carved with clouds and butterflies, holding one vertical sword. Deep indigo robes, clear mountain air, calm disciplined judgement and intellectual authority."
+    },
+    {
+      "id": "P01",
+      "name": "Ace of Pentacles",
+      "scene": "A hand emerges from a cloud presenting one large golden coin clearly engraved with a five-point star. Below, a flourishing garden path passes through a leafy arch toward Korean mountains, practical opportunity, exactly one coin."
+    },
+    {
+      "id": "P02",
+      "name": "Two of Pentacles",
+      "scene": "A cheerful adult traveler balances exactly two golden pentacle coins connected by a flowing infinity-shaped ribbon. Playful waves and two distant sailboats behind, adaptability and balancing priorities."
+    },
+    {
+      "id": "P03",
+      "name": "Three of Pentacles",
+      "scene": "One craftsperson carves a stone temple arch while two adult collaborators consult a rolled plan. Exactly three golden pentacle coins are set into the arch above, shared craft and teamwork."
+    },
+    {
+      "id": "P04",
+      "name": "Four of Pentacles",
+      "scene": "A seated adult holds one golden pentacle coin against their chest, a second rests atop their headpiece, and one beneath each foot. Exactly four coins, distant town, careful security and possessiveness."
+    },
+    {
+      "id": "P05",
+      "name": "Five of Pentacles",
+      "scene": "Two weary fully clothed travelers in worn cloaks walk along a snowy village street beside a warmly lit window containing exactly five golden pentacle coins. A nearby open doorway suggests available shelter, hardship with care, no graphic injury."
+    },
+    {
+      "id": "P06",
+      "name": "Six of Pentacles",
+      "scene": "A generous adult holding balanced scales shares golden pentacle coins with two grateful travelers in a village square. Exactly six prominent pentacle coins form the composition, mutual help and fair giving."
+    },
+    {
+      "id": "P07",
+      "name": "Seven of Pentacles",
+      "scene": "A patient gardener leans on a simple hoe and considers a climbing plant bearing exactly seven golden pentacle coins. Rich earth and Korean rural hillside, evaluating slow growth and patient effort."
+    },
+    {
+      "id": "P08",
+      "name": "Eight of Pentacles",
+      "scene": "An attentive artisan sits at a workbench engraving a golden pentacle coin, with seven finished coins displayed nearby. Exactly eight coins total, focused practice and craftsmanship, morning workshop light."
+    },
+    {
+      "id": "P09",
+      "name": "Nine of Pentacles",
+      "scene": "An independent well-dressed adult stands in an abundant vineyard garden with a small falcon perched on a gloved hand. Exactly nine golden pentacle coins nestle among the vines, comfort and self-earned abundance."
+    },
+    {
+      "id": "P10",
+      "name": "Ten of Pentacles",
+      "scene": "Three generations of a warmly dressed family and two friendly dogs gather under a traditional Korean courtyard gateway. Exactly ten golden pentacle coins arranged harmoniously among the architecture and vines, heritage and lasting security."
+    },
+    {
+      "id": "P11",
+      "name": "Page of Pentacles",
+      "scene": "A curious young adult stands in a green meadow studying one golden pentacle coin held carefully in both hands. Distant cultivated fields and mountains, learning a practical new skill, exactly one coin."
+    },
+    {
+      "id": "P12",
+      "name": "Knight of Pentacles",
+      "scene": "A patient adult knight sits on a still dark horse beside carefully tilled fields, holding one golden pentacle coin. Grounded indigo and sage composition, steady dependable progress, exactly one coin."
+    },
+    {
+      "id": "P13",
+      "name": "Queen of Pentacles",
+      "scene": "A nurturing queen seated in a flowering garden cradles one golden pentacle coin in her lap. A small rabbit, fruit trees and soft green hills, practical warmth and abundance, exactly one coin."
+    },
+    {
+      "id": "P14",
+      "name": "King of Pentacles",
+      "scene": "A mature grounded king seated on a vine-carved chair with subtle bull motifs holds one large golden pentacle coin and a short scepter. A thriving vineyard and village behind, prosperity and responsible stewardship."
+    }
+  ]
+}

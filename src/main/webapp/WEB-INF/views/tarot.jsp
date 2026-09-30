@@ -23,7 +23,6 @@
     <nav aria-label="주 메뉴"><a href="${ctx}/#games" aria-current="page">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
 </header>
 <main id="tr-main" class="tr-page" tabindex="-1" data-tarot>
-    <%@ include file="partials/tarot-art.jspf" %>
     <div class="tr-heading">
         <a class="text-button" href="${ctx}/#games">← 게임 라운지</a>
         <span class="tr-eyebrow">THE TRAVEL TAROT · 78 CARDS</span>
@@ -42,7 +41,7 @@
             <li><b>뒤집기</b><span>떠나는 마음 → 여행의 모습 → 만나게 될 곳, 순서대로 한 장씩 뒤집어요.</span></li>
             <li><b>읽기</b><span>세 장의 뜻과 메이저 카드 수, 많이 나온 원소를 함께 읽고, 카드가 고른 테마로 여행지를 찾아요.</span></li>
         </ol>
-        <p class="tr-credit">카드 구성과 정·역방향 키워드는 라이더–웨이트 체계의 전통 의미를 따르고, 그림과 여행 풀이는 감감이 새로 만들었어요. 덱을 섞고 뽑는 판정은 모두 서버에서 하며, 카드는 뒤집기 전까지 화면에 보내지 않아요. 재미로 즐기는 여행 놀이예요.</p>
+        <p class="tr-credit">카드 구성과 정·역방향 키워드는 라이더–웨이트 체계의 전통 의미를 따라요. 클래식과 귀여운 버전은 각각 78장으로, 카드의 상징과 한국의 여행 풍경을 담아 AI로 새로 만들었어요. 그림을 바꿔도 카드의 뜻은 같아요. 여행 풀이는 감감이 준비했으며, 재미로 즐기는 여행 놀이예요.</p>
     </section>
 </main>
 <footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><span>MADE FOR YOUR NEXT TRIP ↗</span></footer>

@@ -19,7 +19,7 @@
   3. **세 장 뽑기**: 78장을 부채꼴로 펼치면 세 장을 차례로 뽑아 "떠나는 마음 / 여행의 모습 / 만나게 될 곳" 칸에 엎어 둡니다. 브라우저는 뽑은 **자리**만 보내고, 어떤 카드인지는 뒤집을 때 처음 화면에 나갑니다.
   4. **뒤집기**: 1번 칸부터 순서대로 뒤집습니다(순서를 어긴 요청은 409). 역방향은 카드를 180° 돌려 보여주고 역방향 키워드로 읽습니다.
   5. **읽기**: 칸마다 전통 키워드와 여행 풀이를 보여주고, 메이저 카드 수·두 장 이상 나온 수트(원소)·역방향 수로 전체 흐름을 읽습니다. 세 장의 테마를 칸 무게(1 : 1.5 : 2)로 합쳐 상위 3개 테마로 `TAROT` 추천을 만들고 `/#result`로 이동합니다(결과에 "오늘의 카드: 바보 · 컵 3(역) · 별" 표시).
-  - 카드 그림은 메이저 22장은 전통 도상의 핵심 상징(바보의 절벽, 마법사의 무한대, 탑의 번개 등)을 SVG로 새로 그렸고, 마이너는 실제 덱처럼 수트 기호 배치(에이스~10)와 궁정 표식(시종·기사·여왕·왕)으로 그립니다. 뒷면은 상하 대칭이라 뒷면으로 역방향을 알 수 없습니다.
+  - 카드 앞면 78장은 전통 상징과 한국의 여행 풍경을 결합해 AI로 만든 개별 일러스트입니다. 남색·금색·아이보리 화풍을 공유하며, 카드 ID와 일치하는 로컬 JPEG를 표시합니다. 화면에는 뒤집은 카드만 로드하고, 역방향은 이미지 전체를 180° 회전합니다. 제작 프롬프트와 파일 목록은 `doce/TAROT_ART.md`에 정리했습니다. 뒷면은 상하 대칭이라 뒷면으로 역방향을 알 수 없습니다.
   - JavaScript가 꺼져 있어도 모든 단계가 폼 제출(PRG)로 진행됩니다. 스크립트는 테이블 조각을 새로고침 없이 바꾸고 부채꼴에서 ←/→ 이동을 돕습니다. 예전 8장 카드(`cardId`) 추천 API는 호환을 위해 남겨 두었습니다.
 
 룰렛·스토리는 공통 결과창에서 게임 결과를 확인한 다음 추천 여행지로 이동합니다. 추천 결과 보관과 회원별 접근 권한은 기존 구현을 사용합니다.
@@ -97,7 +97,7 @@
 | `src/main/java/com/gogo/controller/TarotServlet.java` | `/tarot` 페이지와 섞기·떼기·뽑기·뒤집기·역방향·여행지 보기·새로 시작 요청 |
 | `src/main/java/com/gogo/service/TarotDeck.java`, `TarotGame.java` | 78장 정의(키워드·여행 풀이·테마·수트 기호 배치), 섞기·떼기·뽑기·뒤집기 규칙, 테마·전체 읽기, 추천 요청 본문 |
 | `src/main/java/com/gogo/model/TarotCard.java`, `TarotReading.java` | 카드 정의, 세션에 저장되는 한 판(덱 순서·방향·스프레드) |
-| `src/main/webapp/WEB-INF/views/tarot.jsp`, `tarot-table.jsp`, `partials/tarot-table.jspf`, `tarot-face.jspf`, `tarot-art.jspf` | 타로 페이지, fetch 응답 조각, 테이블, 카드 앞면, 카드 그림 심볼 |
+| `src/main/webapp/WEB-INF/views/tarot.jsp`, `tarot-table.jsp`, `partials/tarot-table.jspf`, `tarot-face.jspf` | 타로 페이지, fetch 응답 조각, 테이블, 카드 앞면 |
 | `src/main/webapp/assets/js/tarot.js`, `assets/css/tarot.css`, `assets/images/tarot-back.svg` | 테이블 교체·키보드 이동, 화면·연출, 카드 뒷면 |
 | `src/test/java/com/gogo/service/TarotGameTest.java` | 78장 구성, 섞기·떼기 후에도 카드가 한 번씩, 뒤집기 전 비공개와 순서, 역방향, 테마 무게 |
 | `src/main/webapp/WEB-INF/views/partials/games.jspf` | 룰렛·스토리 화면 및 공통 결과 dialog |

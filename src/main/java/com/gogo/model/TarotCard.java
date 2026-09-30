@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * 타로 카드 한 장의 정의 (78장 중 하나). JSP가 EL로 읽도록 getter를 둔다.
- * 메이저 아르카나는 artId로 그림 심볼을, 마이너 아르카나는 수트 기호(pips)와 궁정 카드 표식으로 그린다.
+ * 각 카드의 전용 일러스트는 카드 ID와 같은 파일 이름으로 제공한다.
  */
 public final class TarotCard {
     /** 마이너 카드 그림의 수트 기호 한 개 위치 (카드 그림 영역 96×136 기준). */
@@ -48,6 +48,8 @@ public final class TarotCard {
     public String getNumeral() { return numeral; }
     public String getName() { return name; }
     public String getEnglish() { return english; }
+    /** 컨텍스트 경로를 제외한 카드 전용 일러스트 경로. */
+    public String getImagePath() { return "/assets/images/tarot/" + id + ".jpg"; }
     /** 정방향 키워드. */
     public String getUpright() { return upright; }
     /** 역방향 키워드. */
@@ -60,6 +62,4 @@ public final class TarotCard {
     public String getCourt() { return court; }
     public boolean isAce() { return !isMajor() && number == 1; }
     public List<Pip> getPips() { return pips; }
-    /** 그림 심볼 ID (tarot-art.jspf). 메이저는 ta-0~ta-21, 마이너는 수트 기호 ts-wands 등. */
-    public String getArtId() { return isMajor() ? "ta-" + number : "ts-" + suit.toLowerCase(java.util.Locale.ROOT); }
 }

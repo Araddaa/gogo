@@ -1,0 +1,17 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "edits": [
+    {
+      "id": "S09",
+      "prompt": "Precise object-count correction to this Nine of Swords tarot illustration. Keep the exact existing portrait composition, person, bed, cat, Korean coastal window landscape, navy/ivory/gold gouache texture and frame. The wall currently shows eight horizontal swords. Add exactly one matching horizontal sword to the empty strip of wall immediately below the lowest sword and above the person's hair, so there are exactly NINE clearly separate horizontal swords in nine rows. Keep every other part unchanged. No letters, numbers, text or watermark."
+    },
+    {
+      "id": "S10",
+      "prompt": "Precise object-count correction to this Ten of Swords tarot illustration. Preserve the existing sunrise Korean coast, abandoned navy cloak, backpack, gold border and painting style. There are currently ELEVEN upright swords. Remove ONLY the short sword at front-right (the small sword between the tall right-of-center sword and the next leaning sword, approximately 66 percent across and 47 percent down). Fill that one sword's area with continuous landscape/sand. Leave exactly TEN visible swords, all other ten unchanged. No other changes, no text, numbers or watermark."
+    },
+    {
+      "id": "P06",
+      "prompt": "Precise object-count correction to this Six of Pentacles tarot illustration. Keep the exact Korean village scene, three main people, scale, dog, frame, color and gouache texture. Keep ONLY the six main star coins: four large floating pentacles (two top, two middle) and the two coins being offered/held by the recipients. Remove the coins from both balance scale dishes; make the dishes empty plain gold with no star or coin pattern. Close the foreground cloth money sack with tied plain cloth so no coins or stars are visible inside. Remove the tiny round star medallion hanging from the central person's belt, replacing with a plain cloth knot. The finished image must contain exactly SIX pentacle coins total. Preserve all other art. No text, letters, numbers or watermark."
+    }
+  ]
+}

@@ -19,6 +19,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script src="${ctx}/assets/js/header.js" defer></script>
     <script src="${ctx}/assets/js/route-map.js" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
 </header>
 <main id="rt-main" class="rt-page" tabindex="-1">
     <a class="text-button" href="${backUrl}">← ${empty savedId ? '추천 결과로' : '보관함으로'}</a>
+    <button type="button" class="egg-trigger egg-route" data-egg="route" aria-label="작은 산책 발자국" title="지도 밖으로 한 걸음">↝</button>
 <c:choose>
 <c:when test="${not empty problem}">
     <section class="rt-empty">
@@ -150,6 +152,6 @@
 </c:otherwise>
 </c:choose>
 </main>
-<footer class="site-footer"><span><b>감감</b> gogo</span><span>지도 · 통계청 SGIS 경계(공공누리 제1유형), vuski/admdongkor(CC BY 4.0)</span><span>MADE FOR YOUR NEXT TRIP ↗</span></footer>
+<footer class="site-footer"><span><b>감감</b> gogo</span><span>지도 · 통계청 SGIS 경계(공공누리 제1유형), vuski/admdongkor(CC BY 4.0)</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

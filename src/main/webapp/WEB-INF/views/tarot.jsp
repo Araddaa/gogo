@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/tarot.css?v=20260930-result-cue-2">
     <script src="${ctx}/assets/js/header.js" defer></script>
     <script src="${ctx}/assets/js/tarot.js?v=20260930-fan-focus-1" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body class="tr-body">
@@ -28,7 +29,7 @@
     <%@ include file="partials/tarot-table.jspf" %>
 
     <section class="tr-how" aria-labelledby="tr-how-title">
-        <h2 id="tr-how-title">실제 타로처럼 진행해요</h2>
+        <h2 id="tr-how-title">실제 타로처럼 진행해요 <button type="button" class="egg-trigger" data-egg="tarot" aria-label="타로 테이블의 작은 달" title="덱 너머에도 이야기가 있을까요?">☾</button></h2>
         <ol>
             <li><b>섞기</b><span>마음이 가라앉을 때까지 카드를 섞어요.</span></li>
             <li><b>떼기</b><span>세 더미 중 하나를 골라 맨 위로 올려요.</span></li>
@@ -39,6 +40,6 @@
         <p class="tr-credit">라이더–웨이트 체계의 78장으로 즐기는 여행 놀이예요. 카드 그림은 AI로 만들었으며, 두 그림 버전의 카드 뜻은 같아요.</p>
     </section>
 </main>
-<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><span>MADE FOR YOUR NEXT TRIP ↗</span></footer>
+<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

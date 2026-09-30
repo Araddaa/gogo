@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/dart-board.css">
     <script src="${ctx}/assets/js/header.js" defer></script>
     <script src="${ctx}/assets/js/dart-board.js" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body data-context="${ctx}">
@@ -31,7 +32,7 @@
     <div class="db-heading">
         <a class="text-button" href="${ctx}/#games">← 게임 라운지</a>
         <div>
-            <span class="sticker">세 발, 세 장의 티켓</span>
+            <span class="sticker">세 발, 세 장의 티켓 <button type="button" class="egg-trigger" data-egg="dart" aria-label="여행 나침반" title="가끔은 마음이 가는 쪽으로">⌖</button></span>
             <h1>감감 <mark>다트 여행 지도</mark></h1>
             <p>지도 아래 다트를 손으로 잡아 뒤로 당겼다가 놓아보세요. 당긴 반대 방향으로 날아가 꽂힌 곳이 여행 티켓이 돼요. 세 번 던져 모은 티켓 중 한 장을 골라 떠나세요.</p>
         </div>
@@ -110,6 +111,6 @@
         <p class="db-credit">지도 · 통계청 SGIS 행정구역 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 데이터(CC BY 4.0), 주변국 윤곽 Natural Earth. 여행 놀이용 지도로 공식 경계 판정이 아니에요.</p>
     </section>
 </main>
-<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><span>MADE FOR YOUR NEXT TRIP ↗</span></footer>
+<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

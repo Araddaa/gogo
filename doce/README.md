@@ -8,6 +8,7 @@
 | [API_SPEC.md](API_SPEC.md) | Servlet JSON API 초안 |
 | [GAME_API_SPEC.md](GAME_API_SPEC.md) | 현재 코드 기준 다트·룰렛·타로·MBTI 게임 API 명세 |
 | [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) | 2주 구현·QA 체크리스트 |
+| [EASTER_EGGS.md](EASTER_EGGS.md) | 숨은 여행 수첩·이스터에그 입구와 검증 (개발용 스포일러) |
 
 **원본 PDF (로컬):**
 

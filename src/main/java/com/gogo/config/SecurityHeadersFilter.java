@@ -4,6 +4,9 @@ import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import com.gogo.service.RememberMeService;
+import jakarta.servlet.http.HttpServletRequest;
+import java.sql.SQLException;
 
 /**
  * 모든 응답에 붙이는 기본 보안 헤더.
@@ -15,6 +18,7 @@ import java.io.IOException;
  */
 @WebFilter("/*")
 public class SecurityHeadersFilter implements Filter {
+    private final RememberMeService remember=new RememberMeService();
     @Override public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         if (response instanceof HttpServletResponse http) {
             http.setHeader("X-Content-Type-Options", "nosniff");
@@ -22,6 +26,14 @@ public class SecurityHeadersFilter implements Filter {
             http.setHeader("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
             http.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
             http.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        }
+        if(request instanceof HttpServletRequest req && response instanceof HttpServletResponse resp) {
+            try{remember.restore(req,resp);}
+            catch(SQLException e){
+                if(req.getRequestURI().startsWith(req.getContextPath()+"/api/"))ApiFilter.databaseError(resp,e);
+                else resp.sendError(503);
+                return;
+            }
         }
         chain.doFilter(request, response);
     }

@@ -250,8 +250,26 @@
     function openLogin(callback) {
         afterLogin = callback; register = false; setAuthMode(); $('#login-dialog').showModal();
     }
+    function rememberedLoginId() {
+        try {
+            const value = localStorage.getItem('gogo-remembered-login-id') || '';
+            return /^[a-z0-9_]{3,40}$/.test(value) ? value : '';
+        } catch (_) { return ''; }
+    }
+    function rememberLoginId(loginId, remember) {
+        try {
+            if (remember && /^[a-z0-9_]{3,40}$/.test(loginId)) localStorage.setItem('gogo-remembered-login-id', loginId);
+            else localStorage.removeItem('gogo-remembered-login-id');
+        } catch (_) { /* Storage can be disabled; signing in must still work. */ }
+    }
     function setAuthMode() {
         $('#login-form').reset(); $('#login-error').textContent = ''; $('#nickname-field').hidden = !register; $('#nickname').required = register;
+        const rememberedId = register ? '' : rememberedLoginId();
+        $('#login-id').value = rememberedId;
+        $('#remember-id').checked = !!rememberedId;
+        $('#auto-login').checked = false;
+        $('#login-options').hidden = register;
+        $('#login-options-note').hidden = register;
         $('#password').autocomplete = register ? 'new-password' : 'current-password';
         $('#login-title').textContent = register ? '반가워요, 새로운 여행자님.' : '다음 여행을, 함께 발견해요.';
         $('#login-submit').textContent = register ? '회원가입하고 시작하기 →' : '로그인 →';
@@ -428,13 +446,19 @@
     $('#profile-button').addEventListener('click',()=>{if(user){$('#account-title').textContent=`${user.nickname}님, 반가워요.`;$('#account-dialog').showModal();}else openLogin(()=>{});});
     $('#mypage-login').addEventListener('click',()=>openLogin(loadMyPage));
     $('#auth-toggle').addEventListener('click',()=>{register=!register;setAuthMode();});
+    $('#remember-id').addEventListener('change',event=>{if(!event.currentTarget.checked)rememberLoginId('',false);});
     $('#continue-guest').addEventListener('click',()=>{$('#login-dialog').close();afterLogin=null;if(current==='start')go('preferences');});
     $$('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
     $('#login-form').addEventListener('submit',async event=>{
         event.preventDefault(); $('#login-submit').disabled=true; $('#login-error').textContent='';
         try{
+            const isRegister=register;
             const data=Object.fromEntries(new FormData(event.currentTarget));
-            const response=await api(`/auth/${register?'register':'login'}`,data);user=response.user;csrf=response.csrfToken;restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
+            data.rememberMe=!isRegister&&$('#auto-login').checked;
+            const rememberId=!isRegister&&$('#remember-id').checked;
+            const response=await api(`/auth/${isRegister?'register':'login'}`,data);
+            if(!isRegister)rememberLoginId(response.user.loginId,rememberId);
+            user=response.user;csrf=response.csrfToken;restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
             const callback=afterLogin;afterLogin=null;if(callback)await callback();
         }catch(error){$('#login-error').textContent=error.message;}
         finally{$('#login-submit').disabled=false;}
@@ -460,6 +484,7 @@
         });
     }
     bindAccountForm('#change-id-form', '/auth/change-id', data => data.newLoginId.trim().toLowerCase() === user?.loginId ? '현재 아이디와 다른 아이디를 입력해 주세요.' : '', async response => {
+        if(rememberedLoginId()===user?.loginId)rememberLoginId(response.user.loginId,true);
         user = response.user;
         updateAccount();
         await loadMyPage();
@@ -470,6 +495,7 @@
         location.replace(`${context}/#start`);
     });
     bindAccountForm('#deactivate-account-form', '/auth/deactivate-account', data => data.confirmation !== '탈퇴' ? '확인란에 ‘탈퇴’를 입력해 주세요.' : !window.confirm('정말 계정을 비활성화할까요? 로그인할 수 없게 되지만 저장한 데이터는 DB에 남습니다.') ? '회원 탈퇴를 취소했어요.' : '', async () => {
+        rememberLoginId('',false);
         sessionStorage.setItem('gogo-account-notice', '계정이 비활성화됐어요.');
         location.replace(`${context}/#start`);
     });

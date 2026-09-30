@@ -94,7 +94,7 @@ body:has(.start-page.is-full-photo-mode[data-photo-tone="dark"]:not([hidden])) .
 .start-page.is-full-photo-mode .hero-photo { z-index:0; }
 .start-page.is-full-photo-mode .hero-photo,.start-page.is-full-photo-mode .hero-visual:before,.start-page.is-full-photo-mode .hero-visual:after { -webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%); mask-image:linear-gradient(to bottom,#000 78%,transparent 100%); }
 .start-page.is-full-photo-mode .hero-visual:before,.start-page.is-full-photo-mode .hero-visual:after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; transition:opacity .85s ease; }
-.start-page.is-full-photo-mode .hero-visual:before { background:linear-gradient(90deg,#fbfaf5eb 0%,#fbfaf5c9 36%,#fbfaf52b 72%,#fbfaf514 100%); opacity:0; }
+.start-page.is-full-photo-mode .hero-visual:before { background:linear-gradient(90deg,#edf0e3a6 0%,#edf0e373 32%,#edf0e31f 62%,transparent 82%); opacity:0; }
 .start-page.is-full-photo-mode .hero-visual:after { background:linear-gradient(90deg,#071610d9 0%,#071610aa 34%,#07161033 68%,#07161019 100%); opacity:1; }
 .start-page.is-full-photo-mode[data-photo-tone="dark"] .hero-visual:before { opacity:1; }
 .start-page.is-full-photo-mode[data-photo-tone="dark"] .hero-visual:after { opacity:0; }
@@ -172,6 +172,18 @@ legend small { display:block; font-size:11px; font-weight:400; color:var(--muted
 .mini-wheel b { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; background:var(--ink); color:white; font-size:15px; }
 .question-art b { width:115px; height:115px; background:var(--green); color:white; font-size:84px; text-align:center; line-height:1.35; border-radius:45px; transform:rotate(-13deg); font-weight:500; }
 .question-art span { position:absolute; right:5px; top:35px; font-size:65px; color:#b5d961; transform:rotate(15deg); }
+.mbti-card { background:linear-gradient(145deg,#e3f0df,#d4e9de); }
+.journal-art .journal-book { width:130px; height:164px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:18px 12px 16px 19px; background:#fffdf0; border:1px solid #416854; border-radius:5px 12px 12px 5px; box-shadow:4px 5px 0 #90b29b; transform:rotate(-10deg); transition:transform .3s ease; color:#365b46; }
+.journal-book:before { content:''; position:absolute; top:0; bottom:0; left:9px; border-left:1px dashed #a3b299; }
+.journal-book>small { font:7px/1.5 monospace; letter-spacing:1px; text-align:center; }
+.journal-book-symbol { display:grid; place-items:center; width:61px; height:61px; border-radius:50%; border:1px dashed #8caa72; background:#e5f1cc; font-size:43px; line-height:1; }
+.journal-book-line { display:block; height:1px; width:64px; background:#b9c7ae; }.journal-book-line.short { width:42px; }
+.journal-book-footer { display:flex; align-items:center; gap:8px; font-size:7px; margin-top:4px; }.journal-book-footer i { font:italic 10px Georgia,serif; }
+.journal-sticker { position:absolute; padding:7px 10px; border:1px solid #52755d; border-radius:7px; color:#244934; font-size:10px; box-shadow:2px 3px 0 #36574318; }
+.journal-sticker.rhythm { left:0; top:36px; background:#fffdf4; transform:rotate(-10deg); }.journal-sticker.discovery { right:0; bottom:35px; background:var(--lime); transform:rotate(8deg); }
+.mbti-card:hover .journal-book,.mbti-card:focus-visible .journal-book { transform:rotate(-4deg) translateY(-3px); }
+@media(max-width:760px) { .journal-art .journal-book { width:100px; height:125px; gap:6px; padding:12px 8px 11px 15px; }.journal-book>small { font-size:5px; }.journal-book-symbol { width:43px; height:43px; font-size:32px; }.journal-book-footer { font-size:5px; gap:4px; }.journal-book-footer i { font-size:8px; }.journal-book-line { width:50px; }.journal-book-line.short { width:32px; }.journal-sticker { font-size:8px; padding:5px 7px; }.journal-sticker.rhythm { top:17px; }.journal-sticker.discovery { bottom:17px; } }
+@media(prefers-reduced-motion:reduce) { .journal-art .journal-book { transition:none; } }
 .mini-tarot b,.mini-tarot i { position:absolute; width:100px; height:143px; border-radius:10px; border:1px solid var(--ink); box-shadow:inset 0 0 0 5px #b7a1e1; background:#8764cf; display:grid; place-items:center; font-size:50px; color:var(--lime); }
 .mini-tarot i { transform:rotate(-16deg) translateX(-14px); }.mini-tarot b { transform:rotate(10deg) translateX(14px); }
 .game-card-bottom { display:flex; justify-content:space-between; align-items:flex-end; gap:6px; }.game-card-bottom small { font-size:10px; color:#727d75; }.game-card h2 { margin:6px 0 0; font-size:20px; font-weight:600; letter-spacing:-1.2px; }

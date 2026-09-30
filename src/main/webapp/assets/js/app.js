@@ -27,20 +27,28 @@
         INTJ: '숲길의 이야기를 찾는 여행자', INTP: '숲과 바다 사이를 걷는 여행자',
         INFJ: '풍경과 한 끼를 기억하는 여행자', INFP: '초록빛 쉼표를 찾는 여행자'
     };
-    // The server scores three questions per EI / SN / TF / JP axis in this exact order.
+    // Pool: five questions per EI / SN / TF / JP axis. The game draws three per axis.
     const questions = [
         ['여행지에서 처음 만난 사람들과, 나는?', '먼저 말을 걸며 이야기를 나눈다', '혼자 풍경을 느끼는 시간이 좋다'],
         ['충전이 필요한 주말, 더 끌리는 여행은?', '친구들과 활기차게 돌아다니기', '나만의 조용한 시간을 즐기기'],
         ['새로운 동네에 도착했다면?', '사람들이 모이는 거리를 찾아간다', '한적한 골목부터 걸어본다'],
+        ['게스트하우스에서 저녁 모임에 초대받았다면?', '다른 여행자들과 어울리며 이야기를 나눈다', '내 공간에서 하루를 조용히 정리한다'],
+        ['멋진 풍경을 마주한 순간, 더 하고 싶은 것은?', '누군가와 감탄을 나누며 함께 즐기기', '혼자 충분히 바라보며 마음에 담기'],
         ['여행지를 고를 때 먼저 보는 것은?', '구체적인 동선과 편의시설', '그곳에서 상상되는 새로운 경험'],
         ['기억에 오래 남는 여행 이야기는?', '직접 맛본 음식과 눈앞의 풍경', '그 여행에서 떠오른 생각과 영감'],
         ['처음 보는 장소를 발견하면?', '어떤 곳인지 안내문부터 읽는다', '이곳에 담긴 이야기를 상상한다'],
+        ['오래된 건물 앞에서 내 시선이 머무는 곳은?', '벽돌의 질감과 창문의 모양 같은 세부 모습', '이곳에서 살았을 사람들의 이야기'],
+        ['여행을 마치고 한 장의 기록을 남긴다면?', '다녀온 장소와 맛본 음식을 자세히 적는다', '여행에서 떠오른 생각과 의미를 적는다'],
         ['여행 계획이 갑자기 바뀐다면?', '가능한 대안을 비교해 결정한다', '함께 간 사람들의 마음부터 살핀다'],
         ['친구에게 여행지를 추천한다면?', '교통과 장점을 정리해서 설명한다', '내가 느꼈던 감동을 전한다'],
         ['둘 중 하나만 갈 수 있다면?', '시간을 효율적으로 쓸 수 있는 곳', '왠지 더 마음이 끌리는 곳'],
+        ['동행과 가고 싶은 장소가 다를 때, 나는?', '이동 시간과 비용을 비교해 합리적으로 정한다', '서로 왜 가고 싶은지 마음을 먼저 들어본다'],
+        ['친구가 여행 중 실수해서 속상해한다면?', '지금 해결할 수 있는 방법부터 함께 찾는다', '속상한 마음부터 들어주고 다독인다'],
         ['여행 전날 밤의 나는?', '일정과 준비물을 한 번 더 확인한다', '큰 방향만 정하고 내일을 기대한다'],
         ['예약한 카페로 가는 길에 멋진 골목이 보이면?', '계획대로 카페에 먼저 간다', '골목을 구경하고 일정을 바꾼다'],
-        ['가장 편안한 여행의 모습은?', '하루의 동선이 정해져 있는 여행', '그날의 기분에 따라 움직이는 여행']
+        ['가장 편안한 여행의 모습은?', '하루의 동선이 정해져 있는 여행', '그날의 기분에 따라 움직이는 여행'],
+        ['인기 있는 식당을 가보고 싶다면?', '미리 예약하고 방문 시간을 정해 둔다', '근처에 갔을 때 상황을 보고 들른다'],
+        ['여행 마지막 날, 시간이 두 시간 남았다면?', '미리 정해 둔 마지막 코스를 마무리한다', '그때 눈에 들어오는 곳으로 발걸음을 옮긴다']
     ];
     const conditionFields = [
         ['periodCode', '기간', [['DAY_TRIP', '당일'], ['ONE_NIGHT', '1박 2일'], ['TWO_NIGHTS', '2박 3일'], ['LONG_TRIP', '3박 이상']], 'ONE_NIGHT'],
@@ -53,8 +61,6 @@
     let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
     let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null;
     let register = false, afterLogin = null, toastTimer;
-    const topbar = $('.topbar');
-    let lastScrollY = window.scrollY, scrollDirection = 0, scrollDistance = 0;
     const heroSlides = [
         { region:'부산', title:'부산의 골목에서', index:'01 — BUSAN, KOREA', image:`${context}/assets/images/busan-village.jpg`, alt:'부산의 알록달록한 산복마을 풍경', tone:'light' },
         { region:'서울', title:'서울의 밤거리에서', index:'02 — SEOUL, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Seoul%2C_South_Korea_%28Unsplash%29.jpg/1920px-Seoul%2C_South_Korea_%28Unsplash%29.jpg', alt:'밤에 빛나는 서울 도심 풍경', credit:'Alexandre Chambon · CC0', source:'https://commons.wikimedia.org/wiki/File:Seoul,_South_Korea_(Unsplash).jpg', tone:'light' },
@@ -152,23 +158,6 @@
         finally { button.disabled = false; }
     }
     function go(screen) { if (location.hash === `#${screen}`) route(); else location.hash = screen; }
-    function updateHeaderVisibility() {
-        const y = Math.max(0, window.scrollY);
-        const delta = y - lastScrollY;
-        lastScrollY = y;
-        if (y <= 12) {
-            topbar.classList.remove('is-scroll-hidden');
-            scrollDirection = 0;
-            scrollDistance = 0;
-            return;
-        }
-        if (Math.abs(delta) < 1) return;
-        const direction = Math.sign(delta);
-        if (direction !== scrollDirection) { scrollDirection = direction; scrollDistance = 0; }
-        scrollDistance += Math.abs(delta);
-        if (direction > 0 && y > topbar.offsetHeight - 12 && scrollDistance > 20 && !topbar.contains(document.activeElement)) topbar.classList.add('is-scroll-hidden');
-        if (direction < 0 && scrollDistance > 12) topbar.classList.remove('is-scroll-hidden');
-    }
     function route() {
         let screen = location.hash.slice(1) || 'start';
         if (screen === 'main-content') { $('#main-content').focus(); return; }
@@ -184,10 +173,7 @@
         if (screen === 'mypage') loadMyPage();
         document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
-        topbar.classList.remove('is-scroll-hidden');
-        lastScrollY = 0;
-        scrollDirection = 0;
-        scrollDistance = 0;
+        window.GogoHeader?.reset();
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
     }
     function preferences() { return Object.fromEntries(themes.map(([id]) => [id, $(`input[name="preference"][value="${id}"]`).checked ? 2 : 0])); }
@@ -256,6 +242,7 @@
         $('#profile-label').textContent = user ? `${user.nickname}님` : '로그인';
         $('#profile-button').setAttribute('aria-label',user ? '내 계정' : '로그인');
         $('#start-login').textContent = user ? '나의 여행 시작하기 →' : '로그인하고 시작하기 →';
+        $('#start-guest').hidden = Boolean(user);
         $('#save-result').textContent = savedResultId ? '보관한 여행 보기 →' : user ? '여행 보관하기 ♡' : '로그인하고 보관하기 ♡';
         // 보관함에서 연 결과는 그 보관 항목으로, 방금 받은 결과는 세션의 추천으로 루트를 짠다 (/route JSP).
         $('#result-route').href = `${context}/route${savedResultId ? `?saved=${savedResultId}` : ''}`;
@@ -495,8 +482,6 @@
     $$('[data-archive-filter]').forEach(button=>button.addEventListener('click',()=>{archiveFilter=button.dataset.archiveFilter;$$('[data-archive-filter]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));renderArchive();}));
     $('#retry-connection').addEventListener('click',initialize);
     window.addEventListener('hashchange',route);
-    window.addEventListener('scroll',updateHeaderVisibility,{ passive:true });
-    topbar.addEventListener('focusin',()=>topbar.classList.remove('is-scroll-hidden'));
     initForms();
     arcade = window.createGogoArcade({
         getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,

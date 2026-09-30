@@ -102,6 +102,7 @@
             </c:if>
 
             <c:if test="${stage == 'READ'}">
+                <a class="tr-result-cue" href="#tr-reading-title"><span>카드가 들려주는 여행 결과</span><b>아래로 스크롤해 확인하세요 <i aria-hidden="true">↓</i></b></a>
                 <section class="tr-reading" aria-labelledby="tr-reading-title">
                     <h3 id="tr-reading-title">세 장이 들려주는 여행</h3>
                     <ul><c:forEach items="${insights}" var="line"><li><c:out value="${line}"/></li></c:forEach></ul>

@@ -9,6 +9,16 @@
 
     function live(text) { const el = document.getElementById('tr-live'); if (el) el.textContent = text; }
 
+    // 서버가 직접 알린 실패(text/plain)만 그대로 보여 준다. 에러 페이지 HTML이 안내 문구 자리에 찍히지 않게 한다.
+    class ShownError extends Error {}
+    function failure(response, text) {
+        const plain = (response.headers?.get('Content-Type') || '').startsWith('text/plain');
+        if (plain && text.trim()) return new ShownError(text.trim());
+        return new ShownError(response.status >= 500
+            ? '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
+            : '요청을 처리하지 못했어요. 화면을 새로 고친 뒤 다시 시도해 주세요.');
+    }
+
     // 원래부터 잠긴 버튼(첫 섞기 전의 '떼기' 등)은 요청이 끝나도 잠긴 상태로 둔다.
     function lockTable(table) {
         const buttons = [...table.querySelectorAll('button:not(:disabled)')];
@@ -83,11 +93,11 @@
         try {
             const response = await fetch(form.action, { method: 'POST', body, headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
             const text = await response.text();
-            if (!response.ok) throw new Error(text || '잠시 후 다시 시도해 주세요.');
+            if (!response.ok) throw failure(response, text);
             const holder = document.createElement('div');
             holder.innerHTML = text.trim();
             next = holder.querySelector('#tr-table');
-            if (!next) throw new Error('화면을 새로 고쳐 주세요.');
+            if (!next) throw new ShownError('화면을 새로 고쳐 주세요.');
             const top = table.getBoundingClientRect().top;
             unlock();
             unlock = lockTable(next);
@@ -97,7 +107,8 @@
             if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
             await shuffleDeck(next);
         } catch (error) {
-            live(error.message);
+            // 연결이 끊긴 경우 등 브라우저 오류('Failed to fetch')는 사용자용 문구로 바꾼다.
+            live(error instanceof ShownError ? error.message : '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
         } finally {
             unlock();
             form.classList.remove('busy');

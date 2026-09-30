@@ -17,3 +17,10 @@
 /output/
 /.doc_build/
 /.ppt_build/
+
+# SLM models, licensed corpora, reviewed datasets and experiment outputs
+/ai/.venv/
+/ai/data/
+/ai/models/
+/ai/runs/
+__pycache__/

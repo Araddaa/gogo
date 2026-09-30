@@ -341,6 +341,15 @@
         $('#result-title').replaceChildren(document.createTextNode('이번 여행은,'),document.createElement('br'),document.createTextNode(`${top.name} 어때요?`));
         $('#result-description').textContent = top.reasons.join(' ');
         const summary = value.gameSummary;
+        const tarot = summary.slm;
+        $('#result-tarot-reading').hidden = !tarot;
+        $('#result-tarot-overall').textContent = tarot?.overallReading || '';
+        $('#result-tarot-cards').replaceChildren(...(tarot?.cardReadings || []).map(reading => {
+            const card = node('article','detail-reasons');
+            const name = summary.spread?.find(item=>item.cardId===reading.cardId)?.name || reading.cardId;
+            card.append(node('h3','',`${reading.position} · ${name} ${reading.reversed ? '역방향' : '정방향'}`),node('p','',reading.text));
+            return card;
+        }));
         const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
         $('#result-reason').textContent = `${detail} · 조건에 맞는 여행지 ${value.candidates.length}곳`;
         $('#result-score').textContent = top.score === null ? '새로운 여행 발견' : `추천 점수 ${top.score}/100`;

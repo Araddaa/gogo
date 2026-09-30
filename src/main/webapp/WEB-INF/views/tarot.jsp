@@ -12,7 +12,7 @@
     <title>여행 타로 · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/tarot.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/tarot.css?v=20260930-art-compact">
     <script src="${ctx}/assets/js/tarot.js" defer></script>
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>

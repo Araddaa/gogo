@@ -3,20 +3,19 @@
 <c:set var="stage" value="${reading.stage.name()}" />
 <c:set var="stepIndex" value="${stage == 'SHUFFLE' ? 0 : stage == 'CUTTING' ? 1 : stage == 'SPREAD' ? 2 : stage == 'REVEAL' ? 3 : 4}" />
 <div id="tr-table" class="tr-table" data-stage="${stage}" data-fresh="${styleChanged ? '' : reading.fresh}" data-art-style="${artStyle.id}">
+    <%-- 카드 그림 토글: 테이블 오른쪽 위. 누른 쪽 그림으로 바로 바뀌고 진행 상태는 그대로다. --%>
     <form class="tr-art-form" method="post" action="${ctx}/tarot/style" data-art-style-form>
         <input type="hidden" name="_csrf" value="${csrf}">
-        <fieldset id="tr-art-style" class="tr-art-style" tabindex="-1" aria-describedby="tr-art-hint">
-            <legend>카드 그림</legend>
-            <div class="tr-art-options">
+        <fieldset id="tr-art-style" class="tr-art-style" tabindex="-1" aria-describedby="tr-art-hint" title="그림을 바꿔도 카드와 해석은 같아요.">
+            <legend class="tr-art-label">카드 그림</legend>
+            <div class="tr-art-toggle">
                 <c:forEach items="${artStyles}" var="style">
-                    <button class="tr-art-choice" name="style" value="${style.id}" aria-pressed="${style.id == artStyle.id}" aria-label="${style.label} 카드 그림 선택">
-                        <img src="${ctx}${style.previewImagePath}" alt="" width="42" height="70" decoding="async">
-                        <span><b>${style.label}</b><small>${style.description}</small></span>
-                        <span class="tr-art-check" aria-hidden="true">✓</span>
+                    <button class="tr-art-choice" name="style" value="${style.id}" aria-pressed="${style.id == artStyle.id}" aria-label="${style.label} 카드 그림 선택" title="${style.description}">
+                        <img src="${ctx}${style.previewImagePath}" alt="" width="12" height="20" decoding="async">${style.label}
                     </button>
                 </c:forEach>
             </div>
-            <p id="tr-art-hint">그림을 바꿔도 카드와 해석은 같아요.</p>
+            <p id="tr-art-hint" class="tr-sr">그림을 바꿔도 카드와 해석은 같아요.</p>
         </fieldset>
     </form>
     <ol class="tr-steps" aria-label="진행 단계">

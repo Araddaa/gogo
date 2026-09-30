@@ -1,0 +1,307 @@
+'use strict';
+// 감감은 화면 가장자리를 산책한다. 게임·계정·추천 데이터에는 접근하지 않는다.
+(() => {
+    if (document.getElementById('gm-roamer')) return;
+    const context = document.currentScript?.dataset.context ?? '';
+    const storageKey = 'gogo.mascot.v1';
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const small = matchMedia('(max-width: 760px)');
+    let settings = { paused: false, hidden: false };
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (saved) settings = { paused: saved.paused === true, hidden: saved.hidden === true };
+    } catch { /* 브라우저 저장이 막혀도 동작한다. */ }
+    let x = 20, y = 20, destination, frame = 0, lastFrame = 0, nextWalk, bubbleTimer, reactionTimer;
+    let menuOpen = false, hovering = false, reacting = false, mounted = false, lastInterest = '', interestTime = 0;
+    let refreshTimer, actionTimer, idleTimer, speed = 0, gait = 0, walkSpeed = 43, facing = 'left';
+    let motionReady = false, currentSheet = 'classic', currentIndex = 0, renderedSize = 0;
+    const fallbackFrames = { classic: { file: 'gamgam-atlas.png', width: 1536, height: 1024,
+        frames: [[126,16,336,486],[599,15,334,483],[1096,12,309,486],[132,522,335,478],[618,523,321,480],[1088,519,336,482]] } };
+    let frames = fallbackFrames;
+    function node(tag, className, text) {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
+    }
+    const roamer = node('div', 'gm-roamer');
+    roamer.id = 'gm-roamer';
+    roamer.dataset.pose = 'idle';
+    const body = node('button', 'gm-body');
+    body.type = 'button';
+    body.setAttribute('aria-label', '감감이와 인사하고 산책 설정 열기');
+    body.setAttribute('aria-expanded', 'false');
+    body.setAttribute('aria-controls', 'gm-controls');
+    const sprite = node('span', 'gm-sprite');
+    sprite.setAttribute('aria-hidden', 'true');
+    sprite.style.backgroundImage = `url("${context}/assets/images/mascot/gamgam-atlas.png")`;
+    body.append(sprite);
+    const bubble = node('div', 'gm-bubble'), message = node('p', 'gm-bubble-message');
+    message.setAttribute('role', 'status');
+    bubble.hidden = true;
+    const controls = node('div', 'gm-controls');
+    controls.id = 'gm-controls';
+    controls.hidden = true;
+    const pause = node('button', '', '쉬게 하기'), hide = node('button', '', '숨기기');
+    pause.type = hide.type = 'button';
+    controls.append(pause, hide);
+    bubble.append(message, controls);
+    roamer.append(body, bubble);
+    const launch = node('button', 'gm-launch', '감감');
+    launch.type = 'button';
+    launch.setAttribute('aria-label', '감감 친구 산책 설정');
+    launch.setAttribute('aria-controls', 'gm-controls');
+    launch.setAttribute('aria-expanded', 'false');
+    const size = () => small.matches ? 84 : 116;
+    const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), Math.max(lo, hi));
+    function remember() { try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* optional */ } }
+    function drawFrame(sheet, index) {
+        if (sheet === currentSheet && index === currentIndex && renderedSize === size()) return;
+        const atlas = frames[sheet] || frames.classic;
+        const [sx, sy, w, h] = atlas.frames[index] || atlas.frames[0];
+        const scale = size() * .88 / h;
+        currentSheet = sheet; currentIndex = index; renderedSize = size();
+        sprite.style.backgroundImage = `url("${context}/assets/images/mascot/${atlas.file}")`;
+        sprite.style.backgroundSize = `${atlas.width * scale}px ${atlas.height * scale}px`;
+        sprite.style.backgroundPosition = `${size() / 2 - (sx + w / 2) * scale}px ${size() * .94 - (sy + h) * scale}px`;
+        roamer.dataset.frame = `${sheet}:${index}`;
+    }
+    function clip(sequence, durations, done) {
+        let index = 0;
+        function next() {
+            drawFrame('motion', sequence[index]);
+            actionTimer = setTimeout(() => { if (++index < sequence.length) next(); else done?.(); }, durations[index]);
+        }
+        next();
+    }
+    function idleAction() {
+        if (!available() || roamer.dataset.pose !== 'idle') return;
+        const choice = Math.random();
+        pose(choice < .65 ? 'blink' : choice < .9 ? 'look' : 'wave');
+    }
+    function pose(value, force = false) {
+        if (!force && roamer.dataset.pose === value) return;
+        clearTimeout(actionTimer); clearTimeout(idleTimer);
+        roamer.dataset.pose = value;
+        if (motionReady && !motion.matches && ['blink', 'look', 'wave', 'turn'].includes(value)) {
+            const sequences = {
+                blink: [[8,9,10,9,8], [60,65,95,65,150]],
+                look: [[8,11,11,8], [100,360,420,160]],
+                wave: [[12,13,14,13,14,15,8], [100,140,140,130,140,150,160]],
+                turn: [[11,8,11], [110,100,110]]
+            };
+            const [sequence, durations] = sequences[value];
+            clip(sequence, durations, () => { pose('idle', true); if (!nextWalk) schedule(); });
+        } else if (motionReady && ['idle', 'walk', 'blink', 'look', 'wave', 'turn'].includes(value)) {
+            drawFrame('motion', value === 'walk' ? 0 : 8);
+        } else {
+            drawFrame('classic', ({ idle:0, walk:1, happy:3, sleep:4, curious:5 })[value] ?? 0);
+        }
+        if (value === 'idle' && motionReady && available()) idleTimer = setTimeout(idleAction, 2500 + Math.random() * 2500);
+    }
+    function paint() {
+        x = clamp(x, 8, innerWidth - size() - 8);
+        y = clamp(y, 8, innerHeight - size() - 10);
+        roamer.style.transform = `translate3d(${x}px,${y}px,0)`;
+        roamer.dataset.edge = x < 100 ? 'left' : x + size() > innerWidth - 100 ? 'right' : 'middle';
+        if (renderedSize && renderedSize !== size()) drawFrame(currentSheet, currentIndex);
+    }
+    function obstacles() {
+        return [...document.querySelectorAll('button,a,input,select,textarea,canvas,[role="button"],.vb-touch,.egg-toast')]
+            .filter(el => !roamer.contains(el) && el !== launch && el.getClientRects().length)
+            .map(el => el.getBoundingClientRect());
+    }
+    function safeSpot(preferred) {
+        const width = size(), floor = Math.max(8, innerHeight - width - 14);
+        const max = Math.max(8, innerWidth - width - 8), boxes = obstacles();
+        const candidates = [preferred, 8, max, max * .25, max * .5, max * .75];
+        let best = { x: 8, y: floor }, score = Infinity;
+        for (const py of [floor, Math.max(8, floor - 90)]) for (const px of candidates) {
+            const cx = clamp(px, 8, max);
+            const hits = boxes.filter(b => cx < b.right + 6 && cx + width > b.left - 6 && py < b.bottom + 6 && py + width > b.top - 6).length;
+            const cost = hits * 10000 + Math.abs(cx - preferred) + (floor - py) * 2;
+            if (cost < score) { score = cost; best = { x: cx, y: py }; }
+        }
+        return best;
+    }
+    function blocked() {
+        return !mounted || settings.hidden || document.hidden || !!document.querySelector('dialog[open]');
+    }
+    function available() {
+        return !blocked() && !settings.paused && !motion.matches && !menuOpen && !hovering && !reacting && !roamer.contains(document.activeElement);
+    }
+    function stop() {
+        cancelAnimationFrame(frame); frame = 0; lastFrame = 0; destination = null;
+        clearTimeout(nextWalk); nextWalk = 0; clearTimeout(actionTimer); clearTimeout(idleTimer); speed = 0;
+        roamer.dataset.moving = 'false';
+        // 좁은 화면에서 안전한 빈자리가 없으면 아래 링크·버튼으로 클릭이 통과한다.
+        roamer.dataset.passThrough = String(mounted && obstacles().some(b => x < b.right && x + size() > b.left && y < b.bottom && y + size() > b.top));
+    }
+    function schedule(delay = small.matches ? 7000 + Math.random() * 5000 : 3300 + Math.random() * 4000) {
+        clearTimeout(nextWalk);
+        nextWalk = 0;
+        if (available())
+            nextWalk = setTimeout(() => { nextWalk = 0; wander(); }, delay);
+    }
+    function step(time) {
+        if (blocked() || settings.paused || motion.matches || menuOpen || hovering || roamer.contains(document.activeElement)) { stop(); return; }
+        const dt = lastFrame ? Math.min(time - lastFrame, 50) / 1000 : 0;
+        lastFrame = time;
+        const dx = destination.x - x, dy = destination.y - y, distance = Math.hypot(dx, dy);
+        if (distance < .75) { stop(); pose('idle', true); schedule(); return; }
+        // 남은 거리로 제동 속도를 정하고, 발 주기는 실제 이동 거리에 맞춘다.
+        const wanted = Math.min(walkSpeed, Math.sqrt(2 * 85 * distance));
+        speed += clamp(wanted - speed, -85 * dt, 65 * dt);
+        const travel = Math.min(distance, dt * speed);
+        x += dx / distance * travel; y += dy / distance * travel;
+        gait += travel / (small.matches ? 30 : 38);
+        const index = Math.floor(gait * 8) % 8;
+        if (motionReady) drawFrame('motion', index);
+        else drawFrame('classic', index < 4 ? 1 : 2);
+        paint(); frame = requestAnimationFrame(step);
+    }
+    function beginWalk(spot) {
+        stop(); destination = spot;
+        const direction = spot.x >= x ? 'right' : 'left';
+        walkSpeed = small.matches ? 29 + Math.random() * 5 : 41 + Math.random() * 9;
+        gait = 0;
+        roamer.dataset.moving = 'true';
+        function start() {
+            if (!available()) { stop(); return; }
+            facing = direction; roamer.dataset.facing = direction;
+            pose('walk', true); frame = requestAnimationFrame(step);
+        }
+        if (motionReady && direction !== facing) {
+            roamer.dataset.pose = 'turn';
+            clip([11,8,11], [100,110,100], start);
+        } else start();
+    }
+    function wander() {
+        if (!available()) return;
+        const direction = Math.random() < .72 ? facing : facing === 'left' ? 'right' : 'left';
+        const length = (small.matches ? 65 : 130) + Math.random() * (small.matches ? 65 : 160);
+        let spot = safeSpot(x + (direction === 'right' ? length : -length));
+        if (Math.hypot(spot.x - x, spot.y - y) < 24) spot = safeSpot(x + (direction === 'right' ? -length : length));
+        if (Math.hypot(spot.x - x, spot.y - y) < 8) { pose('look', true); return; }
+        beginWalk(spot);
+    }
+    function say(text, expression = 'idle', duration = 3800) {
+        if (blocked() || menuOpen) return;
+        stop(); clearTimeout(bubbleTimer); clearTimeout(reactionTimer);
+        reacting = true; pose(expression);
+        message.textContent = text; bubble.hidden = false;
+        bubbleTimer = setTimeout(() => { if (!menuOpen) bubble.hidden = true; }, duration);
+        reactionTimer = setTimeout(() => {
+            reacting = false; if (!menuOpen) pose(settings.paused || motion.matches ? 'sleep' : 'idle'); schedule();
+        }, duration);
+    }
+    function update() {
+        roamer.hidden = settings.hidden;
+        launch.textContent = settings.hidden ? '감감 부르기' : '감감';
+        launch.setAttribute('aria-label', settings.hidden ? '숨긴 감감 친구 다시 부르기' : '감감 친구 산책 설정');
+        pause.textContent = settings.paused ? '산책하기' : '쉬게 하기';
+        pause.setAttribute('aria-pressed', String(settings.paused));
+        if (settings.paused || motion.matches) { stop(); pose('sleep'); }
+        else if (!menuOpen && !reacting) { pose('idle', true); schedule(); }
+    }
+    function closeMenu() {
+        if (controls.contains(document.activeElement) && !settings.hidden) body.focus({ preventScroll: true });
+        menuOpen = false; body.setAttribute('aria-expanded', 'false'); controls.hidden = true; bubble.hidden = true;
+        launch.setAttribute('aria-expanded', 'false');
+        update();
+    }
+    function openMenu() {
+        if (blocked()) return;
+        stop(); clearTimeout(bubbleTimer); clearTimeout(reactionTimer); reacting = false;
+        menuOpen = true; body.setAttribute('aria-expanded', 'true');
+        launch.setAttribute('aria-expanded', 'true');
+        controls.hidden = false; bubble.hidden = false;
+        pose(settings.paused || motion.matches ? 'sleep' : 'wave');
+        message.textContent = settings.paused ? '별 친구와 쉬고 있어요. 다시 같이 걸을까요?' : '안녕! 나는 감감이야. 좋은 마음으로 같이 여행해요 ♡';
+    }
+    body.addEventListener('click', () => menuOpen ? closeMenu() : openMenu());
+    body.addEventListener('focus', () => { stop(); if (!menuOpen && !reacting) pose('curious'); });
+    roamer.addEventListener('focusout', () => { setTimeout(() => { if (!roamer.contains(document.activeElement)) update(); }, 0); });
+    pause.addEventListener('click', () => { settings.paused = !settings.paused; remember(); closeMenu(); });
+    hide.addEventListener('click', () => { settings.hidden = true; remember(); stop(); closeMenu(); launch.focus(); });
+    launch.addEventListener('click', () => {
+        if (settings.hidden) { settings.hidden = false; remember(); update(); }
+        if (menuOpen) closeMenu(); else openMenu();
+    });
+    roamer.addEventListener('pointerenter', () => { hovering = true; stop(); if (!menuOpen && !reacting) pose('curious'); });
+    roamer.addEventListener('pointerleave', () => { hovering = false; if (!menuOpen && !reacting) update(); });
+    document.addEventListener('click', event => { if (menuOpen && !roamer.contains(event.target) && event.target !== launch) closeMenu(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && menuOpen) { closeMenu(); if (roamer.contains(document.activeElement)) body.focus(); } });
+    const interests = {
+        'dart-card': ['나침반 준비 완료! 어디에 꽂힐까?', 'curious'],
+        'roulette-card': ['행운의 바람을 불어줄게요 ✦', 'happy'],
+        'mbti-card': ['너만의 여행 이야기가 궁금해!', 'curious'],
+        'tarot-card': ['별 친구가 좋은 카드를 골라줄 거예요 ☾', 'happy']
+    };
+    document.addEventListener('pointerover', event => {
+        const card = event.target.closest?.('.game-card');
+        if (!card || card.contains(event.relatedTarget)) return;
+        const id = Object.keys(interests).find(name => card.classList.contains(name));
+        if (!id || (lastInterest === id && Date.now() - interestTime < 10000)) return;
+        lastInterest = id; interestTime = Date.now(); say(...interests[id]);
+    });
+    function pageGreeting() {
+        const screen = location.hash.slice(1), path = location.pathname;
+        if (screen === 'result') say('우리가 찾은 여행지! 좋은 추억이 기다릴 거예요 ✳', 'happy');
+        else if (screen === 'archive') say('소중한 여행은 내 가방에 차곡차곡 ♡', 'sleep');
+        else if (screen === 'games') say('어떤 여행 게임을 같이 해볼까요?', 'curious');
+        else if (path.endsWith('/tarot')) say('별 친구와 마음을 가라앉히고, 한 장씩 ☾', 'sleep');
+        else if (path.endsWith('/dart')) say('세 번의 기회! 감감이가 응원할게요.', 'happy');
+        else if (path.endsWith('/route')) say('가방 챙겼어요! 이제 같이 떠나볼까요?', 'happy');
+        else if (document.body.classList.contains('error-page')) say('길을 잃어도 괜찮아. 같이 돌아가요 ♡', 'curious');
+        else if (!document.body.classList.contains('vb-body')) say('안녕, 감감이야! 오늘은 어디로 떠날까요?', 'idle');
+    }
+    addEventListener('hashchange', () => { closeMenu(); pageGreeting(); });
+    function refresh() {
+        if (blocked()) { stop(); return; }
+        if (!destination && available()) {
+            const spot = safeSpot(x);
+            if (Math.hypot(spot.x - x, spot.y - y) > 4) { beginWalk(spot); return; }
+        }
+        paint();
+        if (!destination) schedule();
+    }
+    addEventListener('resize', () => { stop(); const spot = safeSpot(x); x = spot.x; y = spot.y; paint(); schedule(); });
+    addEventListener('scroll', () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 180); }, { passive: true });
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : refresh());
+    addEventListener('pagehide', () => { stop(); reacting = false; clearTimeout(bubbleTimer); clearTimeout(reactionTimer); clearTimeout(refreshTimer); });
+    addEventListener('pageshow', () => { if (mounted) refresh(); });
+    motion.addEventListener('change', update);
+    const observer = new MutationObserver(records => {
+        if (records.some(r => r.target.matches?.('dialog'))) refresh();
+        for (const record of records) for (const added of record.addedNodes) {
+            if (added.nodeType !== 1) continue;
+            if (added.tagName === 'DIALOG') observer.observe(added, { attributes: true, attributeFilter: ['open'] });
+            if (added.classList.contains('egg-toast')) say('와! 작은 비밀을 찾았네요 ✦', 'happy');
+        }
+        if (records.some(r => r.target.id === 'toast') && !document.getElementById('toast').hidden
+            && document.getElementById('toast').textContent.includes('여행을 저장')) say('추억 하나를 소중히 챙겼어요 ♡', 'happy');
+    });
+    function imageReady(file) {
+        return new Promise(resolve => {
+            const image = new Image();
+            image.onload = () => resolve(true); image.onerror = () => resolve(false);
+            image.src = context + '/assets/images/mascot/' + file;
+        });
+    }
+    Promise.all([
+        fetch(context + '/assets/images/mascot/gamgam-frames.json').then(response => response.ok ? response.json() : fallbackFrames).catch(() => fallbackFrames),
+        imageReady('gamgam-atlas.png'), imageReady('gamgam-motion-atlas.png')
+    ]).then(([metadata, classicLoaded, motionLoaded]) => {
+        if (!classicLoaded) return;
+        if (metadata?.classic?.frames?.length === 6) frames = metadata;
+        motionReady = motionLoaded && frames.motion?.frames?.length === 16;
+        document.body.append(roamer, launch); mounted = true;
+        const spot = safeSpot(innerWidth * .2); x = spot.x; y = spot.y; paint(); pose('idle', true); update();
+        observer.observe(document.body, { childList: true });
+        const appToast = document.getElementById('toast');
+        if (appToast) observer.observe(appToast, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+        document.querySelectorAll('dialog').forEach(dialog => observer.observe(dialog, { attributes: true, attributeFilter: ['open'] }));
+        if (!settings.hidden && !settings.paused) pageGreeting();
+    });
+})();

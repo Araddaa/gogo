@@ -17,6 +17,7 @@
     <script src="${ctx}/assets/js/tarot.js?v=20260930-fan-focus-1" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
+    <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body class="tr-body">
 <a class="skip-link" href="#tr-main">본문으로 바로가기</a>

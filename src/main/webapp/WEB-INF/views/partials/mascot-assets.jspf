@@ -1,0 +1,3 @@
+<%@ page pageEncoding="UTF-8" %>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/mascot.css?v=20260930-gamgam-motion-2">
+<script src="${pageContext.request.contextPath}/assets/js/mascot.js?v=20260930-gamgam-motion-2" data-context="${pageContext.request.contextPath}" defer></script>

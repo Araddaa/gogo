@@ -108,7 +108,8 @@
                             <c:if test="${s.hasLeg}">
                                 <li class="rt-leg">
                                     <span>${s.overnightLeg ? '숙소 근처에서 10:00 출발 · ' : ''}${fn:startsWith(s.legSource, '도보') ? '걸어서' : route.travelMode == 'car' ? '자동차' : '대중교통'} 약 ${s.legText} · ${s.legKmText} <em class="rt-source${fn:endsWith(s.legSource, '실측') ? ' real' : ''}">${s.legSource}</em></span>
-                                    <c:if test="${!st.first}"><a href="<c:out value='${day.legUrls[st.index - 1]}'/>" target="_blank" rel="noopener noreferrer">길찾기 ↗</a></c:if>
+                                    <c:set var="legUrl" value="${st.first ? day.overnightUrl : day.legUrls[st.index - 1]}"/>
+                                    <c:if test="${not empty legUrl}"><a href="<c:out value='${legUrl}'/>" target="_blank" rel="noopener noreferrer">길찾기 ↗</a></c:if>
                                 </li>
                             </c:if>
                             <li class="rt-stop" data-order="${s.order}">

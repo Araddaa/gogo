@@ -124,10 +124,12 @@ public final class RouteGeometryService {
         Deque<int[]> stack = new ArrayDeque<>(); stack.push(new int[]{0, pts.length - 1});
         while (!stack.isEmpty()) {
             int[] span = stack.pop(); int a = span[0], b = span[1];
-            double dy = pts[b][0] - pts[a][0], dx = pts[b][1] - pts[a][1], len = Math.hypot(dx, dy), max = tolerance; int index = -1;
+            double dy = pts[b][0] - pts[a][0], dx = pts[b][1] - pts[a][1], lengthSquared = dx * dx + dy * dy, max = tolerance; int index = -1;
             for (int i = a + 1; i < b; i++) {
-                double d = len == 0 ? Math.hypot(pts[i][1] - pts[a][1], pts[i][0] - pts[a][0])
-                    : Math.abs(dy * pts[i][1] - dx * pts[i][0] + pts[b][1] * pts[a][0] - pts[b][0] * pts[a][1]) / len;
+                // 선분 밖으로 나갔다 돌아오는 길도 보존한다 (무한 직선으로 재면 거리가 0이 된다).
+                double t = lengthSquared == 0 ? 0 : Math.max(0, Math.min(1,
+                    ((pts[i][1] - pts[a][1]) * dx + (pts[i][0] - pts[a][0]) * dy) / lengthSquared));
+                double d = Math.hypot(pts[i][1] - (pts[a][1] + t * dx), pts[i][0] - (pts[a][0] + t * dy));
                 if (d > max) { max = d; index = i; }
             }
             if (index > 0) { keep[index] = true; stack.push(new int[]{a, index}); stack.push(new int[]{index, b}); }

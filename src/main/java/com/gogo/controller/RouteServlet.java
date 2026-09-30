@@ -47,10 +47,12 @@ public class RouteServlet extends HttpServlet {
         if (snapshot != null) {
             try {
                 // 1) 직선 추정으로 순서를 정하고 2) 그 구간들의 실제 도로·보행 경로를 한꺼번에 받아 3) 실측 시간으로 다시 짠다.
-                var estimate = routes.plan(snapshot, start);
+                var estimate = routes.planForRouting(snapshot, start);
                 var paths = fetchPaths(estimate);
                 var route = routes.plan(snapshot, start, timer(paths));
                 req.setAttribute("mapJson", Json.GSON.toJson(mapData(route, paths)));
+                // 시간 제한으로 빠진 후보의 경로는 화면 집계에서도 제외한다.
+                paths.keySet().retainAll(routeLegKeys(route));
                 req.setAttribute("roadCount", paths.values().stream().filter(p -> p.road != null).count());
                 req.setAttribute("footCount", paths.values().stream().filter(p -> p.foot != null).count());
                 req.setAttribute("routingPaused", RouteGeometryService.paused());
@@ -77,6 +79,16 @@ public class RouteServlet extends HttpServlet {
 
     private static String legKey(double aLat, double aLng, double bLat, double bLng) {
         return String.format(java.util.Locale.ROOT, "%.5f,%.5f;%.5f,%.5f", aLat, aLng, bLat, bLng);
+    }
+
+    private static java.util.Set<String> routeLegKeys(TripRoute route) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        RouteStop previous = null;
+        for (RouteDay day : route.getDays()) for (RouteStop s : day.getStops()) {
+            if (previous != null) keys.add(legKey(previous.getLatitude(), previous.getLongitude(), s.getLatitude(), s.getLongitude()));
+            previous = s;
+        }
+        return keys;
     }
 
     /** 루트의 모든 구간(다음 날 아침 이동 포함)의 도로 경로와, 걸을 만한 구간의 보행 경로를 병렬로 받는다. */

@@ -1,7 +1,7 @@
 'use strict';
 
 // 여행 루트의 상세 지도. 서버(RouteServlet)가 받아 둔 실제 도로·보행 경로를 OpenStreetMap 위에 그린다.
-// Leaflet이나 타일을 못 불러오면 아무것도 바꾸지 않아 JSP가 그린 SVG 지도가 그대로 보인다.
+// Leaflet을 못 불러오면 JSP가 그린 SVG 지도가 그대로 보인다.
 (() => {
     const box = document.getElementById('rt-leaflet'), dataEl = document.getElementById('rt-map-data');
     if (!box || !dataEl || !window.L) return;
@@ -22,7 +22,7 @@
     map.on('click', () => map.scrollWheelZoom.enable());
     box.addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
 
-    const road = L.layerGroup(), foot = L.layerGroup(), straight = L.layerGroup(), pins = L.layerGroup().addTo(map);
+    const road = L.layerGroup(), foot = L.layerGroup(), roadFallback = L.layerGroup(), footFallback = L.layerGroup(), unrouted = L.layerGroup(), pins = L.layerGroup().addTo(map);
     const markers = new Map(), bounds = L.latLngBounds([]);
 
     for (const day of data.days) {
@@ -38,10 +38,12 @@
                     .bindTooltip(tip(`도보 ${leg.foot.km.toFixed(1)}km · 약 ${leg.foot.min}분`), { sticky: true }).addTo(foot);
                 leg.foot.coords.forEach(c => bounds.extend(c));
             }
-            if (!leg.road) {
-                L.polyline([leg.from, leg.to], { color: day.color, weight: 3, opacity: .7, dashArray: '4 6' })
-                    .bindTooltip(tip('실제 도로를 받지 못해 직선으로 표시'), { sticky: true }).addTo(straight);
-            }
+            const fallback = (group, label) => L.polyline([leg.from, leg.to], {
+                color: day.color, weight: 3, opacity: .7, dashArray: leg.overnight ? '8 8' : '4 6'
+            }).bindTooltip(tip(`${label} 경로를 받지 못해 직선으로 표시`), { sticky: true }).addTo(group);
+            if (!leg.road) fallback(roadFallback, '도로');
+            if (!leg.foot) fallback(footFallback, '도보');
+            if (!leg.road && !leg.foot) fallback(unrouted, '도로·도보');
         }
         for (const stop of day.stops) {
             const icon = L.divIcon({ className: 'rt-pin', html: `<span style="background:${day.color}">${stop.order}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -52,13 +54,15 @@
             bounds.extend([stop.lat, stop.lng]);
         }
     }
-    map.fitBounds(bounds, { padding: [28, 28] });
+    map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
 
     function show(layer) {
-        for (const g of [road, foot, straight]) map.removeLayer(g);
-        if (layer === 'road' || layer === 'both') { road.addTo(map); straight.addTo(map); }
+        for (const g of [road, foot, roadFallback, footFallback, unrouted]) map.removeLayer(g);
+        if (layer === 'road' || layer === 'both') road.addTo(map);
         if (layer === 'foot' || layer === 'both') foot.addTo(map);
-        if (layer === 'foot') straight.addTo(map); // 도보 경로가 없는 긴 구간은 직선으로라도 순서를 보인다
+        if (layer === 'road') roadFallback.addTo(map);
+        if (layer === 'foot') footFallback.addTo(map);
+        if (layer === 'both') unrouted.addTo(map);
         document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === layer)));
     }
     document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => show(b.dataset.layer)));

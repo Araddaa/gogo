@@ -107,6 +107,10 @@
 @keyframes tr-flip-back { 0% { opacity:1; } 50% { opacity:0; } 100% { opacity:0; } }
 .tr-face { display:block; width:100%; height:100%; object-fit:contain; border-radius:8px; background:var(--cream); filter:drop-shadow(4px 8px 10px #0009); }
 .tr-face.rev { transform:rotate(180deg); }
+/* AI 생성 그림 표시: 그림을 가리지 않게 아래쪽 가운데에 반투명하게 */
+.tr-ai-mark { position:absolute; left:50%; bottom:7px; z-index:1; transform:translateX(-50%); padding:2px 8px; border-radius:99px;
+  background:rgba(20,24,36,.38); color:rgba(255,255,255,.82); font-size:9px; font-weight:600; letter-spacing:.2px; line-height:1.5; white-space:nowrap;
+  opacity:.72; pointer-events:none; user-select:none; }
 .tr-slot-read { margin-top:14px; font-size:13px; }
 .tr-slot-read b { color:#f5ecd4; font-size:15px; }
 .tr-slot-read i { display:inline-block; margin-left:6px; padding:2px 8px; border-radius:99px; border:1px solid #9fc59a66; color:#b9dab4; font:normal 11px/1.5 'Noto Sans KR',sans-serif; }
@@ -148,6 +152,7 @@
   .tr-how ol { grid-template-columns:repeat(2,1fr); }
 }
 @media (max-width:700px) {
+  .tr-ai-mark { bottom:4px; padding:1px 6px; font-size:7.5px; }
   .tr-art-choice { gap:7px; padding:8px; }
   .tr-art-choice img { width:33px; height:55px; }
   .tr-art-check { font-size:12px; }

@@ -3,4 +3,6 @@
 <img class="tr-face${rev ? ' rev' : ''}"
      src="${ctx}${artStyle.imageDirectory}/${card.id}.jpg"
      width="600" height="1000" decoding="async"
-     alt="<c:out value='${card.name}'/> (<c:out value='${card.english}'/>)${rev ? ', 역방향' : ', 정방향'}">
+     alt="<c:out value='${card.name}'/> (<c:out value='${card.english}'/>)${rev ? ', 역방향' : ', 정방향'}, AI로 생성한 그림">
+<%-- AI 생성 그림 표시. 그림 밖(형제 요소)에 두어 역방향 카드에서도 글자가 바로 서 있다. 화면 읽기는 alt로 알린다. --%>
+<span class="tr-ai-mark" aria-hidden="true">AI로 생성한 그림</span>

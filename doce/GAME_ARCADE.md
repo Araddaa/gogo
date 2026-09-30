@@ -19,7 +19,7 @@
   3. **세 장 뽑기**: 78장을 부채꼴로 펼치면 세 장을 차례로 뽑아 "떠나는 마음 / 여행의 모습 / 만나게 될 곳" 칸에 엎어 둡니다. 브라우저는 뽑은 **자리**만 보내고, 어떤 카드인지는 뒤집을 때 처음 화면에 나갑니다.
   4. **뒤집기**: 1번 칸부터 순서대로 뒤집습니다(순서를 어긴 요청은 409). 역방향은 카드를 180° 돌려 보여주고 역방향 키워드로 읽습니다.
   5. **읽기**: 칸마다 전통 키워드와 여행 풀이를 보여주고, 메이저 카드 수·두 장 이상 나온 수트(원소)·역방향 수로 전체 흐름을 읽습니다. 세 장의 테마를 칸 무게(1 : 1.5 : 2)로 합쳐 상위 3개 테마로 `TAROT` 추천을 만들고 `/#result`로 이동합니다(결과에 "오늘의 카드: 바보 · 컵 3(역) · 별" 표시).
-  - 카드 앞면 78장은 전통 상징과 한국의 여행 풍경을 결합해 AI로 만든 개별 일러스트입니다. 남색·금색·아이보리 화풍을 공유하며, 카드 ID와 일치하는 로컬 JPEG를 표시합니다. 화면에는 뒤집은 카드만 로드하고, 역방향은 이미지 전체를 180° 회전합니다. 제작 프롬프트와 파일 목록은 `doce/TAROT_ART.md`에 정리했습니다. 뒷면은 상하 대칭이라 뒷면으로 역방향을 알 수 없습니다.
+  - 카드 앞면은 전통 상징과 한국 여행 풍경을 결합한 AI 일러스트로, **클래식 78장 + 귀여운 78장**을 제공합니다. 남색·금색의 클래식과 파스텔 캐릭터 버전을 테이블 위에서 선택할 수 있습니다. 선택은 세션에 저장하고 새 판에서도 유지하며, 덱·정역방향·뽑은 카드·해석은 바꾸지 않습니다. 카드 ID와 일치하는 로컬 JPEG를 표시하고, 역방향은 이미지 전체를 180° 회전합니다. 뽑은 앞면은 뒤집은 뒤에만 로드하며 선택기의 두 예시 그림은 이번 덱과 무관한 고정 M00 이미지입니다. 제작 프롬프트와 파일 목록은 `doce/TAROT_ART.md`에 정리했습니다. 뒷면은 상하 대칭이라 뒷면으로 역방향을 알 수 없습니다.
   - JavaScript가 꺼져 있어도 모든 단계가 폼 제출(PRG)로 진행됩니다. 스크립트는 테이블 조각을 새로고침 없이 바꾸고 부채꼴에서 ←/→ 이동을 돕습니다. 예전 8장 카드(`cardId`) 추천 API는 호환을 위해 남겨 두었습니다.
 
 룰렛·스토리는 공통 결과창에서 게임 결과를 확인한 다음 추천 여행지로 이동합니다. 추천 결과 보관과 회원별 접근 권한은 기존 구현을 사용합니다.
@@ -94,9 +94,10 @@
 | `src/main/webapp/WEB-INF/views/partials/dart-marks.jspf`, `dart-panel.jspf` | 지도 도장, 남은 다트·티켓·여권 패널 |
 | `src/main/webapp/assets/js/dart-board.js`, `assets/css/dart-board.css` | 당겨서 조준하기(발사대·고무줄·세기 링·조준점)·비행 연출, 화면 스타일 |
 | `src/main/resources/mapping/korea-map.json` | 시·군·구 경계(약 380KB)와 주변국 윤곽. `tools/build-korea-map.mjs`로 생성 |
-| `src/main/java/com/gogo/controller/TarotServlet.java` | `/tarot` 페이지와 섞기·떼기·뽑기·뒤집기·역방향·여행지 보기·새로 시작 요청 |
+| `src/main/java/com/gogo/controller/TarotServlet.java` | `/tarot` 페이지와 섞기·떼기·뽑기·뒤집기·역방향·그림 선택·여행지 보기·새로 시작 요청 |
 | `src/main/java/com/gogo/service/TarotDeck.java`, `TarotGame.java` | 78장 정의(키워드·여행 풀이·테마·수트 기호 배치), 섞기·떼기·뽑기·뒤집기 규칙, 테마·전체 읽기, 추천 요청 본문 |
 | `src/main/java/com/gogo/model/TarotCard.java`, `TarotReading.java` | 카드 정의, 세션에 저장되는 한 판(덱 순서·방향·스프레드) |
+| `src/main/java/com/gogo/model/TarotArtStyle.java` | 클래식/귀여운 선택과 이미지 경로 허용 목록 |
 | `src/main/webapp/WEB-INF/views/tarot.jsp`, `tarot-table.jsp`, `partials/tarot-table.jspf`, `tarot-face.jspf` | 타로 페이지, fetch 응답 조각, 테이블, 카드 앞면 |
 | `src/main/webapp/assets/js/tarot.js`, `assets/css/tarot.css`, `assets/images/tarot-back.svg` | 테이블 교체·키보드 이동, 화면·연출, 카드 뒷면 |
 | `src/test/java/com/gogo/service/TarotGameTest.java` | 78장 구성, 섞기·떼기 후에도 카드가 한 번씩, 뒤집기 전 비공개와 순서, 역방향, 테마 무게 |

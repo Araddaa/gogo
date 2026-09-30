@@ -16,13 +16,15 @@ import java.util.*;
  * 다트 여행 지도 (JSP 페이지).
  * GET  /dart            지도·티켓·여권을 JSP로 렌더링
  * POST /dart/throw      한 발 던지기 (당겨서 조준한 x, y 또는 lucky=1). fetch 요청이면 갱신할 JSP 조각을, 폼 제출이면 /dart로 되돌린다.
- * POST /dart/choose     고른 티켓(ticket)으로 추천을 만들고 추천 결과 화면으로 이동
+ * POST /dart/choose     고른 티켓(ticket)으로 추천을 만들고 추천 결과 화면으로 이동.
+ *                       반경은 이동 수단으로 정한다(대중교통 10km, 그 밖 20km). 0건이면 그 티켓에 "20km로 넓혀 찾기"를 띄우고,
+ *                       radius=20을 함께 보내면 넓힌 반경으로 다시 찾는다.
  * POST /dart/new        새 판
  * 모든 POST는 세션 CSRF 토큰(_csrf)을 확인한다.
  */
 @WebServlet(urlPatterns = {"/dart", "/dart/*"})
 public class DartServlet extends HttpServlet {
-    private static final String ROUND = "dartRound", PASSPORT = "dartPassport", FLASH = "dartFlash";
+    private static final String ROUND = "dartRound", PASSPORT = "dartPassport", FLASH = "dartFlash", WIDEN = "dartWiden";
     private final DartBoard board = DartBoard.get();
     private final DartGame game = new DartGame(board);
     private final RecommendationService recommendation = new RecommendationService();
@@ -67,17 +69,34 @@ public class DartServlet extends HttpServlet {
                 try { ticket = round.hitTicket(Integer.parseInt(Objects.toString(req.getParameter("ticket"), ""))); }
                 catch (NumberFormatException e) { ticket = Optional.empty(); }
                 if (ticket.isEmpty()) { fail(req, resp, false, 400, "고를 수 있는 여행 티켓이 아니에요."); return; }
+                int radius = DartGame.startRadiusKm(condition(session));
+                if (req.getParameter("radius") != null) {
+                    // 넓히기는 20km 한 가지만 받는다. 이미 20km에서 시작한 경우에도 같은 값이라 문제없다.
+                    if (!String.valueOf(DartGame.MAX_RADIUS_KM).equals(req.getParameter("radius"))) { fail(req, resp, false, 400, "넓혀 찾을 수 있는 반경은 20km예요."); return; }
+                    radius = DartGame.MAX_RADIUS_KM;
+                }
                 try {
                     Database.initialize();
-                    var result = recommendation.recommend(DartGame.recommendationBody(ticket.get(), condition(session)), session);
-                    if (result.candidates().isEmpty()) { fail(req, resp, false, 422, Objects.requireNonNullElse(result.emptyReason(), "조건에 맞는 여행지가 없어요.")); return; }
+                    var result = recommendation.recommend(DartGame.recommendationBody(ticket.get(), condition(session), radius), session);
+                    if (result.candidates().isEmpty()) {
+                        String label = ticket.get().getLabel();
+                        if (DartGame.canWiden(radius)) {
+                            session.setAttribute(WIDEN, ticket.get().getNumber());
+                            fail(req, resp, false, 422, label + " 반경 " + radius + "km 안에는 추천할 곳이 없어요. 20km로 넓혀 찾아볼까요?");
+                        } else {
+                            session.removeAttribute(WIDEN);
+                            fail(req, resp, false, 422, label + " 반경 " + radius + "km 안에도 조건에 맞는 여행지가 없어요. 다른 티켓을 고르거나 여행 조건을 바꿔보세요.");
+                        }
+                        return;
+                    }
                 } catch (ApiException e) { fail(req, resp, false, e.status, e.getMessage()); return; }
                 catch (SQLException e) { fail(req, resp, false, 503, "데이터베이스에 연결할 수 없어요. 잠시 후 다시 골라주세요."); return; }
+                session.removeAttribute(WIDEN);
                 session.setAttribute(ROUND, new DartRound());
                 resp.setStatus(303);
                 resp.setHeader("Location", req.getContextPath() + "/#result");
             }
-            case "/new" -> { session.setAttribute(ROUND, new DartRound()); resp.sendRedirect(req.getContextPath() + "/dart"); }
+            case "/new" -> { session.removeAttribute(WIDEN); session.setAttribute(ROUND, new DartRound()); resp.sendRedirect(req.getContextPath() + "/dart"); }
             default -> resp.sendError(404);
         }
     }
@@ -98,6 +117,9 @@ public class DartServlet extends HttpServlet {
         req.setAttribute("passport", passport(session));
         req.setAttribute("csrf", session.getAttribute("csrfToken"));
         req.setAttribute("provinceTotal", NationalAreas.ALL.size());
+        req.setAttribute("startRadius", DartGame.startRadiusKm(condition(session)));
+        req.setAttribute("maxRadius", DartGame.MAX_RADIUS_KM);
+        req.setAttribute("widen", session.getAttribute(WIDEN));   // 넓혀 찾기 버튼을 띄울 티켓 번호 (없으면 null)
     }
 
     private void fail(HttpServletRequest req, HttpServletResponse resp, boolean fetch, int status, String message) throws IOException {

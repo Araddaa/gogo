@@ -8,7 +8,7 @@
     <meta name="description" content="네 가지 게임으로 발견하는 나만의 국내 여행. 고민은 가볍게, 여행은 감감으로.">
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20260930-hero-tone-1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20260930-tarot-lounge-1">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20260930-mbti-4">
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20260930-mbti-4" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/header.js" defer></script>

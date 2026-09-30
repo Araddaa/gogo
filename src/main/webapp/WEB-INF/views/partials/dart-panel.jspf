@@ -22,15 +22,8 @@
                                     <span class="db-ticket-region"><c:out value="${t.provinceName}"/> · <a href="<c:out value='${t.mapUrl}'/>" target="_blank" rel="noopener noreferrer"><c:out value="${t.coordinates}"/></a></span>
                                     <form method="post" action="${ctx}/dart/choose">
                                         <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="ticket" value="${t.number}">
-                                                                                <button class="db-choose">이 티켓으로 떠나기 →</button>
-                                        <small class="db-radius">꽂힌 곳에서 ${startRadius}km 안을 찾아요</small>
+                                        <button class="db-choose">이 티켓으로 떠나기 →</button>
                                     </form>
-                                    <c:if test="${widen == t.number && startRadius < maxRadius}">
-                                        <form method="post" action="${ctx}/dart/choose">
-                                            <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="ticket" value="${t.number}"><input type="hidden" name="radius" value="${maxRadius}">
-                                            <button class="db-choose db-widen">${maxRadius}km로 넓혀 찾기 →</button>
-                                        </form>
-                                    </c:if> 
                                 </c:when>
                                 <c:otherwise>
                                     <strong class="db-void"><c:out value="${t.reason}"/></strong>

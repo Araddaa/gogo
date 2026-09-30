@@ -146,3 +146,6 @@ path.db-compass { fill:var(--ink); }
   .db-keys { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { .db-mark.pop .db-stamp,.db-ticket.fresh,.db-districts path.flash { animation:none; } }
+
+.db-radius { display:block; margin-top:6px; font-size:11px; opacity:.7; }
+.db-widen { margin-top:6px; background:transparent; border-style:dashed; }

@@ -8,6 +8,8 @@ import java.util.*;
 public final class DartGame {
     /** 손 떨림 표준편차 (SVG 단위, 지도 가로 1000 기준). 조준을 정확히 해도 이만큼은 흩어진다. */
     static final double HAND_SHAKE = 7;
+    /** 꽂힌 지점 기준 추천 반경(km). 대중교통은 10km부터, 자차·렌터카·상관없음은 처음부터 20km. 0건이면 20km까지만 넓힌다. */
+    public static final int NEAR_RADIUS_KM = 10, MAX_RADIUS_KM = 20;
     private final DartBoard board;
 
     public DartGame(DartBoard board) { this.board = board; }
@@ -61,14 +63,30 @@ public final class DartGame {
         return new DartTicket(number, false, null, null, null, null, "바다", "바다 위에 떨어졌어요. 이 다트는 파도를 따라 떠났어요.", x, y, hit.latitude(), hit.longitude());
     }
 
-    /** 고른 티켓을 기존 추천 API와 같은 요청 본문으로 바꾼다. */
+    /** 여행 조건의 이동 수단으로 정한 첫 추천 반경. 이동 수단을 고르지 않았으면 루트 플래너 기본값과 같이 대중교통으로 본다. */
+    public static int startRadiusKm(JsonObject condition) {
+        String transport = condition == null || !condition.has("transportCode") ? "PUBLIC" : condition.get("transportCode").getAsString();
+        return "PUBLIC".equals(transport) ? NEAR_RADIUS_KM : MAX_RADIUS_KM;
+    }
+
+    /** 이 반경에서 0건이었을 때 더 넓혀 볼 수 있는지. */
+    public static boolean canWiden(int radiusKm) { return radiusKm < MAX_RADIUS_KM; }
+
+    /** 고른 티켓을 이동 수단에 맞는 첫 반경으로 추천 요청 본문으로 바꾼다. */
     public static JsonObject recommendationBody(DartTicket ticket, JsonObject condition) {
+        return recommendationBody(ticket, condition, startRadiusKm(condition));
+    }
+
+    /** 고른 티켓을 기존 추천 API와 같은 요청 본문으로 바꾼다. 꽂힌 지점에서 radiusKm 안의 여행지만 추천한다. */
+    public static JsonObject recommendationBody(DartTicket ticket, JsonObject condition, int radiusKm) {
+        if (radiusKm != NEAR_RADIUS_KM && radiusKm != MAX_RADIUS_KM) throw new IllegalArgumentException("반경은 10km 또는 20km예요.");
         JsonObject payload = new JsonObject();
         payload.addProperty("mode", "PROVINCE");
         payload.addProperty("provinceCode", ticket.getProvinceCode());
         payload.addProperty("landing", ticket.getLabel());
         payload.addProperty("latitude", ticket.getLatitude());   // 꽂힌 지점 근처를 먼저 추천한다
         payload.addProperty("longitude", ticket.getLongitude());
+        payload.addProperty("radiusKm", radiusKm);
         JsonObject body = new JsonObject();
         body.addProperty("gameType", "DART");
         body.add("gamePayload", payload);

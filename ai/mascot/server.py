@@ -7,12 +7,21 @@ import time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import torch
-from transformers import AutoTokenizer, AutoModelForCausalLM, StoppingCriteria, StoppingCriteriaList
+from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, StoppingCriteria, StoppingCriteriaList
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from model_profile import family, valid_version
-from conversation_context import describe, align_listener_pronoun, VERSION as CONTEXT_VERSION
-from recommendation import PLAN_SYSTEM, SELECT_SYSTEM, parse_object, validate_plan, validate_selection, llama_complete, VERSION as RECOMMENDATION_VERSION
+from conversation_context import describe, align_listener_pronoun, reply_issue, VERSION as CONTEXT_VERSION
+from recommendation import PLAN_SYSTEM, SELECT_SYSTEM, parse_object, validate_plan, validate_selection, ground_plan, plan_input, selection_context, llama_complete, local_profile, post_backend, VERSION as RECOMMENDATION_VERSION
+
+SENTENCE_END = re.compile(r'[.!?。]+')
+CHAT_CONTEXT_CHARS = 2600  # roughly the 1,800-token budget of the transformers path
+
+
+def first_sentences(text, count=2):
+    """Apply the transformers path's stopping rule (two sentences) to a llama.cpp completion."""
+    ends = list(SENTENCE_END.finditer(text))
+    return text[:ends[count-1].end()] if len(ends) >= count else text
 
 
 def clean_reply(text):
@@ -28,14 +37,9 @@ def clean_reply(text):
 
 
 class Engine:
-    def __init__(self, model_path, adapter, threads=6, quantize=False):
+    def __init__(self, model_path, adapter, threads=6, quantize=False, chat_backend='auto'):
         torch.set_num_threads(threads)
-        self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-        model = AutoModelForCausalLM.from_pretrained(model_path, local_files_only=True, torch_dtype=torch.float32)
-        if adapter:
-            from peft import PeftModel
-            model = PeftModel.from_pretrained(model, adapter, local_files_only=True).merge_and_unload()
-        model_family = family(model.config)
+        model_family = family(AutoConfig.from_pretrained(model_path, local_files_only=True))
         self.model_version = 'gamgam-'+model_family+('-lora-v1' if adapter else '-base-v1')
         self.system, self.persona_version, self.inject_examples = SYSTEM, VERSION, True
         if adapter:
@@ -53,13 +57,44 @@ class Engine:
                     self.persona_version = report['personaVersion']
                     self.inject_examples = False
         self.quantized = quantize
-        if quantize:
-            # Leave the tied output/embedding weights alone; quantize the decoder Linear layers.
-            modules = {name: torch.ao.quantization.default_dynamic_qconfig for name, layer in model.named_modules()
-                       if isinstance(layer, torch.nn.Linear) and name != 'lm_head'}
-            model = torch.ao.quantization.quantize_dynamic(model, modules, dtype=torch.qint8)
-        self.model = model.eval()
+        # The GGUF profile is the same base model and LoRA quantized to Q8_0. Use it for chat only when it was
+        # converted from this exact adapter, so switching runtimes never silently switches the character model.
+        self.chat_profile = None
+        if chat_backend in ('auto', 'llama'):
+            profile = local_profile()
+            ai_root = Path(__file__).resolve().parents[1]
+            if profile and adapter and (ai_root/profile.get('adapterSource', '')).resolve() == Path(adapter).resolve():
+                self.chat_profile = profile
+            elif chat_backend == 'llama':
+                raise ValueError('The llama.cpp chat backend needs a GGUF profile converted from this adapter')
+        self.tokenizer = self.model = None
+        if self.chat_profile is None:
+            self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+            model = AutoModelForCausalLM.from_pretrained(model_path, local_files_only=True, torch_dtype=torch.float32)
+            if adapter:
+                from peft import PeftModel
+                model = PeftModel.from_pretrained(model, adapter, local_files_only=True).merge_and_unload()
+            if quantize:
+                # Leave the tied output/embedding weights alone; quantize the decoder Linear layers.
+                modules = {name: torch.ao.quantization.default_dynamic_qconfig for name, layer in model.named_modules()
+                           if isinstance(layer, torch.nn.Linear) and name != 'lm_head'}
+                model = torch.ao.quantization.quantize_dynamic(model, modules, dtype=torch.qint8)
+            self.model = model.eval()
         self.gate = threading.BoundedSemaphore(1)
+
+    @property
+    def chat_backend(self):
+        return 'llama.cpp' if getattr(self, 'chat_profile', None) else 'transformers'
+
+    @property
+    def chat_version(self):
+        profile = getattr(self, 'chat_profile', None)
+        return profile['modelVersion'] if profile else self.model_version
+
+    @property
+    def chat_quantization(self):
+        profile = getattr(self, 'chat_profile', None)
+        return profile.get('quantization', 'gguf').lower() if profile else 'dynamic-int8' if self.quantized else 'fp32'
 
     def reply(self, payload, grounded=True):
         message = payload.get('message')
@@ -71,6 +106,41 @@ class Engine:
                     'elapsedMs': 0, 'quantization': 'none'}
         if payload.get('task') in ['understand','recommend']:
             return self.recommendation(payload)
+        messages = self.chat_messages(payload, message)
+        history = payload.get('history', [])
+        started = time.perf_counter()
+        reply = self.generate_chat(messages, 42)
+        notes = []
+        issue = reply_issue(reply, message, history)
+        if issue:
+            # One regeneration with the matching reminder; a second failure is not shown as a model answer.
+            messages[0]['content'] += '\n' + issue[1]
+            reply = self.generate_chat(messages, 43)
+            if reply_issue(reply, message, history):
+                raise ValueError('Reply in the wrong voice or format')
+            notes.append('speaker-retry' if issue[0] != 'structured' else 'format-retry')
+        aligned = align_listener_pronoun(reply, message)
+        if aligned != reply:
+            notes.append('listener-pronoun')
+        return {'reply': aligned, 'modelVersion': self.chat_version, 'personaVersion': self.persona_version,
+                'generationMode': 'MODEL', 'postprocessing': '+'.join(notes) or 'none', 'chatBackend': self.chat_backend,
+                'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': self.chat_quantization}
+
+    def generate_chat(self, messages, seed):
+        return self.llama_chat(messages, seed) if getattr(self, 'chat_profile', None) else self.torch_chat(messages, seed)
+
+    def llama_chat(self, messages, seed):
+        while sum(len(row['content']) for row in messages) > CHAT_CONTEXT_CHARS and len(messages) > 2:
+            del messages[1:min(3, len(messages)-1)]
+        if sum(len(row['content']) for row in messages) > CHAT_CONTEXT_CHARS:
+            raise ValueError('Context too long')
+        # Same sampling as the transformers path; min_p is off there, so turn off llama.cpp's default too.
+        body = {'model': 'gamgam-recommendation', 'messages': messages, 'stream': False, 'temperature': .7, 'top_p': .8, 'top_k': 20,
+                'min_p': 0, 'seed': seed, 'max_tokens': 112, 'lora': [{'id': 0, 'scale': 1}], 'chat_template_kwargs': {'enable_thinking': False}}
+        result = post_backend(self.chat_profile['endpoint'], body)
+        return clean_reply(first_sentences(result['choices'][0]['message']['content']))
+
+    def chat_messages(self, payload, message):
         facts = {key: payload[key] for key in ['cards', 'places'] if payload.get(key)}
         guidance = self.system + '\n현재 화면: ' + str(payload.get('page', '홈'))
         if facts:
@@ -87,6 +157,9 @@ class Engine:
             messages.append({'role': row['role'], 'content': row['content']})
         messages.append({'role': 'user', 'content': message.strip()})
         messages[0]['content'] += '\n'+describe(message,history)
+        return messages
+
+    def torch_chat(self, messages, seed):
         encoded = self.tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, enable_thinking=False, return_tensors='pt')
         while encoded.shape[1] > 1800 and len(messages) > 2:
             # Remove the oldest pair, retaining recent corrections and follow-up context.
@@ -94,23 +167,19 @@ class Engine:
             encoded = self.tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, enable_thinking=False, return_tensors='pt')
         if encoded.shape[1] > 1800:
             raise ValueError('Context too long')
-        started = time.perf_counter()
         tokenizer = self.tokenizer
         prefix_length = encoded.shape[1]
         class TwoSentences(StoppingCriteria):
             def __call__(self, input_ids, scores, **kwargs):
                 text = tokenizer.decode(input_ids[0, prefix_length:], skip_special_tokens=True)
-                return len(re.findall(r'[.!?。]+', text)) >= 2
+                return len(SENTENCE_END.findall(text)) >= 2
         with torch.inference_mode():
+            torch.manual_seed(seed)
             output = self.model.generate(encoded, attention_mask=torch.ones_like(encoded), max_new_tokens=112,
                 max_time=22, do_sample=True, temperature=.7, top_p=.8, top_k=20,
                 stopping_criteria=StoppingCriteriaList([TwoSentences()]),
                 pad_token_id=self.tokenizer.eos_token_id, eos_token_id=self.tokenizer.eos_token_id)
-        reply = clean_reply(self.tokenizer.decode(output[0, encoded.shape[1]:], skip_special_tokens=True))
-        aligned = align_listener_pronoun(reply,message)
-        return {'reply': aligned, 'modelVersion': self.model_version, 'personaVersion': self.persona_version,
-                'generationMode': 'MODEL', 'postprocessing':'listener-pronoun' if aligned!=reply else 'none',
-                'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': 'dynamic-int8' if self.quantized else 'fp32'}
+        return clean_reply(self.tokenizer.decode(output[0, encoded.shape[1]:], skip_special_tokens=True))
 
     def recommendation(self,payload):
         task=payload['task'];history=payload.get('history',[])
@@ -119,19 +188,21 @@ class Engine:
         context={'message':payload['message'],'history':history}
         if task=='understand':
             context['page']=payload.get('page','홈')
-            system=PLAN_SYSTEM;limit=190
+            system,content,limit=PLAN_SYSTEM,plan_input(payload['message'],history),190
         else:
             candidates=payload.get('candidates')
             if not isinstance(candidates,list) or not 1<=len(candidates)<=8 or any(not isinstance(row,dict) or type(row.get('id')) is not int for row in candidates):
                 raise ValueError('Invalid database shortlist')
             context['conditions']=validate_plan(payload.get('conditions',{}))
+            want=payload.get('want')
+            if isinstance(want,str) and 1<=len(want)<=60:context['want']=want  # Java's summary of the verified conditions
             context['candidates']=candidates
-            system=SELECT_SYSTEM;limit=270
-        messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False,separators=(',',':'))}]
+            system,limit=SELECT_SYSTEM,270;content=json.dumps(selection_context(context),ensure_ascii=False,separators=(',',':'))
+        messages=[{'role':'system','content':system},{'role':'user','content':content}]
         backend_profile=Path(__file__).resolve().parents[1]/'models/mascot-recommendation-active.json'
         if backend_profile.exists():
             started=time.perf_counter();value,version=llama_complete(task,context)
-            value=validate_plan(value) if task=='understand' else validate_selection(value,candidates)
+            value=ground_plan(validate_plan(value),payload['message'],history) if task=='understand' else validate_selection(value,candidates)
             return {**value,'generationMode':'MODEL','modelVersion':version,'recommendationVersion':RECOMMENDATION_VERSION,
                     'elapsedMs':round((time.perf_counter()-started)*1000)}
         encoded=self.tokenizer.apply_chat_template(messages,tokenize=True,add_generation_prompt=True,enable_thinking=False,return_tensors='pt')
@@ -148,7 +219,7 @@ class Engine:
                 pad_token_id=self.tokenizer.eos_token_id,eos_token_id=self.tokenizer.eos_token_id)
         raw=self.tokenizer.decode(output[0,prefix:],skip_special_tokens=True)
         value=parse_object(raw)
-        value=validate_plan(value) if task=='understand' else validate_selection(value,candidates)
+        value=ground_plan(validate_plan(value),payload['message'],history) if task=='understand' else validate_selection(value,candidates)
         return {**value,'generationMode':'MODEL','modelVersion':self.model_version,'recommendationVersion':RECOMMENDATION_VERSION,
                 'elapsedMs':round((time.perf_counter()-started)*1000)}
 
@@ -164,7 +235,10 @@ def run(engine, port):
             self.end_headers(); self.wfile.write(encoded)
         def do_GET(self):
             if self.path == '/health':
-                self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION, 'device': 'cpu', 'quantization': 'dynamic-int8' if engine.quantized else 'fp32'})
+                profile=Path(__file__).resolve().parents[1]/'models/mascot-recommendation-active.json'
+                recommendation_model=json.loads(profile.read_text(encoding='utf-8')).get('modelVersion') if profile.exists() else engine.model_version
+                self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION,'recommendationModelVersion':recommendation_model,
+                                     'chatBackend': engine.chat_backend, 'chatModelVersion': engine.chat_version, 'device': 'cpu', 'quantization': engine.chat_quantization})
             else:
                 self.send_json(404, {'message': 'Not found'})
         def do_POST(self):
@@ -210,5 +284,7 @@ if __name__ == '__main__':
     parser.add_argument('--threads', type=int, default=6)
     parser.add_argument('--fp32', action='store_true')
     parser.add_argument('--int8', action='store_true', help='Experimental; compare quality before use')
+    parser.add_argument('--chat-backend', choices=['auto', 'llama', 'torch'], default='auto',
+                        help='auto: llama.cpp when its GGUF was converted from --adapter, otherwise transformers')
     args = parser.parse_args()
-    run(Engine(args.model, args.adapter, args.threads, args.int8 and not args.fp32), args.port)
+    run(Engine(args.model, args.adapter, args.threads, args.int8 and not args.fp32, args.chat_backend), args.port)

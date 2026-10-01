@@ -64,5 +64,58 @@ class RuntimeTest(unittest.TestCase):
         self.assertEqual([row['content'] for row in calls[-1][1:-1]],['아니 대전에서 숲이 좋아','대전에서 숲을 생각해보자'])
 
 
+    def llama_engine(self):
+        engine=Engine.__new__(Engine)
+        engine.tokenizer=engine.model=None
+        engine.system,engine.persona_version,engine.model_version='설정','test','gamgam-qwen3-1.7b-lora-v4'
+        engine.inject_examples,engine.quantized=False,False
+        engine.chat_profile={'endpoint':'http://127.0.0.1:8084/v1/chat/completions','modelVersion':'gamgam-gguf-fixture','quantization':'Q8_0'}
+        return engine
+
+    def test_llama_chat_regenerates_once_when_the_reply_is_in_the_users_voice(self):
+        from unittest import mock
+        bodies=[]
+        replies=iter(['안녕하세요, 감감! 반가워요.','안녕, 나는 감감이야! 오늘은 어디로 가볼까? 같이 골라보자.'])
+        def backend(endpoint,body,timeout=25):
+            bodies.append(body);return {'choices':[{'message':{'content':next(replies)}}]}
+        with mock.patch('server.post_backend',backend):
+            reply=self.llama_engine().reply({'message':'안녕 감감아','history':[]},grounded=False)
+        self.assertEqual(reply['reply'],'안녕, 나는 감감이야! 오늘은 어디로 가볼까?')  # two sentences, as in the transformers path
+        self.assertEqual((reply['modelVersion'],reply['chatBackend'],reply['postprocessing'],reply['quantization']),('gamgam-gguf-fixture','llama.cpp','speaker-retry','q8_0'))
+        self.assertEqual([body['seed'] for body in bodies],[42,43])
+        self.assertIn('화자가 뒤바뀌었어',bodies[1]['messages'][0]['content'])
+        self.assertEqual((bodies[0]['temperature'],bodies[0]['top_p'],bodies[0]['top_k'],bodies[0]['min_p'],bodies[0]['max_tokens']),(.7,.8,20,0,112))
+
+    def test_a_json_copy_of_the_condition_summary_is_regenerated_as_speech(self):
+        from unittest import mock
+        bodies=[]
+        replies=iter(['{"선호": ["박물관"], "제외": ["바다"]}','제주에서 이틀 동안 바다는 빼고 박물관을 보는 여행이야.'])
+        def backend(endpoint,body,timeout=25):
+            bodies.append(body);return {'choices':[{'message':{'content':next(replies)}}]}
+        with mock.patch('server.post_backend',backend):
+            reply=self.llama_engine().reply({'message':'새 조건을 정리해줘.','history':[]},grounded=False)
+        self.assertEqual((reply['reply'],reply['postprocessing']),('제주에서 이틀 동안 바다는 빼고 박물관을 보는 여행이야.','format-retry'))
+        self.assertIn('JSON처럼 보였어',bodies[1]['messages'][0]['content'])
+
+    def test_a_second_speaker_inversion_is_not_returned_as_a_model_answer(self):
+        from unittest import mock
+        with mock.patch('server.post_backend',lambda *a,**k:{'choices':[{'message':{'content':'부산 바다 여행지 추천해줘'}}]}):
+            with self.assertRaises(ValueError):
+                self.llama_engine().reply({'message':'부산 바다 여행지 추천해줘','history':[]},grounded=False)
+
+    def test_llama_chat_drops_old_turns_beyond_the_context_budget(self):
+        from unittest import mock
+        sent=[]
+        def backend(endpoint,body,timeout=25):
+            sent.append(body['messages']);return {'choices':[{'message':{'content':'대전 숲에서 쉬어 가자.'}}]}
+        history=[{'role':'user','content':'가'*360},{'role':'assistant','content':'나'*360}]*3
+        history[-2:]=[{'role':'user','content':'아니 대전에서 숲이 좋아'},{'role':'assistant','content':'대전에서 숲을 생각해보자'}]
+        with mock.patch('server.post_backend',backend):
+            self.llama_engine().reply({'message':'내가 원하는 곳은?','history':history},grounded=False)
+        contents=[row['content'] for row in sent[0]]
+        self.assertLessEqual(sum(map(len,contents)),2600)
+        self.assertEqual(contents[-3:],['아니 대전에서 숲이 좋아','대전에서 숲을 생각해보자','내가 원하는 곳은?'])
+
+
 if __name__ == '__main__':
     unittest.main()

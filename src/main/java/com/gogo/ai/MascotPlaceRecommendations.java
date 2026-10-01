@@ -12,12 +12,14 @@ import java.util.regex.Pattern;
 /** Retrieves eligible DB candidates from SLM conditions; final choices and reasons come from the SLM. */
 final class MascotPlaceRecommendations {
     interface Catalog { List<Place> places() throws Exception; }
-    record Prepared(List<Place> candidates,JsonArray input,MascotSlmService.Reply problem){}
+    /** want: the verified conditions in Korean for the model; label/theme: the same request for server-written text;
+     *  excludedLabels/areaNames: what a reason may not mention (excluded themes, other places' 시·군·구). */
+    record Prepared(List<Place> candidates,JsonArray input,MascotSlmService.Reply problem,String want,String label,String theme,Set<String> excludedLabels,Set<String> areaNames){}
     private final Catalog catalog;
     MascotPlaceRecommendations(){this(new TravelRepository()::places);}
     MascotPlaceRecommendations(Catalog catalog){this.catalog=catalog;}
     private static final Pattern DISTRICT=Pattern.compile("(?:^|\\s)([가-힣]{2,12}[시군구])(?=\\s|$)");
-    private static final Pattern UNSUPPORTED_CLAIM=Pattern.compile("대표적인|대표적|맛있|맛을|맛있는|다양한\\s*(메뉴|음식)|인기\\s*(많|있|높|좋)|유명|저렴|조용한|조용해");
+    private static final Pattern UNSUPPORTED_CLAIM=Pattern.compile("대표적인|대표적|맛있|맛을|맛있는|맛집|다양한\\s*(메뉴|음식)|인기\\s*(많|있|높|좋)|유명|저렴|조용한|조용해");
     private static String normalize(String name){return name.replaceAll("\\s+","").replaceFirst("(?:특별자치도|특별자치시|특별시|광역시|도)$","");}
     private static String text(JsonObject body,String key,int max){
         var value=body.get(key);if(value==null||!value.isJsonPrimitive()||!value.getAsJsonPrimitive().isString()||value.getAsString().length()>max)throw new IllegalArgumentException("Invalid SLM condition");
@@ -51,13 +53,14 @@ final class MascotPlaceRecommendations {
             Object weights=session.getAttribute("sessionPreference");if(weights instanceof Map<?,?> map)for(String key:TravelRules.THEMES)if(map.get(key) instanceof Number n)preference.put(key,n.intValue());
             Object previous=session.getAttribute("lastRecommendation");if(previous instanceof RecommendationService.Result result)result.candidates().forEach(p->current.add(p.placeId()));
         }
-        List<Place> all=catalog.places();Map<String,Set<Long>> aliases=new HashMap<>();
+        List<Place> all=catalog.places();Map<String,Set<Long>> aliases=new HashMap<>();Set<String> areaNames=new HashSet<>();
         for(Place place:all){
             for(String name:List.of(place.regionName(),place.provinceName())){
                 aliases.computeIfAbsent(normalize(name),k->new HashSet<>()).add(place.placeId());
                 if(name.matches(".*[시군구]$")&&name.length()>2)aliases.computeIfAbsent(name.substring(0,name.length()-1),k->new HashSet<>()).add(place.placeId());
             }
-            if(place.address()!=null){var districts=DISTRICT.matcher(place.address());while(districts.find()){
+            areaNames.add(place.provinceName());areaNames.add(place.regionName());
+            if(place.address()!=null){var districts=DISTRICT.matcher(place.address());while(districts.find()){areaNames.add(districts.group(1));
                 String district=districts.group(1);aliases.computeIfAbsent(district,k->new HashSet<>()).add(place.placeId());aliases.computeIfAbsent(district.substring(0,district.length()-1),k->new HashSet<>()).add(place.placeId());
             }}
         }
@@ -84,30 +87,93 @@ final class MascotPlaceRecommendations {
             .thenComparingInt(p->current.contains(p.placeId())?0:1)
             .thenComparingInt(p->kind.equals("PLACE")&&p.eatery()?1:0)
             .thenComparing(Comparator.comparingDouble((Place p)->TravelRules.preferenceScore(p.themes(),preference)).reversed()).thenComparingLong(Place::placeId));
-        List<Place> shortlist=new ArrayList<>();Set<String> seen=new HashSet<>();
-        for(Place place:ranked){if(seen.add(place.provinceCode()+"/"+place.name()))shortlist.add(place);if(shortlist.size()==8)break;}
+        // Let the SLM compare regions when no single province is fixed, instead of inheriting DB ID order.
+        Map<String,Deque<Place>> provinces=new LinkedHashMap<>();Set<String> seen=new HashSet<>();
+        for(Place place:ranked)if(seen.add(place.provinceCode()+"/"+place.name()))provinces.computeIfAbsent(place.provinceCode(),key->new ArrayDeque<>()).add(place);
+        List<Place> shortlist=new ArrayList<>();boolean available=true;
+        while(shortlist.size()<8&&available){
+            available=false;
+            for(Deque<Place> group:provinces.values())if(!group.isEmpty()){
+                shortlist.add(group.removeFirst());available=true;if(shortlist.size()==8)break;
+            }
+        }
+        // Compact rows keep the selection prompt short: the district stands in for the street address, which the
+        // model only ever restated ("…아중로 219에 있는 …") and which matching the request never needs.
         JsonArray candidates=new JsonArray();
         for(Place place:shortlist){
-            var row=new JsonObject();row.addProperty("id",place.placeId());row.addProperty("name",place.name());row.addProperty("location",place.provinceName()+" "+place.regionName());
-            String address=Objects.toString(place.address(),"");row.addProperty("address",address.substring(0,Math.min(90,address.length())));
+            var row=new JsonObject();row.addProperty("id",place.placeId());row.addProperty("name",place.name());row.addProperty("area",area(place));
             row.add("themes",Json.GSON.toJsonTree(place.themes().stream().map(TravelRules.LABELS::get).toList()));row.addProperty("restaurant",place.eatery());candidates.add(row);
         }
-        return new Prepared(List.copyOf(shortlist),candidates,null);
+        // Exclusions are already applied to the candidates; naming them in want only made the model repeat them.
+        String label=label(area,theme,kind),want=label;
+        Set<String> excludedLabels=new HashSet<>();excludedThemes.forEach(code->excludedLabels.add(TravelRules.LABELS.get(code)));
+        return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),Set.copyOf(areaNames));
     }
-    MascotSlmService.Reply complete(Prepared prepared,JsonObject output,String version){
+    /** Province plus up to two verified 시·군·구 from the address, e.g. "부산 해운대구". */
+    static String area(Place place){
+        List<String> districts=new ArrayList<>();var matcher=DISTRICT.matcher(Objects.toString(place.address(),""));
+        while(matcher.find()&&districts.size()<2){
+            String district=matcher.group(1);  // skip the province itself, e.g. "부산광역시"
+            if(!districts.contains(district)&&!district.startsWith(place.provinceName())&&!district.matches(".*(광역시|특별시|특별자치시)"))districts.add(district);
+        }
+        if(districts.isEmpty()&&!place.regionName().equals(place.provinceName()))districts.add(place.regionName());
+        return (place.provinceName()+" "+String.join(" ",districts)).strip();
+    }
+    private static String label(String area,String theme,String kind){
+        String region=area.isEmpty()?"":area+" ";
+        return switch(kind){
+            case "RESTAURANT"->region+"먹을 곳";
+            case "CAFE"->region+"카페";
+            default->region+(theme.isEmpty()?"가볼 곳":TravelRules.LABELS.get(theme)+" 여행지");
+        };
+    }
+    MascotSlmService.Reply complete(Prepared prepared,JsonObject output,String version){return complete(prepared,output,version,"");}
+    MascotSlmService.Reply complete(Prepared prepared,JsonObject output,String version,String message){
         if(!text(output,"generationMode",20).equals("MODEL")||!text(output,"modelVersion",100).equals(version))throw new IllegalArgumentException();
-        String reply=text(output,"reply",160);if(reply.isBlank())throw new IllegalArgumentException();
         JsonElement rows=output.get("selections");if(rows==null||!rows.isJsonArray()||rows.getAsJsonArray().isEmpty()||rows.getAsJsonArray().size()>3)throw new IllegalArgumentException();
-        Set<Long> selected=new HashSet<>();List<MascotSlmService.PlaceSuggestion> suggestions=new ArrayList<>();
+        Set<Long> selected=new HashSet<>();List<MascotSlmService.PlaceSuggestion> suggestions=new ArrayList<>();List<String> notes=new ArrayList<>();
         for(JsonElement element:rows.getAsJsonArray()){
             if(!element.isJsonObject())throw new IllegalArgumentException();var row=element.getAsJsonObject();
             var value=row.get("id");if(value==null||!value.isJsonPrimitive()||!value.getAsJsonPrimitive().isNumber())throw new IllegalArgumentException();long id=value.getAsBigDecimal().longValueExact();
             if(!selected.add(id))throw new IllegalArgumentException();Place place=prepared.candidates().stream().filter(p->p.placeId()==id).findFirst().orElseThrow(IllegalArgumentException::new);
-            String reason=text(row,"reason",100);if(reason.isBlank()||MascotSlmService.unverifiedFact(reason)||reason.matches("(?s).*[0-9]+원.*")||UNSUPPORTED_CLAIM.matcher(reason).find())throw new IllegalArgumentException();
-            suggestions.add(new MascotSlmService.PlaceSuggestion(id,place.name(),place.provinceName(),place.regionName(),place.themes(),reason));
+            String reason=text(row,"reason",100);if(reason.isBlank())throw new IllegalArgumentException();
+            String source="MODEL";
+            // A reason with an unverifiable claim ("유명한", prices), in the user's voice ("…추천해줘"), or naming the wrong
+            // place is never shown. Only that reason is replaced, from verified DB fields, so one bad sentence does not
+            // discard the model's three choices.
+            if(MascotSlmService.unverifiedFact(reason)||reason.matches("(?s).*[0-9]+원.*")||UNSUPPORTED_CLAIM.matcher(reason).find()
+                ||MascotSlmService.recommendationSpeakerIssue(reason,message)||misstates(reason,place,prepared)){reason=checkedReason(place,prepared.theme(),prepared.label());source="CHECKED";}
+            suggestions.add(new MascotSlmService.PlaceSuggestion(id,place.name(),place.provinceName(),place.regionName(),place.themes(),reason,source));
         }
-        if(MascotSlmService.unverifiedFact(reply)||reply.matches("(?s).*[0-9]+원.*")||UNSUPPORTED_CLAIM.matcher(reply).find())throw new IllegalArgumentException();
-        return new MascotSlmService.Reply(reply,"MODEL",version,null,List.copyOf(suggestions));
+        // The introduction states only verified conditions; model introductions repeated the request or the prompt example.
+        String reply=prepared.label()+particle(prepared.label(),"으로","로")+" "+COUNT.get(suggestions.size())+" 골라봤어!";
+        if(suggestions.stream().anyMatch(s->s.reasonSource().equals("CHECKED")))notes.add("checked-reasons");
+        return new MascotSlmService.Reply(reply,"MODEL",version,null,List.copyOf(suggestions),notes.isEmpty()?"none":String.join("+",notes));
     }
-    private static Prepared problem(String message,String reason){return new Prepared(List.of(),new JsonArray(),new MascotSlmService.Reply(message,"RULES","none",reason));}
+    private static final Pattern COMPLETE=Pattern.compile("(?:[.!?~]|[야어아해지네요다게래까죠봐와워자걸])$");
+    private static final Map<Integer,String> COUNT=Map.of(1,"한 곳",2,"두 곳",3,"세 곳");
+    private static String checkedReason(Place place,String theme,String label){
+        String topic=theme.isEmpty()?place.themes().stream().map(TravelRules.LABELS::get).filter(Objects::nonNull).findFirst().orElse("여행"):TravelRules.LABELS.get(theme);
+        String fact=area(place)+"에 있는 "+topic+" 테마 "+(place.eatery()?"식당":"장소");
+        return fact+particle(fact,"이라","라")+" "+label+"에 맞아.";
+    }
+    /** Korean particle by final consonant: 받침 → first form (ㄹ받침 takes 로 for 으로/로). */
+    private static String particle(String word,String withFinal,String withoutFinal){
+        char last=word.charAt(word.length()-1);
+        if(last<0xAC00||last>0xD7A3)return withoutFinal;
+        int jong=(last-0xAC00)%28;
+        if(jong==0||withFinal.equals("으로")&&jong==8)return withoutFinal;
+        return withFinal;
+    }
+    /** A reason that names another place's 시·군·구, an excluded theme, or an unfilled template slot. */
+    private static boolean misstates(String reason,Place place,Prepared prepared){
+        // An unfilled template slot, or a sentence cut off by the length limit.
+        if(reason.matches("(?s).*[\\[\\]<>].*")||!COMPLETE.matcher(reason.strip()).find())return true;
+        if(prepared.excludedLabels().stream().anyMatch(reason::contains))return true;
+        // Another candidate's name inside this reason ("호남각: …태평집 음식…") mixes two places.
+        if(prepared.candidates().stream().anyMatch(other->other.placeId()!=place.placeId()&&other.name().length()>=2&&reason.contains(other.name())&&!place.name().contains(other.name())))return true;
+        String own=Objects.toString(place.address(),"")+" "+area(place)+" "+place.regionName()+" "+place.provinceName();
+        return prepared.areaNames().stream().anyMatch(name->name.length()>=2&&reason.contains(name)&&!own.contains(name));
+    }
+    private static Prepared problem(String message,String reason){return new Prepared(List.of(),new JsonArray(),new MascotSlmService.Reply(message,"RULES","none",reason),"","","",Set.of(),Set.of());}
 }

@@ -6,17 +6,33 @@ import com.gogo.service.RecommendationService;
 import com.google.gson.*;
 import jakarta.servlet.http.HttpSession;
 import java.util.*;
-import java.util.concurrent.Semaphore;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /** A separate persona assistant; never changes the user's game, account, or saved trips. */
 public final class MascotSlmService {
-    public record PlaceSuggestion(long placeId,String name,String provinceName,String regionName,List<String> themes,String reason){}
-    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations){
-        public Reply(String reply,String generationMode,String modelVersion,String fallbackReason){this(reply,generationMode,modelVersion,fallbackReason,List.of());}
+    /** reasonSource is MODEL, or CHECKED when a speaker-inverted model reason was replaced from verified DB fields. */
+    public record PlaceSuggestion(long placeId,String name,String provinceName,String regionName,List<String> themes,String reason,String reasonSource){
+        public PlaceSuggestion(long placeId,String name,String provinceName,String regionName,List<String> themes,String reason){this(placeId,name,provinceName,regionName,themes,reason,"MODEL");}
+    }
+    /** postprocessing names any checked replacement applied to model text ("none" when the model text is shown as-is). */
+    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing){
+        public Reply(String reply,String generationMode,String modelVersion,String fallbackReason){this(reply,generationMode,modelVersion,fallbackReason,List.of(),"none");}
+        public Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations){this(reply,generationMode,modelVersion,fallbackReason,recommendations,"none");}
     }
     public interface Gateway { JsonObject call(String endpoint,JsonObject input,long deadline)throws Exception; }
-    private static final Semaphore INFERENCE=new Semaphore(1);
+    // One CPU model runs at a time. Visitors wait their turn in a short fair queue instead of being turned away at once.
+    private static final Semaphore INFERENCE=new Semaphore(1,true);
+    private static final AtomicInteger WAITING=new AtomicInteger();
+    static final int MAX_WAITING=4;
+    /** Time a request still needs after its turn comes (a recommendation is three model calls). */
+    static final long WORK_BUDGET_NANOS=TimeUnit.SECONDS.toNanos(20);
+    private static final String ACTIVE="mascotChatActive";
+    private static final Pattern VOCATIVE=Pattern.compile("(?:^|[\\s,!.?~])감감(?:아|야|님)(?=[\\s,!.?~]|$)|^\\s*(?:안녕(?:하세요)?\\s*[,!.~]*\\s*)?감감\\s*[!,.~]|안녕하세요");
+    private static final Pattern REQUEST_ENDING=Pattern.compile("(?:추천|알려|소개|설명|보여|찾아|골라|정리)\\s*(?:해\\s*)?(?:줘|주세요)(?=\\s*(?:[.!?~]|$))");
+    private static final Pattern COMPACT=Pattern.compile("[\\s.,!?~…·\"'“”‘’()\\[\\]-]+");
     private static final Map<String,String> PAGES=Map.of("home","홈","games","게임 라운지","tarot","여행 타로","dart","다트 여행 지도","route","여행 루트","result","추천 결과","archive","보관함","mypage","마이페이지");
     private final Supplier<Map<String,String>> settings;
     private final Gateway gateway;
@@ -51,10 +67,33 @@ public final class MascotSlmService {
         }
         Map<String,String> config=settings.get();
         if(!Boolean.parseBoolean(config.getOrDefault("GOGO_MASCOT_SLM_ENABLED","false")))return fallback(message,"DISABLED");
-        if(!INFERENCE.tryAcquire())return fallback(message,"BUSY");
+        long timeout=Math.min(60000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60000"))));
+        long deadline=System.nanoTime()+timeout*1_000_000L;
+        // A visitor has one question in flight; a second tab or double submit does not take another queue place.
+        AtomicBoolean active;
+        synchronized(session){
+            active=session.getAttribute(ACTIVE) instanceof AtomicBoolean stored?stored:new AtomicBoolean();
+            session.setAttribute(ACTIVE,active);
+        }
+        if(!active.compareAndSet(false,true))return fallback(message,"BUSY");
         try{
-            long timeout=Math.min(60000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60000"))));
-            long deadline=System.nanoTime()+timeout*1_000_000L;String endpoint=config.getOrDefault("GOGO_MASCOT_SLM_ENDPOINT","http://127.0.0.1:8083/v1/mascot/chat");
+            if(!awaitTurn(deadline))return fallback(message,"QUEUE_FULL");
+            try{return infer(message,input,session,config,deadline);}finally{INFERENCE.release();}
+        }finally{active.set(false);}
+    }
+    /** Waits in a fair queue, leaving the turn enough time to finish before the request deadline. */
+    private static boolean awaitTurn(long deadline){
+        if(INFERENCE.tryAcquire())return true;
+        if(WAITING.incrementAndGet()>MAX_WAITING){WAITING.decrementAndGet();return false;}
+        try{
+            long wait=deadline-System.nanoTime()-WORK_BUDGET_NANOS;
+            return wait>0&&INFERENCE.tryAcquire(wait,TimeUnit.NANOSECONDS);
+        }catch(InterruptedException e){Thread.currentThread().interrupt();return false;}
+        finally{WAITING.decrementAndGet();}
+    }
+    private Reply infer(String message,JsonObject input,HttpSession session,Map<String,String> config,long deadline){
+        try{
+            String endpoint=config.getOrDefault("GOGO_MASCOT_SLM_ENDPOINT","http://127.0.0.1:8083/v1/mascot/chat");
             var output=gateway.call(endpoint,input,deadline);
             if(output.has("action")&&string(output,"action",12).equals("RECOMMEND")){
                 String version=string(output,"modelVersion",100);
@@ -62,8 +101,8 @@ public final class MascotSlmService {
                 MascotPlaceRecommendations.Prepared prepared;
                 try{prepared=recommendations.prepare(output,session);}catch(java.sql.SQLException e){return new Reply("지금 장소 DB를 확인하지 못했어. 잠시 뒤 다시 물어봐줘.","RULES","none","PLACE_DATABASE_UNAVAILABLE");}
                 if(prepared.problem()!=null)return prepared.problem();
-                input.addProperty("task","recommend");input.add("conditions",output);input.add("candidates",prepared.input());
-                return recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version);
+                input.addProperty("task","recommend");input.add("conditions",output);input.add("candidates",prepared.input());input.addProperty("want",prepared.want());
+                return recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version,message);
             }
             if(output.has("action")&&string(output,"action",12).equals("CHAT")){
                 input.addProperty("task","chat");output=gateway.call(endpoint,input,deadline);
@@ -75,12 +114,22 @@ public final class MascotSlmService {
             String mode=output.has("generationMode")?string(output,"generationMode",20):"MODEL";
             if(mode.equals("RULES")&&version.equals("none"))return new Reply(reply,"RULES","none","UI_GUIDANCE");
             if(!mode.equals("MODEL")||version.equals("none"))throw new IllegalArgumentException();
+            // The inference service already regenerates once; never present a reply spoken in the user's voice.
+            if(speakerIssue(reply,message)||reply.strip().matches("(?s)[{\\[].*"))return fallback(message,"MODEL_REPLY_REJECTED");
             return new Reply(reply,"MODEL",version,null);
         }catch(Exception e){
             if(e instanceof InterruptedException)Thread.currentThread().interrupt();
             return fallback(message,"MODEL_UNAVAILABLE");
-        }finally{INFERENCE.release();}
+        }
     }
+    /** True when a reply echoes the user's message or calls out to Gamgam, i.e. the model answered as the user. */
+    static boolean speakerIssue(String reply,String message){
+        String said=COMPACT.matcher(reply).replaceAll(""),asked=COMPACT.matcher(message).replaceAll("");
+        if(asked.length()>=6&&(said.contains(asked)||said.length()>=6&&asked.contains(said)))return true;
+        return VOCATIVE.matcher(reply).find();
+    }
+    /** Stricter check for recommendation text, which never asks the user for a recommendation. */
+    static boolean recommendationSpeakerIssue(String text,String message){return speakerIssue(text,message)||REQUEST_ENDING.matcher(text).find();}
     private static JsonArray history(JsonObject body){
         JsonArray out=new JsonArray();if(!body.has("history"))return out;
         if(!body.get("history").isJsonArray()||body.getAsJsonArray("history").size()>6)throw new ApiException(400,"대화 길이를 확인해 주세요.");
@@ -104,8 +153,12 @@ public final class MascotSlmService {
         return text.matches("(?s).*(영업시간|입장료|반려동물|주차|무료(?!해|하|한|했|함)).*");
     }
     private static Reply fallback(String message,String reason){
-        String text=reason.equals("BUSY")?"잠깐 다른 이야기를 듣고 있어! 조금 뒤에 다시 물어봐 줄래?":"지금은 기본 안내로 도와줄게! 여행 조건을 고르고 게임 한 판으로 여행 후보를 찾아볼까?";
-        if(!reason.equals("BUSY")&&message.matches(".*(누구|소개|안녕).*"))text="안녕, 나는 감감이야! 새싹 머리와 민트색 가방, 노란 별 친구와 함께 여행을 찾고 있어.";
+        String text=switch(reason){
+            case "BUSY"->"앞의 질문에 아직 답하는 중이야! 답이 오면 다시 물어봐 줄래?";
+            case "QUEUE_FULL"->"지금 이야기를 기다리는 친구가 많아. 조금 뒤에 다시 물어봐 줄래?";
+            default->"지금은 기본 안내로 도와줄게! 여행 조건을 고르고 게임 한 판으로 여행 후보를 찾아볼까?";
+        };
+        if(!reason.equals("BUSY")&&!reason.equals("QUEUE_FULL")&&message.matches(".*(누구|소개|안녕).*"))text="안녕, 나는 감감이야! 새싹 머리와 민트색 가방, 노란 별 친구와 함께 여행을 찾고 있어.";
         return new Reply(text,"RULES","none",reason);
     }
     private static Reply privacyReply(){return new Reply("비밀번호는 나에게 알려주지 않아도 돼! 로그인 정보는 로그인 화면에서만 입력해줘.","RULES","none","PRIVACY_GUIDANCE");}

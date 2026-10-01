@@ -11,14 +11,19 @@ import java.util.function.Supplier;
 
 /** A separate persona assistant; never changes the user's game, account, or saved trips. */
 public final class MascotSlmService {
-    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason){}
+    public record PlaceSuggestion(long placeId,String name,String provinceName,String regionName,List<String> themes,String reason){}
+    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations){
+        public Reply(String reply,String generationMode,String modelVersion,String fallbackReason){this(reply,generationMode,modelVersion,fallbackReason,List.of());}
+    }
     public interface Gateway { JsonObject call(String endpoint,JsonObject input,long deadline)throws Exception; }
     private static final Semaphore INFERENCE=new Semaphore(1);
     private static final Map<String,String> PAGES=Map.of("home","홈","games","게임 라운지","tarot","여행 타로","dart","다트 여행 지도","route","여행 루트","result","추천 결과","archive","보관함","mypage","마이페이지");
     private final Supplier<Map<String,String>> settings;
     private final Gateway gateway;
+    private final MascotPlaceRecommendations recommendations;
     public MascotSlmService(){this(()->{try{return Database.settings();}catch(Exception e){return Map.of();}},TarotSlmClient::postJson);}
-    public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway){this.settings=settings;this.gateway=gateway;}
+    public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway){this(settings,gateway,new MascotPlaceRecommendations());}
+    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations){this.settings=settings;this.gateway=gateway;this.recommendations=recommendations;}
 
     public Reply answer(JsonObject body,HttpSession session){
         String message=Json.string(body,"message","").strip();
@@ -29,6 +34,7 @@ public final class MascotSlmService {
         if(unverifiedFact(message))return factReply();
         JsonObject input=new JsonObject();input.addProperty("message",message);input.addProperty("page",page);
         input.add("history",history(body));
+        input.addProperty("task","understand");
         // Snapshot only revealed cards and candidates, never passwords, account identity, or hidden cards.
         synchronized(session){
             if(message.matches(".*(타로|카드|역방향|정방향).*")){
@@ -47,8 +53,21 @@ public final class MascotSlmService {
         if(!Boolean.parseBoolean(config.getOrDefault("GOGO_MASCOT_SLM_ENABLED","false")))return fallback(message,"DISABLED");
         if(!INFERENCE.tryAcquire())return fallback(message,"BUSY");
         try{
-            long timeout=Math.min(30000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_SLM_TIMEOUT_MS","30000"))));
-            var output=gateway.call(config.getOrDefault("GOGO_MASCOT_SLM_ENDPOINT","http://127.0.0.1:8083/v1/mascot/chat"),input,System.nanoTime()+timeout*1_000_000L);
+            long timeout=Math.min(60000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60000"))));
+            long deadline=System.nanoTime()+timeout*1_000_000L;String endpoint=config.getOrDefault("GOGO_MASCOT_SLM_ENDPOINT","http://127.0.0.1:8083/v1/mascot/chat");
+            var output=gateway.call(endpoint,input,deadline);
+            if(output.has("action")&&string(output,"action",12).equals("RECOMMEND")){
+                String version=string(output,"modelVersion",100);
+                if(version.equals("none")||!string(output,"generationMode",20).equals("MODEL"))throw new IllegalArgumentException();
+                MascotPlaceRecommendations.Prepared prepared;
+                try{prepared=recommendations.prepare(output,session);}catch(java.sql.SQLException e){return new Reply("지금 장소 DB를 확인하지 못했어. 잠시 뒤 다시 물어봐줘.","RULES","none","PLACE_DATABASE_UNAVAILABLE");}
+                if(prepared.problem()!=null)return prepared.problem();
+                input.addProperty("task","recommend");input.add("conditions",output);input.add("candidates",prepared.input());
+                return recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version);
+            }
+            if(output.has("action")&&string(output,"action",12).equals("CHAT")){
+                input.addProperty("task","chat");output=gateway.call(endpoint,input,deadline);
+            }
             String reply=string(output,"reply",361),version=string(output,"modelVersion",100);
             if(reply.isBlank()||reply.contains("<think>")||reply.chars().anyMatch(c->c<32&&c!='\n'&&c!='\t'))throw new IllegalArgumentException();
             if(reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
@@ -80,7 +99,7 @@ public final class MascotSlmService {
         var value=object.get(key);if(value==null||!value.isJsonPrimitive()||!value.getAsJsonPrimitive().isString())throw new IllegalArgumentException();
         String text=value.getAsString();if(text.length()>max)throw new IllegalArgumentException();return text;
     }
-    private static boolean unverifiedFact(String text){
+    static boolean unverifiedFact(String text){
         // '무료하다' means being bored; '사고 싶다' means wanting to buy, not an accident.
         return text.matches("(?s).*(영업시간|입장료|반려동물|주차|무료(?!해|하|한|했|함)).*");
     }

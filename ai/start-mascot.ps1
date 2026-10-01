@@ -7,6 +7,7 @@ $mascotAdapter = Join-Path $PSScriptRoot 'models/mascot-v1/adapter'
 $mascotVersion = 'gamgam-qwen3-0.6b-lora-v1'
 $mascotModel = $null
 $mascotActive = Join-Path $PSScriptRoot 'models/mascot-active.json'
+& (Join-Path $PSScriptRoot 'start-recommendation.ps1') -Threads $Threads
 if (Test-Path -LiteralPath $mascotActive) {
     $mascotSelection = Get-Content -LiteralPath $mascotActive -Raw -Encoding UTF8 | ConvertFrom-Json
     $mascotAdapter = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $mascotSelection.adapter))

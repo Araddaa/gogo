@@ -12,6 +12,7 @@ from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from model_profile import family, valid_version
 from conversation_context import describe, align_listener_pronoun, VERSION as CONTEXT_VERSION
+from recommendation import PLAN_SYSTEM, SELECT_SYSTEM, parse_object, validate_plan, validate_selection, llama_complete, VERSION as RECOMMENDATION_VERSION
 
 
 def clean_reply(text):
@@ -68,6 +69,8 @@ class Engine:
         if guide:
             return {'reply': guide, 'modelVersion': 'none', 'personaVersion': self.persona_version, 'generationMode': 'RULES',
                     'elapsedMs': 0, 'quantization': 'none'}
+        if payload.get('task') in ['understand','recommend']:
+            return self.recommendation(payload)
         facts = {key: payload[key] for key in ['cards', 'places'] if payload.get(key)}
         guidance = self.system + '\n현재 화면: ' + str(payload.get('page', '홈'))
         if facts:
@@ -109,6 +112,46 @@ class Engine:
                 'generationMode': 'MODEL', 'postprocessing':'listener-pronoun' if aligned!=reply else 'none',
                 'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': 'dynamic-int8' if self.quantized else 'fp32'}
 
+    def recommendation(self,payload):
+        task=payload['task'];history=payload.get('history',[])
+        if not isinstance(history,list) or len(history)>6 or any(not isinstance(row,dict) or row.get('role') not in ['user','assistant'] or not isinstance(row.get('content'),str) or len(row['content'])>361 for row in history):
+            raise ValueError('Invalid history')
+        context={'message':payload['message'],'history':history}
+        if task=='understand':
+            context['page']=payload.get('page','홈')
+            system=PLAN_SYSTEM;limit=190
+        else:
+            candidates=payload.get('candidates')
+            if not isinstance(candidates,list) or not 1<=len(candidates)<=8 or any(not isinstance(row,dict) or type(row.get('id')) is not int for row in candidates):
+                raise ValueError('Invalid database shortlist')
+            context['conditions']=validate_plan(payload.get('conditions',{}))
+            context['candidates']=candidates
+            system=SELECT_SYSTEM;limit=270
+        messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False,separators=(',',':'))}]
+        backend_profile=Path(__file__).resolve().parents[1]/'models/mascot-recommendation-active.json'
+        if backend_profile.exists():
+            started=time.perf_counter();value,version=llama_complete(task,context)
+            value=validate_plan(value) if task=='understand' else validate_selection(value,candidates)
+            return {**value,'generationMode':'MODEL','modelVersion':version,'recommendationVersion':RECOMMENDATION_VERSION,
+                    'elapsedMs':round((time.perf_counter()-started)*1000)}
+        encoded=self.tokenizer.apply_chat_template(messages,tokenize=True,add_generation_prompt=True,enable_thinking=False,return_tensors='pt')
+        if encoded.shape[1]>2600:raise ValueError('Recommendation context too long')
+        started=time.perf_counter();tokenizer=self.tokenizer;prefix=encoded.shape[1]
+        class CompleteObject(StoppingCriteria):
+            def __call__(self,input_ids,scores,**kwargs):
+                try:
+                    parse_object(tokenizer.decode(input_ids[0,prefix:],skip_special_tokens=True));return True
+                except (ValueError,TypeError):return False
+        with torch.inference_mode():
+            output=self.model.generate(encoded,attention_mask=torch.ones_like(encoded),max_new_tokens=limit,max_time=24,
+                do_sample=False,stopping_criteria=StoppingCriteriaList([CompleteObject()]),
+                pad_token_id=self.tokenizer.eos_token_id,eos_token_id=self.tokenizer.eos_token_id)
+        raw=self.tokenizer.decode(output[0,prefix:],skip_special_tokens=True)
+        value=parse_object(raw)
+        value=validate_plan(value) if task=='understand' else validate_selection(value,candidates)
+        return {**value,'generationMode':'MODEL','modelVersion':self.model_version,'recommendationVersion':RECOMMENDATION_VERSION,
+                'elapsedMs':round((time.perf_counter()-started)*1000)}
+
 
 def run(engine, port):
     class Handler(BaseHTTPRequestHandler):
@@ -121,7 +164,7 @@ def run(engine, port):
             self.end_headers(); self.wfile.write(encoded)
         def do_GET(self):
             if self.path == '/health':
-                self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION, 'device': 'cpu', 'quantization': 'dynamic-int8' if engine.quantized else 'fp32'})
+                self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION, 'device': 'cpu', 'quantization': 'dynamic-int8' if engine.quantized else 'fp32'})
             else:
                 self.send_json(404, {'message': 'Not found'})
         def do_POST(self):

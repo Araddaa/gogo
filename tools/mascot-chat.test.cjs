@@ -14,7 +14,7 @@ after(async () => { await browser?.close(); });
 async function run(options, action) {
     const context = await browser.newContext(options), page = await context.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.setDefaultTimeout(30000);
+    page.setDefaultTimeout(65000);
     await context.route(/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)\//, route => route.abort());
     try {
         await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
@@ -98,6 +98,76 @@ integration('Java rejects missing CSRF and labels privacy and unverified facts a
             assert.equal(body.generationMode,'RULES');assert.equal(body.fallbackReason,reason);
         }
     } finally {await context.close();}
+});
+integration('reported vague questions display actual DB names and retain recommendation history', async () => {
+    await run({},async page=>{
+        for(const question of ['어디서 노는게 좋아?','추천 장소를 알려줘']) {
+            await page.locator('#gm-chat-input').fill(question);
+            const responsePromise=page.waitForResponse(response=>response.url().endsWith('/api/mascot/chat'));
+            await page.getByRole('button',{name:'보내기',exact:true}).click();
+            const response=await responsePromise;assert.equal(response.status(),200);const answer=await response.json();
+            assert.equal(answer.fallbackReason,null);assert.equal(answer.generationMode,'MODEL');assert.equal(answer.modelVersion,'gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1');
+            assert.ok(answer.recommendations.length>=1&&answer.recommendations.length<=3);
+            assert.ok(answer.recommendations.every(p=>Number.isSafeInteger(p.placeId)&&p.name&&p.reason));
+            if(question.includes('알려줘'))assert.equal(response.request().postDataJSON().history.length,2);
+            await page.waitForFunction(()=>document.querySelector('.gm-chat-status').textContent.includes('SLM이 고른'));
+        }
+        await page.screenshot({path:'output/gamgam-chat-places.png'});
+    });
+});
+integration('place follow-ups retain requested region and remove excluded sea theme',async()=>{
+    await run({},async page=>{
+        for(const question of ['전주에서 놀 곳 추천해줘','바닷가 말고 숲으로 바꿔줘']) {
+            await page.locator('#gm-chat-input').fill(question);
+            const responsePromise=page.waitForResponse(response=>response.url().endsWith('/api/mascot/chat'));
+            await page.getByRole('button',{name:'보내기',exact:true}).click();
+            const answer=await (await responsePromise).json();assert.equal(answer.generationMode,'MODEL');assert.ok(answer.recommendations.length>0);
+            assert.ok(answer.recommendations.every(p=>p.provinceName==='전북'));
+            if(question.includes('숲')) { assert.ok(answer.recommendations.every(p=>p.themes.includes('NATURE')&&!p.themes.includes('SEA'))); }
+            await page.waitForFunction(()=>!document.querySelector('.gm-chat-send').disabled);
+        }
+    });
+});
+integration('Busan restaurant request recognizes the region and excludes food-themed attractions',async()=>{
+    await run({},async page=>{
+        for(const question of ['부산 음식점 추천해줘','추천 장소를 알려줘']){
+            await page.locator('#gm-chat-input').fill(question);
+            const responsePromise=page.waitForResponse(response=>response.url().endsWith('/api/mascot/chat'));
+            await page.getByRole('button',{name:'보내기',exact:true}).click();
+            const response=await responsePromise;assert.equal(response.status(),200);const answer=await response.json();
+            assert.equal(answer.generationMode,'MODEL');assert.equal(answer.modelVersion,'gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1');assert.ok(answer.recommendations.length>0);
+            assert.ok(answer.recommendations.every(p=>p.provinceName==='부산'&&p.themes.includes('FOOD')));
+            assert.ok(answer.recommendations.every(p=>!['자갈치시장','만화체험관'].includes(p.name)));
+            assert.doesNotMatch(answer.reply,/지역을 아직|원하는 지역/);
+            await page.waitForFunction(()=>!document.querySelector('.gm-chat-send').disabled);
+        }
+        await page.screenshot({path:'output/gamgam-chat-restaurants.png'});
+    });
+});
+integration('SLM recommendation cards escape names and reasons and include them in follow-up history',async()=>{
+    await run({},async page=>{
+        const requests=[];
+        await page.route('**/api/mascot/chat',async route=>{
+            requests.push(route.request().postDataJSON());
+            await route.fulfill({json:{reply:'원하는 조건으로 골랐어.',generationMode:'MODEL',modelVersion:'fixture',recommendations:[{placeId:99,name:'<img src=x onerror=alert(1)>',provinceName:'부산',regionName:'부산',reason:'<script>alert(1)</script> 요청 조건과 맞아.'}]}});
+        });
+        for(const question of ['부산 음식점 추천해줘','다른 곳은?']){
+            await page.locator('#gm-chat-input').fill(question);await page.getByRole('button',{name:'보내기',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.gm-chat-send').disabled);
+        }
+        assert.equal(await page.locator('.gm-chat-place img,.gm-chat-place script').count(),0);assert.ok(requests[1].history[1].content.includes('<img src=x'));
+        assert.match(await page.locator('.gm-chat-status').innerText(),/SLM이 고른/);
+    });
+});
+integration('empty saved travel scope returns no places rather than broadening it',async()=>{
+    const context=await browser.newContext();
+    try {
+        const {csrfToken}=await (await context.request.get(base+'/api/session')).json();
+        const catalog=await (await context.request.get(base+'/api/catalog')).json();
+        const preferences=await context.request.post(base+'/api/preferences',{headers:{'X-CSRF-Token':csrfToken},data:{preferences:{},tripCondition:{excludedProvinceCodes:catalog.provinces.map(p=>p.code)}}});
+        assert.equal(preferences.status(),200);
+        const response=await context.request.post(base+'/api/mascot/chat',{headers:{'X-CSRF-Token':csrfToken},data:{message:'추천 장소를 알려줘'}});
+        const answer=await response.json();assert.equal(response.status(),200);assert.equal(answer.fallbackReason,'NO_MATCHING_PLACES');assert.doesNotMatch(answer.reply,/\n1\./);
+    } finally { await context.close(); }
 });
 test('real trained local SLM answers through Java and the character chat UI', {skip:!enabled||process.env.GOGO_MASCOT_MODEL_INTEGRATION!=='true'}, async () => {
     await run({}, async page => {

@@ -1,0 +1,108 @@
+# 감감 캐릭터 SLM
+
+화면을 산책하는 감감의 구름 몸·새싹 머리·민트 가방·노란 별 친구를 유지하며 공개 Qwen3 모델에 자체 작성한 한국어 대화를 LoRA로 추가 학습합니다. v1·v2는 Qwen3-0.6B, v3·v4 실험은 Qwen3-1.7B를 사용합니다. 기존 타로 학습 자료의 검수 상태는 변경하지 않습니다.
+
+`persona.py`는 기존 캐릭터 설정과 예제, `curriculum.py`·`curriculum_v4.py`는 대화 자료, `train_persona.py`는 CPU 학습, `server.py`는 로컬 CPU 추론입니다. 어댑터와 학습 보고서는 `ai/models/mascot-v1/`~`mascot-v4/`, 실제 응답 확인 기록은 `ai/runs/mascot/`에 있습니다. 짧은 학습과 기능 검증이 장기적인 응답 품질을 보장하지는 않으며, 사람 평가를 완료했다고 기록하지 않습니다.
+
+v3는 원본 개발 대화 165개(학습 145·검증 20)를 사용합니다. 69개는 여러 번 이어지는 대화이며 지역·취향 기억, 조건 변경, 잘못 이해한 말 정정, 요약, 사용법 후속 질문, 일상 대화와 간단한 계산을 포함합니다. 같은 지역·의도의 문장 변형은 같은 분할에 넣습니다. 정정 사례에서 이전의 잘못된 답변은 학습 라벨에서 제외하고 마지막 올바른 답변만 학습합니다. 실제 사용자 대화를 수집한 자료가 아니며 `humanReviewed=false`입니다.
+
+v3의 32스텝 학습은 손실이 줄었지만 자기소개 화자 혼동, 휴대폰 사용법 환각, 조건 생략이 남아 활성화하지 않았습니다. `ai/runs/mascot/v3-review.md`에 검토 근거를 남겼습니다. `curriculum_v4.py`는 반복적인 여행 권유를 줄인 138개 대화(학습 120·검증 18, 다중 발언 69개)로 별도 추가 학습하며, 실제 옮기기·보관 방법을 시스템 문장에도 명시합니다. v4의 초기 직접 생성에도 조건 변경 오류가 남아 단독 적용을 보류했습니다. 현재 로컬 서비스는 아래의 사용자 조건 정리를 함께 적용한 v4 실험 모델입니다.
+
+`conversation_context.py`는 최근 사용자 발언의 지역·기간·동행·선호·제외 풍경을 잠정 정리해 입력에 붙입니다. 모델이 앞서 잘못 말한 조건은 기억의 근거로 쓰지 않습니다. 여행 얘기를 원하지 않는 요청과 모바일 조작 후속 질문도 분리해 알려줍니다. 지원하는 표현만 정리하는 보완 기능이며, 원래 대화도 함께 전달합니다. 실제 여행 선택·보관 상태를 바꾸는 기능은 아닙니다. 명확히 사용자의 이야기를 들어 달라는 요청에서 모델이 '내 이야기 들어줄게'라고 화자를 뒤집으면 해당 대명사만 '네'로 교정합니다. 이 교정과 조건 정리 효과를 학습 효과로 보고하지 않습니다.
+
+Qwen2.5-1.5B-Instruct도 추가 학습 전 대화 후보로 비교했지만 게임 설명·조건 기억·모바일 안내 오류가 있어 선택하지 않았습니다. 해당 모델은 비교 캐시만 준비했으며 새 어댑터를 학습했다고 기록하지 않습니다.
+
+Qwen3-1.7B의 동일 시스템 문장·동일 질문·동일 샘플링으로 학습 전후를 비교합니다. 기존 v2 진단은 원인 확인용이며, 모델 크기와 시스템 문장까지 달라진 v2→v3 차이를 추가 학습만의 효과로 해석하지 않습니다. `diagnose.py`는 사용법 규칙을 적용하지 않은 직접 모델 답변을 저장합니다. `quality_cases.py`의 자동 검사는 좁은 회귀 검사이며 한국어 자연스러움 점수나 실사용 품질 인증이 아닙니다.
+
+## 실행
+
+저장소 루트에서:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ai/start-mascot.ps1
+# 또는 창 없이 별도 프로세스로 실행:
+powershell -ExecutionPolicy Bypass -File ai/start-mascot.ps1 -Background
+```
+
+캐시와 어댑터가 없으면 먼저 Python 환경과 기본 모델을 준비하고 다음과 같이 학습합니다. `--model`은 Qwen3-0.6B의 로컬 Hugging Face 폴더입니다.
+
+1.7B 실험의 원본은 [Qwen 공식 모델](https://huggingface.co/Qwen/Qwen3-1.7B)입니다. 사용한 캐시 revision은 `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e`이며 모델 파일과 분할 가중치 인덱스를 함께 준비합니다. 다음 명령이 출력하는 경로를 `LOCAL_QWEN_17_FOLDER` 자리에 사용합니다.
+
+```powershell
+ai/.venv/Scripts/python.exe -c "from huggingface_hub import snapshot_download; print(snapshot_download('Qwen/Qwen3-1.7B', revision='70d244cc86ccca08cf5af4e1e306ecf908b1ad5e', cache_dir='ai/runs/benchmark/cache', allow_patterns=['config.json','generation_config.json','tokenizer*','merges.txt','vocab.json','model*.safetensors','model.safetensors.index.json']))"
+```
+
+```powershell
+ai/.venv/Scripts/python.exe ai/mascot/train_persona.py --model 'LOCAL_QWEN_MODEL_FOLDER' --output ai/models/mascot-v2 --steps 96 --threads 6
+# 기존 어댑터에서 별도 버전으로 추가 학습:
+ai/.venv/Scripts/python.exe ai/mascot/train_persona.py --model 'LOCAL_QWEN_MODEL_FOLDER' --adapter ai/models/mascot-v1/adapter --output ai/models/mascot-v2 --steps 96 --threads 4
+# Qwen3-1.7B를 사용하는 v3 대화 실험:
+ai/.venv/Scripts/python.exe ai/mascot/train_persona.py --model 'LOCAL_QWEN_17_FOLDER' --output ai/models/mascot-v3 --curriculum --steps 32 --eval-every 16 --threads 8
+ai/.venv/Scripts/python.exe ai/mascot/diagnose.py --model 'LOCAL_QWEN_17_FOLDER' --curriculum --limit 12 --label base --output ai/runs/mascot/base-comparison.json
+ai/.venv/Scripts/python.exe ai/mascot/diagnose.py --model 'LOCAL_QWEN_17_FOLDER' --adapter ai/models/mascot-v3/adapter --curriculum --limit 12 --label trained --output ai/runs/mascot/trained-comparison.json
+# v3에서 균형을 조정한 v4 대화 학습으로 이어가기:
+ai/.venv/Scripts/python.exe ai/mascot/train_persona.py --model 'LOCAL_QWEN_17_FOLDER' --adapter ai/models/mascot-v3/adapter --output ai/models/mascot-v4 --curriculum --curriculum-version v4 --steps 48 --eval-every 16 --threads 8 --learning-rate 0.0002
+# v4 비교 시 양쪽 diagnose 명령 모두 --curriculum-version v4 추가
+ai/.venv/Scripts/python.exe ai/mascot/compare.py --before ai/runs/mascot/base-comparison.json --after ai/runs/mascot/trained-comparison.json --output ai/runs/mascot/matched-comparison.json
+```
+
+기본은 32스텝마다, 위 v3 명령은 16스텝마다 검증·체크포인트 저장을 수행하고 검증 손실이 가장 낮은 어댑터를 최종 저장합니다. v3는 rank 8, q/k/v/o projection, 학습률 3e-5, 배치 1, 최대 512토큰, CPU FP32입니다. 학습에 사용한 `training-persona.py`와 전체 `training-data.json` 사본·해시, 초기·최종 검증 값을 보고서에 남깁니다. 기존 모델 폴더를 덮어쓰지 않는 새 출력 폴더를 사용합니다.
+
+위 명령은 출력 모델이 아직 없는 경우의 예입니다. 이미 `mascot-v2/adapter`가 있으면 새 출력 폴더 이름을 지정하세요. 기존 어댑터가 있는 출력 폴더는 거부합니다.
+
+검증한 모델 선택은 로컬 `ai/models/mascot-active.json`에 기록합니다. 파일이 없으면 v1을 사용합니다. 예를 들어 v2 선택은 `{"adapter":"models/mascot-v2/adapter","modelVersion":"gamgam-qwen3-0.6b-lora-v2"}`입니다. v3 선택에는 `baseModel`로 ai 내부의 실제 Qwen3-1.7B 캐시 경로도 기록합니다. 어댑터는 ai/models 내부, 기본 모델은 ai 내부 경로만 허용하며, 선택을 바꾸면 감감 추론 프로세스를 재시작합니다. 웹 서버의 API 주소는 유지합니다.
+
+기본 주소는 `http://127.0.0.1:8083`, 상태 확인은 `/health`, 대화는 `/v1/mascot/chat`입니다. 어댑터를 병합하고 FP32로 CPU에서 실행합니다. 기본 모델과 LoRA 모델 모두 동적 INT8 비교에서 답변의 반복·캐릭터 정보 오류를 보여 INT8을 기본 경로에서 제외했습니다. `--int8`은 별도 비교용 옵션입니다. GGUF 4비트 변환 모델은 아닙니다.
+
+v1·v2는 질문에 관련된 예제 두 개를 함께 전달합니다. v3·v4는 학습 보고서에 저장된 시스템 문장을 사용하며 예제 답변을 매번 끼워 넣지 않습니다. 추론은 비사고 모드에서 temperature 0.7, top_p 0.8, top_k 20으로 짧게 생성합니다. 비밀번호·타로 예언·확인되지 않은 요금이나 영업시간 질문은 Java에서 명확한 기본 안내로 처리하고 모델 답변이라고 표시하지 않습니다. 문장 반복이나 어색한 한국어가 남을 수 있어 실험 모델로 사용합니다.
+
+실제 비교에서 모델이 휴식 중 옮기기, 타로 자리, 저장 방법을 틀리게 설명했습니다. `guidance.py`는 이 사용법 질문에 검증된 문장을 `RULES`·모델 버전 `none`으로 반환하고 Java와 화면에서도 기본 안내로 표시합니다. 일반 대화는 `MODEL`을 사용합니다. `probe.py --model ... --adapter ... --output ...`는 이 안내를 적용하기 전의 모델 답변을 별도로 확인합니다. 키워드 확인은 문장 자연스러움이나 전체 사실 정확도를 평가하는 지표가 아닙니다.
+
+gogo의 `.env`에는 다음 설정을 사용합니다. Java 변경 후에는 서버를 재시작합니다.
+
+```dotenv
+GOGO_MASCOT_SLM_ENABLED=true
+GOGO_MASCOT_SLM_ENDPOINT=http://127.0.0.1:8083/v1/mascot/chat
+GOGO_MASCOT_SLM_TIMEOUT_MS=30000
+```
+
+위 설정이면 `run.bat`에서 로컬 모델을 창 없이 자동으로 시작하며, 이미 실행 중인 FP32 감감 모델은 재사용합니다. Java가 이미 실행 중이라면 Enter로 재빌드·재시작합니다. 설정 예제는 기본 비활성화이며 이번 로컬 작업의 `.env`에는 감감만 활성화했습니다.
+
+감감 → 감감과 대화를 누르면 대화창이 열립니다. 대화는 페이지 메모리에만 두고 최대 최근 6개 발언을 전달합니다. 모델 답변과 UI_GUIDANCE 사용법 안내를 후속 질문의 문맥에 포함하며 개인정보 안내·장애 답변은 제외합니다. 문맥 토큰 한도 초과 시 가장 오래된 발언부터 줄여 최근 정정 내용을 유지합니다. 로그인 정보와 숨겨진 카드는 전달하지 않습니다. 카드 질문에는 이미 뒤집은 3장, 결과 질문에는 현재 추천 결과의 최대 3개 후보만 서버가 덧붙입니다. 이 대화 기능은 추천·보관·계정 상태를 변경하지 않습니다.
+
+감감의 그림을 잡아 끌면 마우스와 터치로 옮길 수 있습니다. 드래그는 브라우저 JavaScript에서 처리합니다. 클릭과 드래그를 구분하고, 놓은 높이에서 산책을 이어가며 휴식·동작 줄이기 설정을 유지합니다. Escape·터치 취소·창 전환은 원래 자리로 되돌립니다. 위치는 현재 페이지에서만 유지합니다.
+
+동시 추론은 1건입니다. 중단·장애·처리 중에는 기본 안내로 돌아가며 화면에 기본 안내임을 표시합니다. 모델은 외부에 노출하지 않고 loopback에만 바인딩하며, 클라이언트는 CSRF 검사를 거치는 Java API를 사용합니다. 질문·답변을 파일 로그나 localStorage에 저장하지 않습니다.
+
+## 검증
+
+```powershell
+mvn test
+ai/.venv/Scripts/python.exe -m unittest discover -s ai/mascot -p 'test_*.py' -v
+# 서버와 Playwright가 준비된 경우 실제 화면 확인:
+$env:GOGO_MASCOT_INTEGRATION='true'
+node --test tools/mascot-chat.test.cjs
+node --test tools/mascot-drag.test.cjs
+```
+
+`GOGO_BASE_URL`로 검증 서버 주소, `GOGO_BROWSER_EXECUTABLE_PATH`로 브라우저 실행 파일, `NODE_PATH`로 Playwright 위치를 지정할 수 있습니다. `GOGO_MASCOT_MODEL_INTEGRATION=true`를 함께 설정하면 실제 학습 모델을 호출하는 화면 시험도 실행합니다.
+
+현재 활성 모델 시험에는 `GOGO_MASCOT_MODEL_VERSION=gamgam-qwen3-1.7b-lora-v4`를 지정합니다. v2 비교에는 `gamgam-qwen3-0.6b-lora-v2`를 사용합니다.
+
+2026-10-01 로컬 검증: Java 87개 통과·10개 조건부 생략, Python 3개 통과, 산책·대화·CSRF 안내 화면 시험 14개 통과, 실제 학습 모델 화면 시험 1개 통과. `/health`에서 CPU·FP32·학습 어댑터 버전을 확인했습니다. 실제 화면 시험 한 건은 약 13초였으며 지연 시간 P95나 전반적인 대화 품질 기준을 통과했다는 의미는 아닙니다.
+
+같은 날 v2 추가 학습은 CPU 4스레드로 96스텝을 완료했습니다. 초기 검증 손실 2.0138 → 최종 1.8552이며 checkpoint-96을 선택했습니다. 학습·검증을 포함해 약 21분 걸렸고, 병행한 추론 비교 시간도 포함됩니다. 당시 로컬 활성 모델은 v2 실험 버전이었으며 v1 파일은 유지했습니다. 직접 생성 답변에는 어색한 표현과 사용법 오류가 남아 검증된 안내를 함께 사용했습니다.
+
+최종 검증은 Java 88개 통과·10개 조건부 생략, Python 5개 통과, 브라우저 23개 통과입니다. 브라우저에는 산책 10개·드래그 7개·대화/CSRF 4개·실제 v2 연결과 안내 표시 2개가 포함됩니다. 실제 v2 대화 화면 시험은 약 8초였습니다. 학습 보고서와 별도 생성 비교 기록의 `humanReviewed`·`productionQualityEstablished`는 계속 false입니다.
+
+## v4 후속 결과 (2026-10-01)
+
+1.7B 모델의 v3 학습 32스텝에 이어 v4 자료로 48스텝을 완료했습니다. v4 학습률은 2e-4, CPU 8스레드이며 초기 검증 손실 3.1563→1.0860, 선택은 checkpoint-48, 학습과 검증은 약 26분입니다. `ai/models/mascot-v4/training-report.json`에 설정과 원본 자료 해시를 남겼습니다.
+
+동일한 v4 시스템 문장·사용자 조건 정리·샘플링으로 기본 1.7B 모델과 학습 모델을 비교했습니다. 12개 직접 생성의 좁은 회귀 검사는 11→12개 통과했습니다. 학습 모델은 숲 취향을 반영했고, 기본 모델에서 시간 제한으로 끊겼던 게임·모바일 설명을 완결했습니다. 조건 정리 없이 실행한 v4와의 차이는 입력 보강 효과이며 추가 학습만의 성과로 주장하지 않습니다. 원본 `v4-context-base.json`, `v4-context-trained.json`, 비교 `v4-context-comparison.json`은 `ai/runs/mascot/`에 있습니다. 회귀 검사 통과는 한국어 자연스러움 점수나 일반 지능 평가가 아닙니다.
+
+현재 로컬 선택은 `gamgam-qwen3-1.7b-lora-v4` + `gamgam-user-context-v1`, CPU FP32입니다. 기존 v1·v2·v3 파일과 교체 전 선택은 유지했습니다. 어색한 일상 대화는 남아 있으며 사람 평가·공개 품질 인증은 완료하지 않았습니다.
+
+후속 검증은 Java 89개 통과·10개 조건부 생략(최종 문장 분류 수정은 해당 서비스 7개 재확인), 대화 화면 9개 통과입니다. 실제 모델의 캐릭터 소개·사용법 안내 뒤 모바일 후속 질문·전주 기억까지 Java와 브라우저를 거쳐 확인했습니다. 화면 시험 약 56초는 여러 요청과 화면 조작을 포함한 총 시간이며 응답 P95가 아닙니다.
+
+Python 최종 검사 20개가 통과했습니다. 지역은 여행 문맥에서만 정리해 '공주 캐릭터' 같은 일상 단어가 지역 선택으로 오해되지 않게 했습니다.

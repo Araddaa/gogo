@@ -16,6 +16,7 @@
     <script src="${ctx}/assets/js/volley.js" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
+    <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body class="vb-body" data-context="${ctx}">
 <header class="topbar">

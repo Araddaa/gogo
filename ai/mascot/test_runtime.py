@@ -1,0 +1,68 @@
+import unittest
+from server import clean_reply, Engine
+import torch
+from model_profile import family, valid_version
+from types import SimpleNamespace
+from persona import EXAMPLES, SYSTEM
+from guidance import ui_guidance
+
+
+class RuntimeTest(unittest.TestCase):
+    def test_adapter_versions_cannot_cross_model_families(self):
+        config=SimpleNamespace(model_type='qwen2',hidden_size=1536)
+        self.assertEqual(family(config),'qwen2.5-1.5b')
+        self.assertTrue(valid_version('gamgam-qwen2.5-1.5b-lora-v5',family(config)))
+        self.assertFalse(valid_version('gamgam-qwen3-1.7b-lora-v4',family(config)))
+        with self.assertRaises(ValueError):family(SimpleNamespace(model_type='unknown',hidden_size=1536))
+    def test_character_and_original_examples_match_current_design(self):
+        self.assertIn('새싹', SYSTEM)
+        self.assertIn('민트색', SYSTEM)
+        self.assertIn('별 친구', SYSTEM)
+        self.assertEqual(len(EXAMPLES), len({q for q, _ in EXAMPLES}))
+
+    def test_hidden_thinking_is_not_a_user_reply(self):
+        self.assertEqual('안녕!', clean_reply('<think>internal</think>안녕!'))
+        with self.assertRaises(ValueError):
+            clean_reply('<think>unfinished')
+        with self.assertRaises(ValueError):
+            clean_reply('  ')
+
+    def test_long_replies_end_at_a_sentence_boundary(self):
+        text = '가' * 100 + '. ' + '나' * 300
+        self.assertEqual('가' * 100 + '.', clean_reply(text))
+
+    def test_resting_drag_does_not_instruct_the_character_to_resume_walking(self):
+        reply = ui_guidance('쉬고 있는 감감을 옮기면 어떻게 돼?')
+        self.assertIn('계속 쉴게', reply)
+        self.assertNotIn('다시 산책', reply)
+        self.assertIsNone(ui_guidance('부산 여행 때 짐을 다른 호텔로 옮기고 싶어'))
+
+    def test_interface_facts_do_not_invent_card_slots_or_save_controls(self):
+        reply = ui_guidance('타로 세 장을 어떤 순서로 읽어?')
+        self.assertIn('떠나는 마음, 여행의 모습, 만나게 될 곳', reply)
+        self.assertIn('추천 결과에서 여행 보관하기', ui_guidance('여행을 보관하려면 어디를 눌러?'))
+        self.assertIsNone(ui_guidance('오늘 어떤 여행을 해볼까?'))
+
+    def test_long_context_keeps_recent_correction_instead_of_dropping_all_history(self):
+        calls=[]
+        class Tokenizer:
+            eos_token_id=0
+            def apply_chat_template(self,messages,**kwargs):
+                calls.append([dict(row) for row in messages])
+                return torch.zeros((1,1900 if len(messages)>4 else 100),dtype=torch.long)
+            def decode(self,*args,**kwargs):return '대전에서 숲을 보고 싶다고 했어.'
+        class Model:
+            def generate(self,encoded,**kwargs):return torch.cat((encoded,torch.ones((1,1),dtype=torch.long)),dim=1)
+        engine=Engine.__new__(Engine)
+        engine.tokenizer,engine.model=Tokenizer(),Model()
+        engine.system,engine.persona_version,engine.model_version='설정','test','test'
+        engine.inject_examples,engine.quantized=False,False
+        reply=engine.reply({'message':'내가 원하는 곳은?', 'history':[
+            {'role':'user','content':'오래된 질문'},{'role':'assistant','content':'오래된 답변'},
+            {'role':'user','content':'아니 대전에서 숲이 좋아'},{'role':'assistant','content':'대전에서 숲을 생각해보자'}]},grounded=False)
+        self.assertEqual(reply['generationMode'],'MODEL')
+        self.assertEqual([row['content'] for row in calls[-1][1:-1]],['아니 대전에서 숲이 좋아','대전에서 숲을 생각해보자'])
+
+
+if __name__ == '__main__':
+    unittest.main()

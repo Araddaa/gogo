@@ -9,6 +9,7 @@
 | [GAME_API_SPEC.md](GAME_API_SPEC.md) | 현재 코드 기준 다트·룰렛·타로·MBTI 게임 API 명세 |
 | [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) | 2주 구현·QA 체크리스트 |
 | [EASTER_EGGS.md](EASTER_EGGS.md) | 숨은 여행 수첩·이스터에그 입구와 검증 (개발용 스포일러) |
+| [MASCOT.md](MASCOT.md) | 산책하는 감감 캐릭터·반응·설정·검증 |
 
 **원본 PDF (로컬):**
 

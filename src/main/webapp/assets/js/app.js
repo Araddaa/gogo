@@ -59,7 +59,7 @@
         ['transportCode', '이동 방식', [['PUBLIC', '대중교통'], ['CAR', '자차'], ['RENTAL', '렌터카'], ['ANY', '상관없음']], 'PUBLIC']
     ];
     let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
-    let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null;
+    let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null, worldcup = null;
     let register = false, afterLogin = null, toastTimer;
     const heroSlides = [
         { region:'부산', title:'부산의 골목에서', index:'01 — BUSAN, KOREA', image:`${context}/assets/images/busan-village.jpg`, alt:'부산의 알록달록한 산복마을 풍경', tone:'light' },
@@ -246,6 +246,7 @@
         $('#save-result').textContent = savedResultId ? '보관한 여행 보기 →' : user ? '여행 보관하기 ♡' : '로그인하고 보관하기 ♡';
         // 보관함에서 연 결과는 그 보관 항목으로, 방금 받은 결과는 세션의 추천으로 루트를 짠다 (/route JSP).
         $('#result-route').href = `${context}/route${savedResultId ? `?saved=${savedResultId}` : ''}`;
+        worldcup?.setResult(result);
     }
     function openLogin(callback) {
         afterLogin = callback; register = false; setAuthMode(); $('#login-dialog').showModal();
@@ -383,6 +384,22 @@
         try { const items=await api('/saved-recommendations'); if(user?.userId!==requestedUser)return; savedItems=items; renderArchive(); }
         catch(error){savedItems=[];renderArchive();$('#archive-empty h2').textContent='보관함을 불러오지 못했어요.';$('#archive-empty p').textContent=error.message;$('#archive-empty').hidden=false;}
     }
+    async function saveWorldcupWinner(place,snapshot,onSaved) {
+        if (!user) {
+            $('#worldcup-dialog').close();
+            openLogin(() => saveWorldcupWinner(place,snapshot,onSaved));
+            return;
+        }
+        await action($('#worldcup-save'),async()=>{
+            await api('/saved-recommendations',{
+                resultToken:snapshot.resultToken,
+                saveKey:snapshot.resultToken+'_wc_'+place.placeId,
+                worldcupWinnerId:place.placeId
+            });
+            onSaved();
+            notify(place.name+' 여행지를 나의 보관함에 저장했어요.');
+        });
+    }
     function renderArchive() {
         $('#archive-count').textContent=savedItems.length;
         $('#archive-regions').textContent=new Set(savedItems.map(e=>e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.regionId)).size;
@@ -509,6 +526,8 @@
     $('#retry-connection').addEventListener('click',initialize);
     window.addEventListener('hashchange',route);
     initForms();
+    worldcup = window.createGogoWorldcup({ art, location: placeLocation, themeNames, showPlace,
+        isLoggedIn:()=>Boolean(user),saveWinner:saveWorldcupWinner,openArchive:()=>go('archive') });
     arcade = window.createGogoArcade({
         getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,
         recommend: requestRecommendation, spin: () => api('/roulette', { ...payload(), spinScope: 'PROVINCE' }),

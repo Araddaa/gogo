@@ -61,7 +61,13 @@ public class TravelServlet extends HttpServlet {
                 case "/api/saved-recommendations" -> {
                     User user=requireUser(req);String action=Json.string(body,"action","");
                     if(!action.isEmpty()){if(!Set.of("WISH","VISITED","REMOVE").contains(action))throw new ApiException(400,"보관함 동작을 확인해 주세요.");saved.update(user.userId(),Json.positiveId(body,"savedId"),action);result=Map.of("ok",true);}
-                    else{String token=Json.string(body,"resultToken","");String key=Json.string(body,"saveKey","");if(!key.matches("[a-zA-Z0-9_-]{8,64}"))throw new ApiException(400,"보관 키를 확인해 주세요.");Object last=session.getAttribute("lastRecommendation");if(!(last instanceof RecommendationService.Result recommendationResult)||!recommendationResult.resultToken().equals(token)||System.currentTimeMillis()-recommendationResult.createdAt()>1_800_000)throw new ApiException(409,"추천 결과가 만료됐어요. 게임을 다시 진행해 주세요.");if(recommendationResult.candidates().isEmpty())throw new ApiException(400,"보관할 추천 결과가 없습니다.");result=saved.save(user.userId(),key,recommendationResult);}
+                    else{String token=Json.string(body,"resultToken","");String key=Json.string(body,"saveKey","");if(!key.matches("[a-zA-Z0-9_-]{8,64}"))throw new ApiException(400,"보관 키를 확인해 주세요.");Object last=session.getAttribute("lastRecommendation");if(!(last instanceof RecommendationService.Result recommendationResult)||!recommendationResult.resultToken().equals(token)||System.currentTimeMillis()-recommendationResult.createdAt()>1_800_000)throw new ApiException(409,"추천 결과가 만료됐어요. 게임을 다시 진행해 주세요.");if(recommendationResult.candidates().isEmpty())throw new ApiException(400,"보관할 추천 결과가 없습니다.");
+                        if(body.has("worldcupWinnerId")){
+                            long winnerId=Json.positiveId(body,"worldcupWinnerId");
+                            recommendationResult=RecommendationService.worldcupWinner(recommendationResult,winnerId);
+                            key=token+"_wc_"+winnerId;
+                        }
+                        result=saved.save(user.userId(),key,recommendationResult);}
                 }
                 default -> throw new ApiException(404,"요청한 기능을 찾을 수 없습니다.");
             }

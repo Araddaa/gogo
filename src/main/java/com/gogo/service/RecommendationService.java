@@ -11,9 +11,20 @@ import java.util.*;
 
 public final class RecommendationService {
     public record Candidate(long placeId,long regionId,String regionName,String provinceCode,String provinceName,String name,String address,double latitude,double longitude,List<String> themes,Integer score,List<String> reasons,Map<String,String> source,String tagMappingVersion,String imageUrl,String imageCopyrightCode){}
-    public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt){}
+    public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt,List<Candidate> worldcupCandidates){}
     public record Spin(String token,Long regionId,String provinceCode,long expiresAt){}
     public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
+    /** Accept only a server-recommended place; never trust candidate details from the browser. */
+    public static Result worldcupWinner(Result original,long placeId) {
+        List<Candidate> pool=original.worldcupCandidates()==null?original.candidates():original.worldcupCandidates();
+        Candidate winner=pool.stream().filter(p->p.placeId()==placeId).findFirst()
+            .orElseThrow(()->new ApiException(400,"월드컵 추천 후보에 없는 여행지입니다."));
+        Map<String,Object> summary=new LinkedHashMap<>(original.gameSummary());
+        summary.put("worldcupWinnerId",winner.placeId());
+        summary.put("worldcupWinnerName",winner.name());
+        return new Result(original.algorithmVersion(),original.resultToken(),original.gameType(),summary,List.of(winner),null,
+            original.tripCondition(),original.appliedPreference(),original.tarotMapVersion(),original.mbtiMapVersion(),original.createdAt(),List.of(winner));
+    }
     /** 점수(value)가 같으면 tie(요청마다 새 난수)로 섞는다. 3만 곳 중 동점이 많아 ID 순으로 자르면 매번 같은 곳만 나온다. */
     record Ranked(Candidate candidate,double value,boolean eatery,double tie){}
     static final int LIMIT=12, EATERY_CAP=3;
@@ -177,6 +188,8 @@ public final class RecommendationService {
         }
         String theme=Json.string(context.condition(),"theme","");
         List<Candidate> candidates=pick(ranked,LIMIT,theme.equals("FOOD")||theme.equals("CAFE")?LIMIT:EATERY_CAP);
+        // Preserve the normal 12-place result; use the same filters/ranking for tournament entrants.
+        List<Candidate> worldcupCandidates=pick(ranked,32,theme.equals("FOOD")||theme.equals("CAFE")?32:EATERY_CAP);
         if(slm!=null){
             TarotSlmService.Outcome completed=slm;
             List<Long> displayed=candidates.stream().map(Candidate::placeId).toList();
@@ -184,7 +197,7 @@ public final class RecommendationService {
             slm.metadata().put("supplementedPlaceIds",displayed.stream().filter(id->!completed.primaryPlaceIds().contains(id)).toList());
         }
         String algorithm=slm!=null&&!"RULES".equals(slm.metadata().get("generationMode"))?"REC-TAROT-SLM-V1":"REC-V1";
-        Result result=new Result(algorithm,UUID.randomUUID().toString(),game,summary,candidates,candidates.isEmpty()?"조건에 맞는 여행지가 없어요. 테마나 지역 범위를 변경해 주세요.":null,context.condition(),context.preference(),"TAROT-MAP-V1","MBTI-MAP-V1",System.currentTimeMillis());
+        Result result=new Result(algorithm,UUID.randomUUID().toString(),game,summary,candidates,candidates.isEmpty()?"조건에 맞는 여행지가 없어요. 테마나 지역 범위를 변경해 주세요.":null,context.condition(),context.preference(),"TAROT-MAP-V1","MBTI-MAP-V1",System.currentTimeMillis(),worldcupCandidates);
         synchronized(session){
             if(tarotCards!=null){
                 Object current=session.getAttribute(TarotReading.SESSION_KEY);

@@ -61,7 +61,23 @@ public class TravelServlet extends HttpServlet {
                 case "/api/saved-recommendations" -> {
                     User user=requireUser(req);String action=Json.string(body,"action","");
                     if(!action.isEmpty()){if(!Set.of("WISH","VISITED","REMOVE").contains(action))throw new ApiException(400,"보관함 동작을 확인해 주세요.");saved.update(user.userId(),Json.positiveId(body,"savedId"),action);result=Map.of("ok",true);}
-                    else{String token=Json.string(body,"resultToken","");String key=Json.string(body,"saveKey","");if(!key.matches("[a-zA-Z0-9_-]{8,64}"))throw new ApiException(400,"보관 키를 확인해 주세요.");Object last=session.getAttribute("lastRecommendation");if(!(last instanceof RecommendationService.Result recommendationResult)||!recommendationResult.resultToken().equals(token)||System.currentTimeMillis()-recommendationResult.createdAt()>1_800_000)throw new ApiException(409,"추천 결과가 만료됐어요. 게임을 다시 진행해 주세요.");if(recommendationResult.candidates().isEmpty())throw new ApiException(400,"보관할 추천 결과가 없습니다.");
+                    else{String token=Json.string(body,"resultToken","");String key=Json.string(body,"saveKey","");if(!key.matches("[a-zA-Z0-9_-]{8,64}"))throw new ApiException(400,"보관 키를 확인해 주세요.");
+                        RecommendationService.Result recommendationResult;
+                        if(body.has("sourceSavedId")){
+                            var sources=saved.list(user.userId(),Json.positiveId(body,"sourceSavedId"));
+                            if(sources.isEmpty())throw new ApiException(404,"보관한 추천 결과를 찾을 수 없어요.");
+                            recommendationResult=Json.GSON.fromJson((com.google.gson.JsonElement)sources.get(0).get("snapshot"),RecommendationService.Result.class);
+                            if(!recommendationResult.resultToken().equals(token))throw new ApiException(409,"보관한 추천 결과를 확인해주세요.");
+                        }else{
+                            Object last=session.getAttribute("lastRecommendation");
+                            if(!(last instanceof RecommendationService.Result currentResult)||!currentResult.resultToken().equals(token)||System.currentTimeMillis()-currentResult.createdAt()>1_800_000)throw new ApiException(409,"추천 결과가 만료됐어요. 게임을 다시 진행해 주세요.");
+                            recommendationResult=currentResult;
+                        }
+                        if(recommendationResult.candidates().isEmpty())throw new ApiException(400,"보관할 추천 결과가 없습니다.");
+                        if(body.has("placeId")){
+                            if(body.has("worldcupWinnerId"))throw new ApiException(400,"보관할 장소를 하나만 지정해주세요.");
+                            long placeId=Json.positiveId(body,"placeId");recommendationResult=RecommendationService.savedPlace(recommendationResult,placeId);key=token+"_pl_"+placeId;
+                        }
                         if(body.has("worldcupWinnerId")){
                             long winnerId=Json.positiveId(body,"worldcupWinnerId");
                             recommendationResult=RecommendationService.worldcupWinner(recommendationResult,winnerId);

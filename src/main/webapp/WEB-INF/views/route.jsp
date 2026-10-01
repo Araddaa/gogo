@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
-<c:set var="backUrl" value="${empty savedId ? ctx.concat('/#result') : ctx.concat('/#archive')}" />
+<c:set var="backUrl" value="${empty savedId and empty archiveToken ? ctx.concat('/#result') : ctx.concat('/#archive')}" />
 <!doctype html>
 <html lang="ko">
 <head>
@@ -12,13 +12,14 @@
     <title><c:out value="${empty route ? '여행 루트' : route.title}"/> · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/route.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261001-modal-clean">
     <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script src="${ctx}/assets/js/header.js" defer></script>
+    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
     <script src="${ctx}/assets/js/route-map.js" defer></script>
+    <script src="${ctx}/assets/js/route-detail.js?v=20261001-modal-clean" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
@@ -29,7 +30,7 @@
     <nav aria-label="주 메뉴"><a href="${ctx}/#games">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
 </header>
 <main id="rt-main" class="rt-page" tabindex="-1">
-    <a class="text-button" href="${backUrl}">← ${empty savedId ? '추천 결과로' : '보관함으로'}</a>
+    <a class="text-button" href="${backUrl}">← ${empty savedId and empty archiveToken ? '추천 결과로' : '보관함으로'}</a>
     <button type="button" class="egg-trigger egg-route" data-egg="route" aria-label="작은 산책 발자국" title="지도 밖으로 한 걸음">↝</button>
 <c:choose>
 <c:when test="${not empty problem}">
@@ -119,11 +120,11 @@
                                 <button type="button" class="rt-no" data-focus="${s.order}" aria-label="${s.order}번 지도에서 보기">${s.order}</button>
                                 <div>
                                     <time>${s.arrive} – ${s.leave}</time>
-                                    <strong><c:out value="${s.name}"/></strong>
+                                    <button type="button" class="rt-place-open" data-place-id="${s.placeId}" aria-haspopup="dialog"><strong><c:out value="${s.name}"/></strong></button>
                                     <small><c:out value="${s.regionName}"/><c:if test="${not empty s.address}"> · <c:out value="${s.address}"/></c:if></small>
                                     <span class="rt-tags"><c:forEach items="${s.themes}" var="t"><i>#<c:out value="${t}"/></i></c:forEach></span>
                                     <c:if test="${s.placeId != route.startPlaceId}">
-                                        <a class="rt-restart" href="<c:url value='/route'><c:param name='start' value='${s.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if></c:url>">여기서 출발하도록 다시 짜기 ↻</a>
+                                        <a class="rt-restart" href="<c:url value='/route'><c:param name='start' value='${s.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if><c:if test='${not empty archiveToken}'><c:param name='archive' value='${archiveToken}'/></c:if></c:url>">여기서 출발하도록 다시 짜기 ↻</a>
                                     </c:if>
                                 </div>
                             </li>
@@ -138,7 +139,7 @@
                     <ul>
                         <c:forEach items="${route.unused}" var="p">
                             <li><span><c:out value="${p.name}"/> <small><c:out value="${p.regionName}"/></small></span>
-                                <a href="<c:url value='/route'><c:param name='start' value='${p.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if></c:url>">여기서 시작 ↻</a></li>
+                                <a href="<c:url value='/route'><c:param name='start' value='${p.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if><c:if test='${not empty archiveToken}'><c:param name='archive' value='${archiveToken}'/></c:if></c:url>">여기서 시작 ↻</a></li>
                         </c:forEach>
                     </ul>
                 </section>
@@ -152,6 +153,13 @@
 </c:otherwise>
 </c:choose>
 </main>
+<c:if test="${not empty route}">
+    <script type="application/json" id="rt-place-data">${routePlacesJson}</script>
+</c:if>
+<dialog id="rt-place-dialog" class="rt-place-dialog" aria-labelledby="rt-detail-title">
+    <button type="button" id="rt-detail-close" class="rt-detail-close" aria-label="상세정보 닫기" autofocus>×</button>
+    <div id="rt-detail-content"></div>
+</dialog>
 <footer class="site-footer"><span><b>감감</b> gogo</span><span>지도 · 통계청 SGIS 경계(공공누리 제1유형), vuski/admdongkor(CC BY 4.0)</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

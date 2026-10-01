@@ -16,12 +16,17 @@ public final class RecommendationService {
     public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
     /** Accept only a server-recommended place; never trust candidate details from the browser. */
     public static Result worldcupWinner(Result original,long placeId) {
+        return singlePlace(original,placeId,true);
+    }
+    public static Result savedPlace(Result original,long placeId) {
+        return singlePlace(original,placeId,false);
+    }
+    private static Result singlePlace(Result original,long placeId,boolean worldcup) {
         List<Candidate> pool=original.worldcupCandidates()==null?original.candidates():original.worldcupCandidates();
         Candidate winner=pool.stream().filter(p->p.placeId()==placeId).findFirst()
-            .orElseThrow(()->new ApiException(400,"월드컵 추천 후보에 없는 여행지입니다."));
+            .orElseThrow(()->new ApiException(400,"추천 후보에 없는 여행지입니다."));
         Map<String,Object> summary=new LinkedHashMap<>(original.gameSummary());
-        summary.put("worldcupWinnerId",winner.placeId());
-        summary.put("worldcupWinnerName",winner.name());
+        if(worldcup){summary.put("worldcupWinnerId",winner.placeId());summary.put("worldcupWinnerName",winner.name());}
         return new Result(original.algorithmVersion(),original.resultToken(),original.gameType(),summary,List.of(winner),null,
             original.tripCondition(),original.appliedPreference(),original.tarotMapVersion(),original.mbtiMapVersion(),original.createdAt(),List.of(winner));
     }

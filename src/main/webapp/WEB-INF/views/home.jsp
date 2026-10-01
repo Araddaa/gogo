@@ -8,13 +8,13 @@
     <meta name="description" content="네 가지 게임으로 발견하는 나만의 국내 여행. 고민은 가볍게, 여행은 감감으로.">
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20260930-tarot-lounge-1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261001-modal-clean">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261001-character-art-2" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/header.js" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261001-region-toast-1" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261001-modal-clean" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
 </head>
@@ -38,6 +38,8 @@
     <section id="screen-archive" class="screen page archive-page" hidden aria-labelledby="archive-title">
         <div class="page-heading"><span class="eyebrow"><button type="button" class="egg-trigger" data-egg="archive" title="추억 사이에 숨은 작은 상자">MY ARCHIVE</button></span><h1 id="archive-title" tabindex="-1">다시 가고 싶은 여행을<br><mark>차곡차곡.</mark></h1><p>게임으로 발견하고 저장한 여행지를 모아봤어요.</p><div class="archive-stats"><div><b id="archive-count">0</b><small>저장한 여행</small></div><div><b id="archive-regions">0</b><small>새로운 지역</small></div></div></div>
         <div class="archive-tabs" role="group" aria-label="보관함 필터"><button data-archive-filter="all" aria-pressed="true">전체 <span id="count-all">0</span></button><button data-archive-filter="WISH" aria-pressed="false">가고 싶어요 <span id="count-wish">0</span></button><button data-archive-filter="VISITED" aria-pressed="false">다녀왔어요 <span id="count-visited">0</span></button></div>
+        <div class="archive-route-tools"><label>정렬 <select id="archive-sort"><option value="recent">최근 보관순</option><option value="province">시·도 → 시·군·구순</option><option value="district">시·군·구순</option><option value="name">장소 이름순</option></select></label><label>지역 <select id="archive-area"><option value="">전체 지역</option></select></label><label>기간 <select id="archive-period"><option value="DAY_TRIP">당일</option><option value="ONE_NIGHT" selected>1박 2일</option><option value="TWO_NIGHTS">2박 3일</option><option value="LONG_TRIP">3박 이상</option></select></label><label>이동 <select id="archive-transport"><option value="PUBLIC">대중교통</option><option value="CAR">자동차</option></select></label><button type="button" id="archive-select-all" class="text-button">현재 목록 선택</button><button type="button" id="archive-route" class="button primary" disabled>선택한 여행지로 동선 만들기 (0/12)</button><p>최대 12곳을 선택하세요. 정렬은 목록 표시용이며, 동선은 거리·이동시간과 여행 기간을 고려해 재배치해요. 기간에 따라 일부 장소가 제외될 수 있어요.</p></div>
+        <div class="archive-route-tools"><label>일정 구성 <select id="archive-fill-mode"><option value="SELECTED_ONLY" selected>선택한 여행지만</option><option value="AUTO_FILL">빈 일정 자동 채우기</option></select></label><p>자동 채우기는 기본 동선에서 10km 이내 · 선택한 시·도 안의 관광지 중 취향과 우회시간을 고려해 빈 일정을 보충해요. 추가 이동은 대중교통 30분 · 자동차 40분 이내 추정 기준이며, 방문시간까지 일정에 들어오는 장소만 추가해요. 숙소·실제 환승·운영시간은 아직 반영하지 않아요.</p></div>
         <div class="place-grid" id="archive-places"></div><div class="empty-state" id="archive-empty"><span>↗</span><h2>아직 펼치지 않은 여행이 기다려요.</h2><p>마음에 드는 추천 결과를 보관해 보세요.</p><button class="button primary" id="archive-login" hidden>로그인하고 보관함 보기 →</button></div>
         <a class="button secondary" href="#games">＋ 새로운 여행 발견하기</a><p class="micro">보관한 여행은 저장 당시의 추천 결과로 표시돼요.</p>
     </section>

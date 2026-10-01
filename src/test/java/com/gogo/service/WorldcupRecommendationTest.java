@@ -35,5 +35,9 @@ class WorldcupRecommendationTest {
         assertEquals(12,result.candidates().size());
         assertFalse(result.gameSummary().containsKey("worldcupWinnerId"));
         assertThrows(com.gogo.config.ApiException.class,()->RecommendationService.worldcupWinner(result,9999));
+        var single=RecommendationService.savedPlace(result,result.candidates().get(1).placeId());
+        assertEquals(1,single.candidates().size());
+        assertEquals(result.candidates().get(1),single.candidates().get(0));
+        assertFalse(single.gameSummary().containsKey("worldcupWinnerId"));
     }
 }

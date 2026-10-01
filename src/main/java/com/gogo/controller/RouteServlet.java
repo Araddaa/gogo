@@ -30,7 +30,38 @@ public class RouteServlet extends HttpServlet {
         Long savedId = id(req.getParameter("saved")), start = id(req.getParameter("start"));
         JsonObject snapshot = null;
         String problem = null;
-        if (savedId != null) {
+        String archiveToken=req.getParameter("archive");
+        if(req.getParameter("savedPlaces")!=null){
+            if(!(session.getAttribute("user") instanceof User user))problem="보관함 동선은 로그인한 뒤 만들 수 있어요.";
+            else try{
+                String ids=req.getParameter("savedPlaces");
+                if(!ids.matches("[0-9,]{1,240}"))throw new ApiException(400,"동선에 넣을 보관 항목을 확인해주세요.");
+                var distinct=new java.util.LinkedHashSet<Long>();for(String value:ids.split(",",-1)){
+                    Long selected=id(value);if(selected==null)throw new ApiException(400,"보관 항목을 확인해주세요.");distinct.add(selected);
+                }
+                if(distinct.size()<2||distinct.size()>12)throw new ApiException(400,"동선은 2~12곳을 선택해주세요.");
+                Database.initialize();var candidates=new com.google.gson.JsonArray();var seen=new java.util.HashSet<Long>();
+                for(long selected:distinct){
+                    var items=saved.list(user.userId(),selected);if(items.isEmpty())throw new ApiException(404,"선택한 보관 항목을 찾을 수 없어요.");
+                    var item=((com.google.gson.JsonElement)items.get(0).get("snapshot")).getAsJsonObject();
+                    var place=item.getAsJsonArray("candidates").get(0).getAsJsonObject();
+                    if(seen.add(place.get("placeId").getAsLong()))candidates.add(place.deepCopy());
+                }
+                if(candidates.size()<2)throw new ApiException(400,"서로 다른 여행지를 두 곳 이상 선택해주세요.");
+                var condition=new JsonObject();condition.addProperty("periodCode",req.getParameter("periodCode")==null?"ONE_NIGHT":req.getParameter("periodCode"));
+                condition.addProperty("transportCode",req.getParameter("transportCode")==null?"PUBLIC":req.getParameter("transportCode"));condition.addProperty("travelStyleCode","BALANCED");
+                snapshot=new JsonObject();snapshot.add("candidates",candidates);snapshot.add("tripCondition",TravelRules.tripCondition(condition));
+                String fillMode=RouteFillService.mode(req.getParameter("fillMode"));
+                if(fillMode.equals("AUTO_FILL"))snapshot.add("appliedPreference",Json.GSON.toJsonTree(new com.gogo.repository.UserRepository().preferences(user.userId())));
+                snapshot=RouteFillService.prepare(snapshot,fillMode,fillMode.equals("AUTO_FILL")?new com.gogo.repository.TravelRepository().places():java.util.List.of());
+                archiveToken=java.util.UUID.randomUUID().toString();
+                session.setAttribute("archiveRouteToken",archiveToken);session.setAttribute("archiveRouteSnapshot",snapshot);session.setAttribute("archiveRouteUserId",user.userId());
+                resp.sendRedirect(req.getContextPath()+"/route?archive="+archiveToken);return;
+            }catch(ApiException e){problem=e.getMessage();}catch(SQLException e){problem="보관함에 연결할 수 없어요. 잠시 후 다시 시도해주세요.";}
+        }else if(archiveToken!=null){
+            if(session.getAttribute("user") instanceof User user&&archiveToken.equals(session.getAttribute("archiveRouteToken"))&&java.util.Objects.equals(user.userId(),session.getAttribute("archiveRouteUserId"))&&session.getAttribute("archiveRouteSnapshot") instanceof JsonObject archiveSnapshot)snapshot=archiveSnapshot.deepCopy();
+            else problem="보관함 동선이 만료됐어요. 보관함에서 다시 선택해주세요.";
+        }else if (savedId != null) {
             if (!(session.getAttribute("user") instanceof User user)) problem = "보관한 여행의 루트는 로그인한 뒤 볼 수 있어요.";
             else {
                 try {
@@ -58,6 +89,7 @@ public class RouteServlet extends HttpServlet {
                 req.setAttribute("routingPaused", RouteGeometryService.paused());
                 double[] view = routes.viewBox(route);
                 req.setAttribute("route", route);
+                req.setAttribute("routePlacesJson",Json.GSON.toJson(snapshot.getAsJsonArray("candidates")));
                 req.setAttribute("view", view);
                 req.setAttribute("districts", board.districtsIn(new double[]{view[0], view[1], view[0] + view[2], view[1] + view[3]}));
                 // 확대 정도와 상관없이 핀·글자 크기가 화면에서 비슷하도록 지도 단위 배율(unit)을 넘긴다.
@@ -66,6 +98,7 @@ public class RouteServlet extends HttpServlet {
                 req.setAttribute("unit", unit);
                 req.setAttribute("labelled", routes.labelled(route, unit));
                 req.setAttribute("savedId", savedId);
+                req.setAttribute("archiveToken",archiveToken);
             } catch (ApiException e) { problem = e.getMessage(); }
         }
         if (problem != null) { resp.setStatus(savedId != null && problem.contains("찾을 수 없") ? 404 : 200); req.setAttribute("problem", problem); }

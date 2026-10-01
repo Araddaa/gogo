@@ -59,8 +59,11 @@ public final class RouteService {
 
         Spot start = pool.stream().filter(s -> startPlaceId != null && s.placeId == startPlaceId).findFirst().orElse(pool.get(0));
         int need = Math.min(pool.size(), dayCount * perDay);
+        Set<Long> selectedIds = new HashSet<>();
+        if(snapshot.has("routeSelectedIds"))for(JsonElement e:snapshot.getAsJsonArray("routeSelectedIds"))selectedIds.add(e.getAsLong());
         List<Spot> chosen = pool.stream()
-            .sorted(Comparator.comparingDouble(s -> s == start ? -1 : km(start, s) + s.rank * RANK_PENALTY_KM))
+            .sorted(Comparator.comparingInt((Spot s)->s==start?-1:selectedIds.contains(s.placeId)?0:1)
+                .thenComparingDouble(s -> km(start, s) + s.rank * RANK_PENALTY_KM))
             .limit(need).toList();
         List<Spot> order = improve(nearestNeighbour(chosen, start));
 
@@ -120,6 +123,16 @@ public final class RouteService {
         if (limitHours) notes.add("하루 일정은 10:00~18:00 기준이에요. 식사·숙박과 운영 시간은 별도로 확인해 주세요.");
 
         Set<Long> used = new HashSet<>(); for (RouteDay day : days) for (RouteStop s : day.getStops()) used.add(s.getPlaceId());
+        if(snapshot.has("routeFillMode")){
+            if("AUTO_FILL".equals(text(snapshot,"routeFillMode",""))){
+                Set<Long> added=new HashSet<>();for(JsonElement e:snapshot.getAsJsonArray("routeAddedIds"))added.add(e.getAsLong());
+                List<String> names=pool.stream().filter(s->added.contains(s.placeId)&&used.contains(s.placeId)).map(Spot::name).toList();
+                notes.add(names.isEmpty()?"자동 채우기: 일정에 추가할 수 있는 주변 관광지가 없어요. 선택한 여행지로 구성했어요.":"주변 관광지 자동 추가: "+String.join(", ",names));
+                notes.add("자동 추가는 기본 동선에서 10km 이내 · 선택한 시·도 안의 관광지를 대상으로, 취향·추가 이동시간·하루 여유 시간을 고려해요. 우회시간은 추정값이며 실제 도로·환승·운영시간과 다를 수 있어요. 숙소는 아직 포함하지 않아요.");
+            }else notes.add("선택한 여행지만으로 구성했어요. 다른 관광지는 추가하지 않았어요.");
+            long omitted=selectedIds.stream().filter(i->!used.contains(i)).count();
+            if(omitted>0)notes.add("기간·이동시간 제한으로 선택한 여행지 "+omitted+"곳이 제외됐어요. 기간을 늘리거나 선택 장소를 줄여주세요.");
+        }
         List<TripRoute.Candidate> unused = pool.stream().filter(s -> !used.contains(s.placeId)).map(s -> new TripRoute.Candidate(s.placeId, s.name, s.regionName)).toList();
         String area = order.stream().map(Spot::provinceName).filter(s -> !s.isBlank()).findFirst().orElse("국내");
         String periodLabel = switch (period) { case "DAY_TRIP" -> "당일치기"; case "TWO_NIGHTS" -> "2박 3일"; case "LONG_TRIP" -> "3박 4일"; default -> "1박 2일"; };

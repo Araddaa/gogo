@@ -186,6 +186,16 @@
         return { ...Object.fromEntries(conditionFields.map(([name]) => [name, form.get(name) || ''])), provinceCode:form.get('provinceCode') || '', excludedProvinceCodes:form.getAll('excludeProvince') };
     }
     function payload() { return { sessionPreference: preferences(), tripCondition: condition() }; }
+    function hasTravelRegion(c) {
+        const excluded = new Set(c.excludedProvinceCodes || []);
+        if (c.provinceCode) return !excluded.has(c.provinceCode);
+        return catalog.provinces.some(p => !excluded.has(p.code));
+    }
+    function warnEmptyTravelRegion(c) {
+        if (hasTravelRegion(c)) return false;
+        notify('오늘은 집에 있을까요? 🏠 여행할 지역을 하나 이상 남겨주세요.');
+        return true;
+    }
     function renderChoices(name, label, options, selected, multiple = false) {
         const fieldset = node('fieldset'); fieldset.append(node('legend', '', label));
         const choices = node('div', `choices${multiple ? ' exclusions' : ''}`);
@@ -453,8 +463,12 @@
     $('#preference-grid').addEventListener('change',updatePreferences);
     $('#preferences-next').addEventListener('click',()=>action($('#preferences-next'),async()=>{await api('/preferences',{preferences:preferences()});go('conditions');}));
     $('#conditions-next').addEventListener('click',()=>action($('#conditions-next'),async()=>{
-        const c=condition(); await api('/preferences',{preferences:preferences(),tripCondition:c,travelStyleCode:c.travelStyleCode,transportCode:c.transportCode});go('games');
+        const c=condition(); if(warnEmptyTravelRegion(c)) return;
+        await api('/preferences',{preferences:preferences(),tripCondition:c,travelStyleCode:c.travelStyleCode,transportCode:c.transportCode});go('games');
     }));
+    $('#conditions-form').addEventListener('change',event=>{
+        if (['provinceCode','excludeProvince'].includes(event.target.name)) warnEmptyTravelRegion(condition());
+    });
     $('#start-guest').addEventListener('click',()=>go('preferences'));
     $('#start-login').addEventListener('click',()=>user?go('preferences'):openLogin(()=>go('preferences')));
     $('#hero-next').addEventListener('click',()=>{stopHeroCarousel();advanceHero();startHeroCarousel();});

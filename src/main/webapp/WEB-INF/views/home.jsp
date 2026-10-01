@@ -9,12 +9,12 @@
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20260930-tarot-lounge-1">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20260930-mbti-4">
-    <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20260930-mbti-4" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
+    <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261001-character-art-2" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/header.js" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261001-worldcup-save-1" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261001-region-toast-1" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
 </head>

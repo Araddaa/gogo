@@ -20,7 +20,13 @@ const GogoGameMath = (() => {
         const perAxis = poolSize / 4;
         return Array.from({ length: 4 }, (_, axis) => shuffle(Array.from({ length: perAxis }, (_, offset) => axis * perAxis + offset), random).slice(0, 3)).flat();
     }
-    return { mod, wheelTarget, shuffle, quizQuestionIndices };
+    function characterSpritePosition(type) {
+        const order = ['ESTJ','ESTP','ESFJ','ESFP','ENTJ','ENTP','ENFJ','ENFP','ISTJ','ISTP','ISFJ','ISFP','INTJ','INTP','INFJ','INFP'];
+        const index = order.indexOf(type);
+        // Generated sheet has taller gaps after labels; offset each row to avoid the previous row's label.
+        return index < 0 ? null : `${(index % 4) * 100 / 3}% ${[0,37,74,105][Math.floor(index / 4)]}%`;
+    }
+    return { mod, wheelTarget, shuffle, quizQuestionIndices, characterSpritePosition };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GogoGameMath;
 
@@ -153,6 +159,20 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         $('#game-reveal-title').textContent = title;
         $('#game-reveal-description').textContent = description;
         $('#game-reveal-symbol').textContent = symbol;
+        const characterArt = $('#game-reveal-symbol');
+        const spritePosition = isMbti ? GogoGameMath.characterSpritePosition(summary.mbtiType) : null;
+        characterArt.classList.toggle('has-character-image', Boolean(spritePosition));
+        characterArt.style.backgroundPosition = spritePosition || '';
+        if (spritePosition) {
+            characterArt.textContent = '';
+            characterArt.removeAttribute('aria-hidden');
+            characterArt.setAttribute('role','img');
+            characterArt.setAttribute('aria-label',summary.mbtiType+' · '+title+' 캐릭터');
+        } else {
+            characterArt.setAttribute('aria-hidden','true');
+            characterArt.removeAttribute('role');
+            characterArt.removeAttribute('aria-label');
+        }
         $('#game-reveal-eyebrow').textContent = next.gameType === 'MBTI' ? summary.mbtiType + ' · YOUR TRAVEL CHARACTER' : next.gameType === 'TAROT' ? 'YOUR TRAVEL CARD' : 'DESTINATION UNLOCKED';
         $('#game-reveal-detail').textContent = next.candidates.length > 1 ? top.name + ' 외 ' + (next.candidates.length - 1) + '곳의 여행지를 확인해 보세요.' : top.name + ' 여행지를 확인해 보세요.';
         if (!dialog.open) dialog.showModal();

@@ -86,11 +86,22 @@
 .is-mbti-reveal { width:min(520px,calc(100% - 32px)); max-height:calc(100svh - 36px); overflow-y:auto; background:radial-gradient(circle at 50% 20%,#edf4dc,transparent 45%),#fffdf6; }
 .is-mbti-reveal h2 { font-size:29px; line-height:1.45; word-break:keep-all; max-width:340px; margin:18px auto 12px; }
 .is-mbti-reveal .reveal-symbol { width:82px; height:82px; font-size:42px; margin:22px auto; background:#def19d; border-style:dashed; }
+.is-mbti-reveal .reveal-symbol.has-character-image { width:200px; height:200px; margin:14px auto; border:0; border-radius:18px; box-shadow:none; background-color:#fffdf6; background-image:url('../images/mbti/travel-characters-flat-v2.png'); background-size:400% 400%; background-repeat:no-repeat; }
 .is-mbti-reveal #game-reveal-description { max-width:340px; margin:0 auto; color:#64745f; word-break:keep-all; }
 .character-detail { margin-top:22px; padding:18px 0; border-top:1px dashed #ccd7bd; border-bottom:1px dashed #ccd7bd; position:relative; }
 .character-caption { font-size:10px; color:#75856b; }.character-traits { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin:12px 0; }
 .character-trait { background:#edf2e3; border:1px solid #d3dec7; color:#4e6643; border-radius:30px; padding:7px 11px; font-size:11px; }
 .character-detail small { font-size:9px; color:#798471; line-height:1.7; display:block; }
+.is-mbti-reveal { padding:28px 28px 20px; scrollbar-width:thin; scrollbar-color:#bcc9af transparent; }
+.is-mbti-reveal::-webkit-scrollbar { width:5px; }
+.is-mbti-reveal::-webkit-scrollbar-track { background:transparent; margin:20px 0; }
+.is-mbti-reveal::-webkit-scrollbar-thumb { background:#bcc9af; border-radius:20px; }
+.is-mbti-reveal .character-caption,.is-mbti-reveal .character-detail small,.is-mbti-reveal .reveal-detail { display:none; }
+.is-mbti-reveal .character-detail { margin-top:12px; padding:10px 0; border:0; }
+.is-mbti-reveal .character-traits { margin:0; }
+.is-mbti-reveal .reveal-symbol.has-character-image { width:clamp(120px,23svh,180px); height:clamp(120px,23svh,180px); margin:10px auto; }
+.is-mbti-reveal h2 { margin:10px auto; font-size:26px; line-height:1.35; }
+.is-mbti-reveal>.text-button { margin-top:12px; }
 @media(max-width:1000px) { .story-journal { grid-template-columns:210px minmax(0,1fr); gap:25px; }.story-intro h2 { font-size:29px; }.story-journal .story-shell { padding:24px; }.story-journal .story-answer { padding-left:14px; padding-right:14px; }.story-journal .story-answer[aria-pressed=true] { padding-left:14px; padding-right:14px; } }
 @media(max-width:760px) {
   .story-journal { display:block; margin-top:22px; }.story-intro { padding:0; }.story-intro h2 { font-size:27px; margin:10px 0; }.story-intro h2 br { display:none; }.story-intro h2 em { margin-left:.2em; }.story-intro>p { font-size:11px; }.story-intro>p br { display:none; }.journal-stamp,.story-intro>.journal-note { display:none; }

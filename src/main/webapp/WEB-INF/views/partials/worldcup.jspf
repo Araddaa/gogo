@@ -1,0 +1,13 @@
+<%@ page pageEncoding="UTF-8" %>
+<section id="worldcup-panel" class="worldcup-panel" hidden aria-labelledby="worldcup-panel-title">
+    <span class="worldcup-emblem" aria-hidden="true">✳</span><div class="worldcup-panel-copy"><span class="eyebrow">YOUR FINAL DESTINATION</span><h2 id="worldcup-panel-title">추천 여행지 취향 월드컵</h2><p id="worldcup-panel-description">두 곳씩 비교하고, 마음이 가장 끌리는 목적지를 골라보세요.</p></div>
+    <div class="worldcup-panel-actions"><label for="worldcup-size">시작 라운드</label><select id="worldcup-size"><option value="8">8강 · 8곳</option></select><button type="button" id="worldcup-open" class="button primary">여행지 월드컵 시작 →</button></div>
+</section>
+<dialog id="worldcup-dialog" class="worldcup-dialog" aria-labelledby="worldcup-title" aria-describedby="worldcup-status">
+    <button type="button" id="worldcup-close" class="dialog-close" aria-label="월드컵 닫기">×</button>
+    <span class="eyebrow">GOGO TRAVEL WORLD CUP</span><h2 id="worldcup-title" tabindex="-1"></h2><p id="worldcup-status" role="status"></p>
+    <div class="worldcup-progress-row"><progress id="worldcup-progress" max="7" value="0" aria-label="월드컵 진행률"></progress><span id="worldcup-match-count"></span></div>
+    <div id="worldcup-stage" class="worldcup-stage"></div>
+    <div class="worldcup-controls"><button type="button" class="text-button" id="worldcup-undo">← 이전 선택 취소</button><button type="button" class="text-button" id="worldcup-restart">처음부터 다시 ↻</button><button type="button" class="button secondary" id="worldcup-details" hidden>우승 여행지 상세보기 →</button><button type="button" class="button primary" id="worldcup-save" hidden>우승 여행지 보관하기 ♡</button></div>
+    <p class="worldcup-note">추천 상위 후보로 대진을 무작위 구성해요. 우승 여행지 보관하기를 누르면 선택한 여행지 한 곳이 나의 보관함에 저장돼요. 보관은 회원 전용이에요.</p>
+</dialog>

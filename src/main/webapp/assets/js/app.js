@@ -59,8 +59,10 @@
         ['transportCode', '이동 방식', [['PUBLIC', '대중교통'], ['CAR', '자차'], ['RENTAL', '렌터카'], ['ANY', '상관없음']], 'PUBLIC']
     ];
     let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
-    let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null;
+    let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null, worldcup = null;
     let register = false, afterLogin = null, toastTimer;
+    const archiveSelection = new Set();
+    let archiveVisible = [];
     const heroSlides = [
         { region:'부산', title:'부산의 골목에서', index:'01 — BUSAN, KOREA', image:`${context}/assets/images/busan-village.jpg`, alt:'부산의 알록달록한 산복마을 풍경', tone:'light' },
         { region:'서울', title:'서울의 밤거리에서', index:'02 — SEOUL, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Seoul%2C_South_Korea_%28Unsplash%29.jpg/1920px-Seoul%2C_South_Korea_%28Unsplash%29.jpg', alt:'밤에 빛나는 서울 도심 풍경', credit:'Alexandre Chambon · CC0', source:'https://commons.wikimedia.org/wiki/File:Seoul,_South_Korea_(Unsplash).jpg', tone:'light' },
@@ -186,6 +188,16 @@
         return { ...Object.fromEntries(conditionFields.map(([name]) => [name, form.get(name) || ''])), provinceCode:form.get('provinceCode') || '', excludedProvinceCodes:form.getAll('excludeProvince') };
     }
     function payload() { return { sessionPreference: preferences(), tripCondition: condition() }; }
+    function hasTravelRegion(c) {
+        const excluded = new Set(c.excludedProvinceCodes || []);
+        if (c.provinceCode) return !excluded.has(c.provinceCode);
+        return catalog.provinces.some(p => !excluded.has(p.code));
+    }
+    function warnEmptyTravelRegion(c) {
+        if (hasTravelRegion(c)) return false;
+        notify('오늘은 집에 있을까요? 🏠 여행할 지역을 하나 이상 남겨주세요.');
+        return true;
+    }
     function renderChoices(name, label, options, selected, multiple = false) {
         const fieldset = node('fieldset'); fieldset.append(node('legend', '', label));
         const choices = node('div', `choices${multiple ? ' exclusions' : ''}`);
@@ -246,6 +258,7 @@
         $('#save-result').textContent = savedResultId ? '보관한 여행 보기 →' : user ? '여행 보관하기 ♡' : '로그인하고 보관하기 ♡';
         // 보관함에서 연 결과는 그 보관 항목으로, 방금 받은 결과는 세션의 추천으로 루트를 짠다 (/route JSP).
         $('#result-route').href = `${context}/route${savedResultId ? `?saved=${savedResultId}` : ''}`;
+        worldcup?.setResult(result);
     }
     function openLogin(callback) {
         afterLogin = callback; register = false; setAuthMode(); $('#login-dialog').showModal();
@@ -310,6 +323,13 @@
         if (entry) info.append(node('span','saved-date',`저장일 ${entry.savedAt.slice(0,10).replaceAll('-','. ')} · ${entry.visitStatus === 'VISITED' ? '다녀왔어요' : '가고 싶어요'}`));
         button.append(info); button.addEventListener('click',() => { if(entry) { result=snapshot; savedResultId=entry.savedId; renderResult(result); go('result'); } else showPlace(place,snapshot); }); article.append(button);
         if (entry) {
+            const selectLabel=node('label','archive-route-select'),select=node('input');select.type='checkbox';
+            select.checked=archiveSelection.has(String(entry.savedId));select.setAttribute('aria-label',place.name+' 동선에 포함');
+            select.addEventListener('change',()=>{
+                if(select.checked&&archiveSelection.size>=12){select.checked=false;notify('동선은 최대 12곳까지 선택할 수 있어요.');return;}
+                if(select.checked)archiveSelection.add(String(entry.savedId));else archiveSelection.delete(String(entry.savedId));updateArchiveRoute();
+            });
+            selectLabel.append(select,document.createTextNode('동선에 포함'));article.prepend(selectLabel);
             const actions = node('div','archive-card-actions'), visit = node('button','',entry.visitStatus==='VISITED'?'가고 싶어요로 변경':'다녀왔어요'), remove = node('button','','보관 취소');
             visit.addEventListener('click',() => action(visit,async()=>{ await api('/saved-recommendations',{ savedId:entry.savedId,action:entry.visitStatus==='VISITED'?'WISH':'VISITED' }); await loadArchive(); }));
             remove.setAttribute('aria-label',`${place.name} 보관 취소`);
@@ -321,9 +341,16 @@
     function showPlace(place,snapshot) {
         const detail = $('#place-detail'); detail.replaceChildren(art(place,snapshot.gameType));
         detail.append(node('span','eyebrow',`KOREA · ${placeLocation(place)}`)); const title = node('h2','',place.name); title.id='place-dialog-title'; detail.append(title,node('p','',place.address || '주소 정보가 없습니다.'));
-        const reasons = node('ul','detail-reasons'); place.reasons.forEach(text => reasons.append(node('li','',text))); detail.append(reasons);
         if (place.score !== null) detail.append(node('p','',`추천 점수 ${place.score}/100 · 취향과 게임 테마를 반영한 점수입니다.`));
-        const map = node('a','button primary','지도에서 위치 보기 ↗'); map.href=`https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.latitude},${place.longitude}`; map.target='_blank'; map.rel='noopener noreferrer'; detail.append(map);
+        const map = node('a','button secondary','지도에서 위치 보기 ↗'); map.href=`https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.latitude},${place.longitude}`; map.target='_blank'; map.rel='noopener noreferrer';
+        const save=node('button','button primary',user?'이 여행지 보관하기 ♡':'로그인하고 보관하기 ♡');save.type='button';
+        const sourceSavedId=snapshot===result?savedResultId:null;
+        let stored=false;
+        save.addEventListener('click',()=>{
+            if(stored){$('#place-dialog').close();go('archive');return;}
+            savePlaceFromDetail(place,snapshot,save,sourceSavedId,()=>{stored=true;save.textContent='보관함에서 보기 →';});
+        });
+        const detailActions=node('div','place-detail-actions');detailActions.append(map,save);detail.append(detailActions);
         detail.append(node('p','micro','운영 시간·입장료·휴무 여부는 방문 전에 확인해 주세요.'));
         if(place.source?.sourceCode==='VISIT_BUSAN' && /^\d+$/.test(place.source.externalId)) {
             const source=node('a','text-button','부산 공식 관광 안내 보기 ↗');source.href=`https://www.visitbusan.net/index.do?lang_cd=ko&menuCd=DOM_000000201001001000&uc_seq=${place.source.externalId}`;source.target='_blank';source.rel='noopener noreferrer';detail.append(source);
@@ -339,6 +366,15 @@
         }
         $('#place-dialog').showModal();
     }
+    async function savePlaceFromDetail(place,snapshot,button,sourceSavedId,onSaved){
+        if(!user){$('#place-dialog').close();openLogin(()=>savePlaceFromDetail(place,snapshot,button,sourceSavedId,onSaved));return;}
+        await action(button,async()=>{
+            const body={resultToken:snapshot.resultToken,saveKey:snapshot.resultToken+'_pl_'+place.placeId,placeId:place.placeId};
+            if(sourceSavedId)body.sourceSavedId=sourceSavedId;
+            const response=await api('/saved-recommendations',body);
+            onSaved();notify(response.alreadySaved?'이미 보관한 장소예요. 중복 없이 보관함에 유지했어요.':place.name+' 여행지를 보관했어요.');
+        });
+    }
     function renderResult(value) {
         if (!value?.candidates?.length) return;
         const top = value.candidates[0];
@@ -350,7 +386,7 @@
         $('#result-tarot-reading').hidden = !tarot;
         $('#result-tarot-overall').textContent = tarot?.overallReading || '';
         $('#result-tarot-cards').replaceChildren(...(tarot?.cardReadings || []).map(reading => {
-            const card = node('article','detail-reasons');
+            const card = node('article','tarot-reading-card');
             const name = summary.spread?.find(item=>item.cardId===reading.cardId)?.name || reading.cardId;
             card.append(node('h3','',`${reading.position} · ${name} ${reading.reversed ? '역방향' : '정방향'}`),node('p','',reading.text));
             return card;
@@ -374,25 +410,72 @@
         if (savedResultId) { go('archive'); return; }
         await action($('#save-result'),async()=>{
             const response = await api('/saved-recommendations',{ resultToken:result.resultToken,saveKey:result.resultToken });
-            savedResultId=response.savedId; updateAccount(); notify('나의 보관함에 여행을 저장했어요.');
+            savedResultId=response.savedId; updateAccount(); notify(response.alreadySaved?'이미 보관한 장소예요. 보관함에는 하나만 유지했어요.':'나의 보관함에 여행을 저장했어요.');
         });
     }
     async function loadArchive() {
         const requestedUser = user?.userId;
         if (!requestedUser) { savedItems=[]; renderArchive(); return; }
-        try { const items=await api('/saved-recommendations'); if(user?.userId!==requestedUser)return; savedItems=items; renderArchive(); }
+        try { const items=await api('/saved-recommendations'); if(user?.userId!==requestedUser)return; savedItems=uniqueArchivedPlaces(items); renderArchive(); }
         catch(error){savedItems=[];renderArchive();$('#archive-empty h2').textContent='보관함을 불러오지 못했어요.';$('#archive-empty p').textContent=error.message;$('#archive-empty').hidden=false;}
     }
+    function uniqueArchivedPlaces(items){
+        const seen=new Set();
+        return items.filter(e=>{const id=e.snapshot?.candidates?.[0]?.placeId;if(id==null||seen.has(String(id)))return false;seen.add(String(id));return true;});
+    }
+    async function saveWorldcupWinner(place,snapshot,onSaved) {
+        if (!user) {
+            $('#worldcup-dialog').close();
+            openLogin(() => saveWorldcupWinner(place,snapshot,onSaved));
+            return;
+        }
+        await action($('#worldcup-save'),async()=>{
+            await api('/saved-recommendations',{
+                resultToken:snapshot.resultToken,
+                saveKey:snapshot.resultToken+'_wc_'+place.placeId,
+                worldcupWinnerId:place.placeId
+            });
+            onSaved();
+            notify(place.name+' 여행지를 나의 보관함에 저장했어요.');
+        });
+    }
     function renderArchive() {
+        const available=new Set(savedItems.map(e=>String(e.savedId)));for(const id of archiveSelection)if(!available.has(id))archiveSelection.delete(id);
+        const chosenArea=$('#archive-area').value;
+        const areaOptions=[...new Map(savedItems.map(e=>{const p=e.snapshot.candidates[0];return[p.provinceCode||p.provinceName,p.provinceName||'기타'];})).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+        $('#archive-area').replaceChildren(node('option','','전체 지역'),...areaOptions.map(([id,name])=>{const o=node('option','',name);o.value=id;return o;}));
+        $('#archive-area').firstElementChild.value='';$('#archive-area').value=areaOptions.some(([id])=>id===chosenArea)?chosenArea:'';
         $('#archive-count').textContent=savedItems.length;
         $('#archive-regions').textContent=new Set(savedItems.map(e=>e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.regionId)).size;
         $('#count-all').textContent=savedItems.length; $('#count-wish').textContent=savedItems.filter(e=>e.visitStatus==='WISH').length; $('#count-visited').textContent=savedItems.filter(e=>e.visitStatus==='VISITED').length;
-        const filtered=savedItems.filter(e=>archiveFilter==='all'||e.visitStatus===archiveFilter);
+        const filtered=savedItems.filter(e=>(archiveFilter==='all'||e.visitStatus===archiveFilter)&&(!$('#archive-area').value||(e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.provinceName)===$('#archive-area').value));
+        const sort=$('#archive-sort').value;
+        if(sort!=='recent')filtered.sort((a,b)=>{
+            const p=a.snapshot.candidates[0],q=b.snapshot.candidates[0];
+            const key=x=>sort==='province'?[x.provinceName,x.regionName,x.name]:sort==='district'?[x.regionName,x.provinceName,x.name]:[x.name];
+            return key(p).join(' ').localeCompare(key(q).join(' '),'ko')||Number(b.savedId)-Number(a.savedId);
+        });
+        archiveVisible=filtered;updateArchiveRoute();
         $('#archive-places').replaceChildren(...filtered.filter(e=>e.snapshot.candidates.length).map(e=>placeCard(e.snapshot.candidates[0],e.snapshot,e)));
         $('#archive-empty').hidden=filtered.length>0; $('#archive-login').hidden=!!user;
-        $('#archive-empty h2').textContent=user?'아직 펼치지 않은 여행이 기다려요.':'나만의 여행을 모아보세요.';
-        $('#archive-empty p').textContent=user?'마음에 드는 추천 결과를 보관해 보세요.':'로그인하면 저장한 여행을 언제든 다시 볼 수 있어요.';
+        $('#archive-empty h2').textContent=user?(savedItems.length?'선택한 조건에 맞는 여행지가 없어요.':'아직 펼치지 않은 여행이 기다려요.'):'나만의 여행을 모아보세요.';
+        $('#archive-empty p').textContent=user?(savedItems.length?'지역이나 방문 상태 필터를 바꿔보세요.':'마음에 드는 추천 결과를 보관해 보세요.'):'로그인하면 저장한 여행을 언제든 다시 볼 수 있어요.';
     }
+    function updateArchiveRoute(){
+        $('#archive-route').disabled=!user||archiveSelection.size<2;
+        $('#archive-route').textContent='선택한 여행지로 동선 만들기 ('+archiveSelection.size+'/12)';
+    }
+    $('#archive-sort').addEventListener('change',renderArchive);$('#archive-area').addEventListener('change',renderArchive);
+    $('#archive-select-all').addEventListener('click',()=>{
+        archiveSelection.clear();archiveVisible.slice(0,12).forEach(e=>archiveSelection.add(String(e.savedId)));renderArchive();
+        if(archiveVisible.length>12)notify('현재 목록의 앞 12곳을 선택했어요.');
+    });
+    $('#archive-route').addEventListener('click',()=>{
+        if(!user||archiveSelection.size<2){notify('동선에 넣을 여행지를 두 곳 이상 선택해주세요.');return;}
+        const ids=savedItems.filter(e=>archiveSelection.has(String(e.savedId))).map(e=>e.savedId);
+        const query=new URLSearchParams({savedPlaces:ids.join(','),periodCode:$('#archive-period').value,transportCode:$('#archive-transport').value,fillMode:$('#archive-fill-mode').value});
+        location.href=context+'/route?'+query;
+    });
     async function loadMyPage() {
         const requestedUser = user?.userId;
         if (!requestedUser) { renderMyPage(null); return; }
@@ -436,8 +519,12 @@
     $('#preference-grid').addEventListener('change',updatePreferences);
     $('#preferences-next').addEventListener('click',()=>action($('#preferences-next'),async()=>{await api('/preferences',{preferences:preferences()});go('conditions');}));
     $('#conditions-next').addEventListener('click',()=>action($('#conditions-next'),async()=>{
-        const c=condition(); await api('/preferences',{preferences:preferences(),tripCondition:c,travelStyleCode:c.travelStyleCode,transportCode:c.transportCode});go('games');
+        const c=condition(); if(warnEmptyTravelRegion(c)) return;
+        await api('/preferences',{preferences:preferences(),tripCondition:c,travelStyleCode:c.travelStyleCode,transportCode:c.transportCode});go('games');
     }));
+    $('#conditions-form').addEventListener('change',event=>{
+        if (['provinceCode','excludeProvince'].includes(event.target.name)) warnEmptyTravelRegion(condition());
+    });
     $('#start-guest').addEventListener('click',()=>go('preferences'));
     $('#start-login').addEventListener('click',()=>user?go('preferences'):openLogin(()=>go('preferences')));
     $('#hero-next').addEventListener('click',()=>{stopHeroCarousel();advanceHero();startHeroCarousel();});
@@ -509,6 +596,8 @@
     $('#retry-connection').addEventListener('click',initialize);
     window.addEventListener('hashchange',route);
     initForms();
+    worldcup = window.createGogoWorldcup({ art, location: placeLocation, themeNames, showPlace,
+        isLoggedIn:()=>Boolean(user),saveWinner:saveWorldcupWinner,openArchive:()=>go('archive') });
     arcade = window.createGogoArcade({
         getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,
         recommend: requestRecommendation, spin: () => api('/roulette', { ...payload(), spinScope: 'PROVINCE' }),

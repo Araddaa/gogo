@@ -316,12 +316,12 @@
         if (game) container.append(node('span','card-game-label',gameNames[game] || '여행 추천')); return container;
     }
     function placeCard(place, snapshot, entry) {
-        const article = node('article','place-card'), button = node('button','place-card-open'); button.setAttribute('aria-label',`${place.name} ${entry ? '보관한 추천 보기' : '상세 보기'}`);
+        const article = node('article','place-card'), button = node('button','place-card-open'); button.setAttribute('aria-label',`${place.name} 상세 보기`);
         button.append(art(place, snapshot.gameType));
         const info = node('span','place-info'); info.append(node('small','',placeLocation(place)),node('strong','',place.name),node('span','',place.reasons?.[0] || place.address));
         const tags = node('span','place-themes'); (place.themes || []).forEach(t => tags.append(node('i','',`#${themeNames[t] || t}`))); info.append(tags);
         if (entry) info.append(node('span','saved-date',`저장일 ${entry.savedAt.slice(0,10).replaceAll('-','. ')} · ${entry.visitStatus === 'VISITED' ? '다녀왔어요' : '가고 싶어요'}`));
-        button.append(info); button.addEventListener('click',() => { if(entry) { result=snapshot; savedResultId=entry.savedId; renderResult(result); go('result'); } else showPlace(place,snapshot); }); article.append(button);
+        button.append(info); button.addEventListener('click',() => showPlace(place,snapshot,entry)); article.append(button);
         if (entry) {
             const selectLabel=node('label','archive-route-select'),select=node('input');select.type='checkbox';
             select.checked=archiveSelection.has(String(entry.savedId));select.setAttribute('aria-label',place.name+' 동선에 포함');
@@ -338,14 +338,14 @@
         }
         return article;
     }
-    function showPlace(place,snapshot) {
+    function showPlace(place,snapshot,entry) {
         const detail = $('#place-detail'); detail.replaceChildren(art(place,snapshot.gameType));
         detail.append(node('span','eyebrow',`KOREA · ${placeLocation(place)}`)); const title = node('h2','',place.name); title.id='place-dialog-title'; detail.append(title,node('p','',place.address || '주소 정보가 없습니다.'));
         if (place.score !== null) detail.append(node('p','',`추천 점수 ${place.score}/100 · 취향과 게임 테마를 반영한 점수입니다.`));
         const map = node('a','button secondary','지도에서 위치 보기 ↗'); map.href=`https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.latitude},${place.longitude}`; map.target='_blank'; map.rel='noopener noreferrer';
-        const save=node('button','button primary',user?'이 여행지 보관하기 ♡':'로그인하고 보관하기 ♡');save.type='button';
-        const sourceSavedId=snapshot===result?savedResultId:null;
-        let stored=false;
+        const save=node('button','button primary',entry?'보관함으로 돌아가기':user?'이 여행지 보관하기 ♡':'로그인하고 보관하기 ♡');save.type='button';
+        const sourceSavedId=entry?.savedId || (snapshot===result?savedResultId:null);
+        let stored=Boolean(entry);
         save.addEventListener('click',()=>{
             if(stored){$('#place-dialog').close();go('archive');return;}
             savePlaceFromDetail(place,snapshot,save,sourceSavedId,()=>{stored=true;save.textContent='보관함에서 보기 →';});

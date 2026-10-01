@@ -14,7 +14,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261001-modal-clean" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261001-archive-modal" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
 </head>

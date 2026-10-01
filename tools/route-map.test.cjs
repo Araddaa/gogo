@@ -51,12 +51,12 @@ function render(initial = 'both') {
     };
 }
 
-test('walking mode connects legs even when only road geometry is available', () => {
+test('walking mode never invents straight walking paths for missing geometry', () => {
     const map = render('foot');
     const paths = map.visible();
-    assert.equal(paths.length, 4, '모든 구간이 실제 도보 또는 직선으로 연결되어야 한다');
-    assert.equal(paths.filter(p => p.label.includes('도보 경로를 받지 못해')).length, 2);
-    assert.equal(paths.filter(p => p.label.includes('다음 날 아침')).length, 1);
+    assert.equal(paths.length, 2, '확인된 도보 경로 두 구간만 표시한다');
+    assert.equal(paths.filter(p => p.label.includes('직선')).length, 0);
+    assert.equal(paths.filter(p => p.label.includes('다음 날 아침')).length, 0);
 });
 
 test('road and both modes use only the fallback needed for each missing leg', () => {

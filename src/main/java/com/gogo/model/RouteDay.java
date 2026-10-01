@@ -10,6 +10,12 @@ public final class RouteDay {
     private final String dayUrl, color, overnightUrl;
     private final double km;
     private final int moveMinutes;
+    private String departureOverride;
+    private String travelEnd,travelDescription;
+    public RouteDay travelOnly(String from,String until,String description){departureOverride=from;travelEnd=until;travelDescription=description;return this;}
+    public String getTravelDescription(){return travelDescription;}
+    public boolean isTravelOnly(){return travelDescription!=null;}
+    public RouteDay departureFrom(String time){this.departureOverride=time;return this;}
 
     public RouteDay(int number, List<RouteStop> stops, String dayUrl, List<String> legUrls, String color, double km, int moveMinutes) {
         this(number, stops, dayUrl, legUrls, color, km, moveMinutes, null);
@@ -32,8 +38,8 @@ public final class RouteDay {
     public String getColor() { return color; }
     public String getKmText() { return Math.round(km) + "km"; }
     public String getMoveText() { return RouteDay.duration(moveMinutes); }
-    public String getStart() { return stops.get(0).isOvernightLeg() ? "10:00" : stops.get(0).getArrive(); }
-    public String getEnd() { return stops.get(stops.size() - 1).getLeave(); }
+    public String getStart() { return departureOverride!=null?departureOverride:stops.get(0).isOvernightLeg() ? "10:00" : stops.get(0).getArrive(); }
+    public String getEnd() { return travelEnd!=null?travelEnd:stops.get(stops.size() - 1).getLeave(); }
     /** SVG polyline points (지도 좌표). */
     public String getPoints() {
         StringBuilder out = new StringBuilder();

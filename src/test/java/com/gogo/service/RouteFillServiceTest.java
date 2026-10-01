@@ -28,7 +28,7 @@ class RouteFillServiceTest {
     }
     @Test void targetBoundedAndInvalidModeRejected(){
         var candidates=new ArrayList<Place>();for(int i=3;i<30;i++)candidates.add(place(i,35.18,129.18,"26","12"));
-        assertEquals(9,RouteFillService.prepare(snapshot(),"AUTO_FILL",candidates).getAsJsonArray("candidates").size());
+        assertEquals(12,RouteFillService.prepare(snapshot(),"AUTO_FILL",candidates).getAsJsonArray("candidates").size());
         assertThrows(ApiException.class,()->RouteFillService.mode("bad"));assertEquals("SELECTED_ONLY",RouteFillService.mode(null));
     }
     @Test void findsPlaceBetweenEndpointsEvenWhenNeitherEndpointIsWithin10km(){
@@ -50,7 +50,8 @@ class RouteFillServiceTest {
         var input=snapshot();input.getAsJsonObject("tripCondition").addProperty("periodCode","DAY_TRIP");
         var third=input.getAsJsonArray("candidates").get(1).deepCopy().getAsJsonObject();third.addProperty("placeId",8);
         input.getAsJsonArray("candidates").add(third);
-        assertEquals(3,RouteFillService.prepare(input,"AUTO_FILL",List.of(place(3,35.18,129.18,"26","12"))).getAsJsonArray("candidates").size());
+        for(int i=9;i<=10;i++){var extra=third.deepCopy();extra.addProperty("placeId",i);input.getAsJsonArray("candidates").add(extra);}
+        assertEquals(5,RouteFillService.prepare(input,"AUTO_FILL",List.of(place(3,35.18,129.18,"26","12"))).getAsJsonArray("candidates").size());
     }
     @Test void rejectsLongTransitDetourEvenInside10kmCorridor(){
         var input=snapshot();input.getAsJsonObject("tripCondition").addProperty("transportCode","PUBLIC");

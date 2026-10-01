@@ -30,7 +30,7 @@ public final class RouteFillService {
         var anchors=baseline.getDays().stream().flatMap(d->d.getStops().stream()).toList();
         Set<Long> required=new HashSet<>();for(var s:anchors)required.add(s.getPlaceId());
         String period=out.getAsJsonObject("tripCondition").get("periodCode").getAsString();
-        int target=switch(period){case "DAY_TRIP"->3;case "TWO_NIGHTS"->9;case "LONG_TRIP"->12;default->6;};
+        int target=switch(period){case "DAY_TRIP"->5;case "TWO_NIGHTS","LONG_TRIP"->12;default->10;};
         Set<String> themes=new HashSet<>(),provinces=new HashSet<>();
         for(JsonElement e:candidates){var c=e.getAsJsonObject();if(c.has("provinceCode"))provinces.add(c.get("provinceCode").getAsString());
             if(c.has("themes"))for(JsonElement t:c.getAsJsonArray("themes"))themes.add(t.getAsString());}

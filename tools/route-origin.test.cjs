@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const els={};const element=id=>els[id]||(els[id]={value:'',textContent:'',dataset:{},listeners:{},scrollIntoView(){this.scrolled=true;},addEventListener(n,fn){this.listeners[n]=fn;},showModal(){this.open=true;},close(){this.open=false;}});
+const details={open:true,listeners:{},addEventListener(n,fn){this.listeners[n]=fn;}};
+let clicks,geolocationRequested=false;const L={map(){return {setView(){return this;},on(n,fn){clicks=fn;},invalidateSize(){}};},tileLayer(){return {addTo(){}};},marker(){return {addTo(){return this;},setLatLng(){}};}};
+const window={L,isSecureContext:true},geo={getCurrentPosition(success){geolocationRequested=true;success({coords:{latitude:35.16,longitude:129.16}});}};
+vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/route-origin.js','utf8'),{document:{getElementById:element,querySelectorAll:()=>[element('open-origin')]},window,L,navigator:{geolocation:geo}});
+assert(!geolocationRequested,'permission only requested after user action');element('open-origin').listeners.click();assert(element('rt-origin-dialog').open);clicks({latlng:{lat:35.2,lng:129.2}});
+assert.equal(element('rt-origin-lat').value,'35.2000000');clicks({latlng:{lat:45,lng:129}});assert.equal(element('rt-origin-lat').value,'35.2000000');
+element('rt-origin-current').listeners.click();assert(geolocationRequested);assert.equal(element('rt-origin-lat').value,'35.1600000');
+element('rt-origin-close').listeners.click();assert(!element('rt-origin-dialog').open);
+geo.getCurrentPosition=(success,error)=>error({code:1});element('rt-origin-current').listeners.click();assert(element('rt-origin-status').textContent.includes('권한이 차단'));assert(!element('rt-origin-current').disabled);
+assert.equal(element('rt-location-permission').dataset.state,'denied');assert(element('rt-location-permission').scrolled);assert(element('rt-location-help').textContent.includes('주소창'));assert(!element('rt-location-request').disabled);
+geo.getCurrentPosition=success=>success({coords:{latitude:35.16,longitude:129.16}});element('rt-location-request').listeners.click();assert(element('rt-location-permission').hidden,'successful location hides permission help');
+geo.getCurrentPosition=(success,error)=>error({code:2});element('rt-origin-current').listeners.click();assert(element('rt-origin-status').textContent.includes('기기가 위치'));
+geo.getCurrentPosition=(success,error)=>error({code:3});element('rt-origin-current').listeners.click();assert(element('rt-origin-status').textContent.includes('시간이 초과'));
+window.isSecureContext=false;element('rt-origin-current').listeners.click();assert(element('rt-origin-status').textContent.includes('HTTPS'));
+console.log('Origin: map selection, unsupported-coordinate rejection and user-triggered location permission passed.');

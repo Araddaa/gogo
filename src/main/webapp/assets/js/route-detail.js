@@ -8,8 +8,8 @@
     const labels={NATURE:'자연',CITY:'도시',SEA:'바다',FOOD:'음식',CAFE:'카페',CULTURE:'문화',ACTIVITY:'활동',RELAX:'휴식'};
     const node=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls||'';if(text!=null)el.textContent=text;return el;};
     const httpUrl=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null;}catch{return null;}};
-    document.querySelectorAll('[data-place-id]').forEach(button=>button.addEventListener('click',()=>{
-        const place=places.find(p=>String(p.placeId)===button.dataset.placeId);if(!place)return;
+    function showPlace(placeId,button){
+        const place=places.find(p=>String(p.placeId)===String(placeId));if(!place)return;
         content.replaceChildren();
         const imageUrl=typeof place.imageUrl==='string'?httpUrl(place.imageUrl):null;
         if(imageUrl){
@@ -20,7 +20,7 @@
         content.append(node('p','eyebrow','YOUR TRAVEL SPOT'));
         const title=node('h2','',place.name||'여행지');title.id='rt-detail-title';content.append(title);
         content.append(node('p','rt-detail-address',place.address||[place.provinceName,place.regionName].filter(Boolean).join(' · ')));
-        const time=button.closest('.rt-stop')?.querySelector('time')?.textContent;
+        const time=button?.closest('.rt-stop')?.querySelector('time')?.textContent;
         if(time)content.append(node('p','rt-detail-time','예정 방문시간 '+time));
         const tags=node('div','rt-tags');(place.themes||[]).forEach(t=>tags.append(node('i','','#'+(labels[t]||t))));content.append(tags);
         if(place.autoAdded)content.append(node('p','rt-detail-time','동선을 고려해 자동 추가한 관광지예요.'));
@@ -31,7 +31,9 @@
         }
         content.append(node('p','rt-detail-time','운영시간·요금은 방문 전 확인해주세요.'));
         dialog.showModal();
-    }));
+    }
+    document.querySelectorAll('[data-place-id]').forEach(button=>button.addEventListener('click',()=>showPlace(button.dataset.placeId,button)));
+    document.addEventListener('route-place-open',event=>showPlace(event.detail?.placeId));
     document.getElementById('rt-detail-close').addEventListener('click',()=>dialog.close());
     dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
 })();

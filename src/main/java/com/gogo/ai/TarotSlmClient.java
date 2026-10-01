@@ -19,10 +19,7 @@ public final class TarotSlmClient {
         JsonObject complete(String system, JsonObject input, long deadlineNanos) throws Exception;
     }
     public static Gateway gateway(String endpoint, String model) {
-        URI uri = URI.create(endpoint);
-        if (!"http".equals(uri.getScheme()) || !Set.of("localhost", "127.0.0.1", "[::1]", "::1").contains(uri.getHost())
-                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null)
-            throw new IllegalArgumentException("SLM endpoint must be a local HTTP URL");
+        URI uri = localUri(endpoint);
         return (system, input, deadline) -> {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) throw new TimeoutException();
@@ -35,6 +32,26 @@ public final class TarotSlmClient {
             body.addProperty("temperature", 0.2); body.addProperty("max_tokens", 768);
             JsonObject format = new JsonObject(); format.addProperty("type", "json_object"); body.add("response_format", format);
             JsonObject template = new JsonObject(); template.addProperty("enable_thinking", false); body.add("chat_template_kwargs", template);
+            JsonObject envelope = postJson(uri,body,deadline);
+            JsonObject choice = envelope.getAsJsonArray("choices").get(0).getAsJsonObject();
+            if (choice.has("finish_reason") && !"stop".equals(choice.get("finish_reason").getAsString()))
+                throw new IllegalArgumentException("Incomplete SLM output");
+            String content = choice.getAsJsonObject("message").get("content").getAsString();
+            return JsonParser.parseString(content).getAsJsonObject();
+        };
+    }
+    public static JsonObject postJson(String endpoint,JsonObject body,long deadline)throws Exception {
+        return postJson(localUri(endpoint),body,deadline);
+    }
+    private static URI localUri(String endpoint){
+        URI uri=URI.create(endpoint);
+        if (!"http".equals(uri.getScheme()) || !Set.of("localhost", "127.0.0.1", "[::1]", "::1").contains(uri.getHost())
+                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null)
+            throw new IllegalArgumentException("SLM endpoint must be a local HTTP URL");
+        return uri;
+    }
+    private static JsonObject postJson(URI uri,JsonObject body,long deadline)throws Exception {
+            long remaining=deadline-System.nanoTime();if(remaining<=0)throw new TimeoutException();
             HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofNanos(remaining))
                     .header("Content-Type", "application/json; charset=UTF-8")
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
@@ -43,13 +60,7 @@ public final class TarotSlmClient {
             try { response = future.get(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS); }
             catch (Exception e) { future.cancel(true); throw e; }
             if (response.statusCode() != 200) throw new IllegalStateException("SLM HTTP error");
-            JsonObject envelope = JsonParser.parseString(response.body()).getAsJsonObject();
-            JsonObject choice = envelope.getAsJsonArray("choices").get(0).getAsJsonObject();
-            if (choice.has("finish_reason") && !"stop".equals(choice.get("finish_reason").getAsString()))
-                throw new IllegalArgumentException("Incomplete SLM output");
-            String content = choice.getAsJsonObject("message").get("content").getAsString();
-            return JsonParser.parseString(content).getAsJsonObject();
-        };
+            return JsonParser.parseString(response.body()).getAsJsonObject();
     }
     private static final class LimitedBody implements HttpResponse.BodySubscriber<String> {
         private final CompletableFuture<String> result = new CompletableFuture<>();

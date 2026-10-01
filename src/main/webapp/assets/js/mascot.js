@@ -1,5 +1,5 @@
 'use strict';
-// 감감은 화면 가장자리를 산책한다. 게임·계정·추천 데이터에는 접근하지 않는다.
+// 감감은 화면 가장자리를 산책한다. 대화는 별도 모듈이 처리하며 계정 정보는 읽지 않는다.
 (() => {
     if (document.getElementById('gm-roamer')) return;
     const context = document.currentScript?.dataset.context ?? '';
@@ -14,7 +14,9 @@
     let x = 20, y = 20, destination, frame = 0, lastFrame = 0, nextWalk, bubbleTimer, reactionTimer;
     let menuOpen = false, hovering = false, reacting = false, mounted = false, lastInterest = '', interestTime = 0;
     let refreshTimer, actionTimer, idleTimer, speed = 0, gait = 0, walkSpeed = 43, facing = 'left';
-    let motionReady = false, currentSheet = 'classic', currentIndex = 0, renderedSize = 0;
+    let motionReady = false, walkReady = false, currentSheet = 'classic', currentIndex = 0, renderedSize = 0;
+    let transition, fading;
+    let drag = null, suppressClick = false, manuallyPlaced = false;
     const fallbackFrames = { classic: { file: 'gamgam-atlas.png', width: 1536, height: 1024,
         frames: [[126,16,336,486],[599,15,334,483],[1096,12,309,486],[132,522,335,478],[618,523,321,480],[1088,519,336,482]] } };
     let frames = fallbackFrames;
@@ -32,6 +34,8 @@
     body.setAttribute('aria-label', '감감이와 인사하고 산책 설정 열기');
     body.setAttribute('aria-expanded', 'false');
     body.setAttribute('aria-controls', 'gm-controls');
+    body.title = '클릭하면 설정 · 잡아 끌면 자리 옮기기';
+    body.setAttribute('aria-description', '마우스나 손가락으로 잡아 옮길 수 있어요. 옮기는 중 Escape를 누르면 취소해요.');
     const sprite = node('span', 'gm-sprite');
     sprite.setAttribute('aria-hidden', 'true');
     sprite.style.backgroundImage = `url("${context}/assets/images/mascot/gamgam-atlas.png")`;
@@ -42,9 +46,9 @@
     const controls = node('div', 'gm-controls');
     controls.id = 'gm-controls';
     controls.hidden = true;
-    const pause = node('button', '', '쉬게 하기'), hide = node('button', '', '숨기기');
-    pause.type = hide.type = 'button';
-    controls.append(pause, hide);
+    const pause = node('button', '', '쉬게 하기'), hide = node('button', '', '숨기기'), chat = node('button', '', '감감과 대화');
+    pause.type = hide.type = chat.type = 'button';
+    controls.append(pause, hide, chat);
     bubble.append(message, controls);
     roamer.append(body, bubble);
     const launch = node('button', 'gm-launch', '감감');
@@ -59,11 +63,33 @@
         if (sheet === currentSheet && index === currentIndex && renderedSize === size()) return;
         const atlas = frames[sheet] || frames.classic;
         const [sx, sy, w, h] = atlas.frames[index] || atlas.frames[0];
-        const scale = size() * .88 / h;
+        // 걷는 동안 크기를 매 프레임 다시 맞추면 머리와 가방까지 늘어났다 줄어든다.
+        const referenceHeight = sheet === 'walk' ? Math.max(...atlas.frames.map(f => f[3])) : h;
+        const scale = size() * .88 / referenceHeight;
+        const padding = 4;
+        const changingPose = renderedSize && sheet !== currentSheet && !motion.matches;
+        if (sheet !== currentSheet || motion.matches) {
+            fading?.cancel(); transition?.remove(); transition = null;
+        }
+        if (changingPose) {
+            transition = sprite.cloneNode(false);
+            transition.className = 'gm-transition';
+            body.append(transition);
+            const previous = transition;
+            previous.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
+                .finished.then(() => { previous.remove(); if (transition === previous) transition = null; });
+            fading = sprite.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+        }
         currentSheet = sheet; currentIndex = index; renderedSize = size();
+        // 그림 전체 대신 현재 캐릭터 영역만 표시해 이웃 프레임의 발이 비치지 않게 한다.
+        sprite.style.width = `${(w + padding * 2) * scale}px`;
+        sprite.style.height = `${(h + padding * 2) * scale}px`;
+        sprite.style.left = `${size() / 2 - (w / 2 + padding) * scale}px`;
+        sprite.style.top = `${size() * .94 - (h + padding) * scale}px`;
         sprite.style.backgroundImage = `url("${context}/assets/images/mascot/${atlas.file}")`;
         sprite.style.backgroundSize = `${atlas.width * scale}px ${atlas.height * scale}px`;
-        sprite.style.backgroundPosition = `${size() / 2 - (sx + w / 2) * scale}px ${size() * .94 - (sy + h) * scale}px`;
+        sprite.style.backgroundPosition = `${(padding - sx) * scale}px ${(padding - sy) * scale}px`;
+        sprite.style.scale = ['walk', 'classic'].includes(sheet) && (sheet === 'walk' || roamer.dataset.pose === 'walk') && facing === 'right' ? '-1 1' : '1 1';
         roamer.dataset.frame = `${sheet}:${index}`;
     }
     function clip(sequence, durations, done) {
@@ -83,17 +109,22 @@
         if (!force && roamer.dataset.pose === value) return;
         clearTimeout(actionTimer); clearTimeout(idleTimer);
         roamer.dataset.pose = value;
-        if (motionReady && !motion.matches && ['blink', 'look', 'wave', 'turn'].includes(value)) {
+        if (value === 'settle' && walkReady && !motion.matches) {
+            drawFrame('walk', Math.floor(gait) % 2 ? 5 : 1);
+            actionTimer = setTimeout(() => { pose('idle', true); schedule(); }, 220);
+        } else if (motionReady && !motion.matches && ['blink', 'look', 'wave', 'turn'].includes(value)) {
             const sequences = {
                 blink: [[8,9,10,9,8], [60,65,95,65,150]],
                 look: [[8,11,11,8], [100,360,420,160]],
                 wave: [[12,13,14,13,14,15,8], [100,140,140,130,140,150,160]],
-                turn: [[11,8,11], [110,100,110]]
+                turn: [[8,11], [140,180]]
             };
             const [sequence, durations] = sequences[value];
             clip(sequence, durations, () => { pose('idle', true); if (!nextWalk) schedule(); });
         } else if (motionReady && ['idle', 'walk', 'blink', 'look', 'wave', 'turn'].includes(value)) {
-            drawFrame('motion', value === 'walk' ? 0 : 8);
+            if (value === 'walk') drawWalk(0); else drawFrame('motion', 8);
+        } else if (value === 'walk') {
+            drawWalk(0);
         } else {
             drawFrame('classic', ({ idle:0, walk:1, happy:3, sleep:4, curious:5 })[value] ?? 0);
         }
@@ -104,6 +135,7 @@
         y = clamp(y, 8, innerHeight - size() - 10);
         roamer.style.transform = `translate3d(${x}px,${y}px,0)`;
         roamer.dataset.edge = x < 100 ? 'left' : x + size() > innerWidth - 100 ? 'right' : 'middle';
+        roamer.dataset.bubbleVertical = y < 155 ? 'below' : 'above';
         if (renderedSize && renderedSize !== size()) drawFrame(currentSheet, currentIndex);
     }
     function obstacles() {
@@ -111,12 +143,13 @@
             .filter(el => !roamer.contains(el) && el !== launch && el.getClientRects().length)
             .map(el => el.getBoundingClientRect());
     }
-    function safeSpot(preferred) {
+    function safeSpot(preferred, baseline) {
         const width = size(), floor = Math.max(8, innerHeight - width - 14);
         const max = Math.max(8, innerWidth - width - 8), boxes = obstacles();
         const candidates = [preferred, 8, max, max * .25, max * .5, max * .75];
         let best = { x: 8, y: floor }, score = Infinity;
-        for (const py of [floor, Math.max(8, floor - 90)]) for (const px of candidates) {
+        const rows = baseline === undefined ? [floor, Math.max(8, floor - 90)] : [clamp(baseline, 8, floor)];
+        for (const py of rows) for (const px of candidates) {
             const cx = clamp(px, 8, max);
             const hits = boxes.filter(b => cx < b.right + 6 && cx + width > b.left - 6 && py < b.bottom + 6 && py + width > b.top - 6).length;
             const cost = hits * 10000 + Math.abs(cx - preferred) + (floor - py) * 2;
@@ -128,7 +161,7 @@
         return !mounted || settings.hidden || document.hidden || !!document.querySelector('dialog[open]');
     }
     function available() {
-        return !blocked() && !settings.paused && !motion.matches && !menuOpen && !hovering && !reacting && !roamer.contains(document.activeElement);
+        return !drag && !blocked() && !document.body.classList.contains('gm-chat-open') && !settings.paused && !motion.matches && !menuOpen && !hovering && !reacting && !roamer.contains(document.activeElement);
     }
     function stop() {
         cancelAnimationFrame(frame); frame = 0; lastFrame = 0; destination = null;
@@ -144,21 +177,27 @@
             nextWalk = setTimeout(() => { nextWalk = 0; wander(); }, delay);
     }
     function step(time) {
-        if (blocked() || settings.paused || motion.matches || menuOpen || hovering || roamer.contains(document.activeElement)) { stop(); return; }
+        if (drag || blocked() || document.body.classList.contains('gm-chat-open') || settings.paused || motion.matches || menuOpen || hovering || roamer.contains(document.activeElement)) { stop(); return; }
         const dt = lastFrame ? Math.min(time - lastFrame, 50) / 1000 : 0;
         lastFrame = time;
         const dx = destination.x - x, dy = destination.y - y, distance = Math.hypot(dx, dy);
-        if (distance < .75) { stop(); pose('idle', true); schedule(); return; }
+        if (distance < .75) { stop(); pose(walkReady ? 'settle' : 'idle', true); if (!walkReady) schedule(); return; }
         // 남은 거리로 제동 속도를 정하고, 발 주기는 실제 이동 거리에 맞춘다.
         const wanted = Math.min(walkSpeed, Math.sqrt(2 * 85 * distance));
         speed += clamp(wanted - speed, -85 * dt, 65 * dt);
         const travel = Math.min(distance, dt * speed);
         x += dx / distance * travel; y += dy / distance * travel;
-        gait += travel / (small.matches ? 30 : 38);
+        // 새 그림은 4단계 발 디딤이 두 번 이어지는 8프레임이다.
+        gait += travel / (small.matches ? 36 : 48);
         const index = Math.floor(gait * 8) % 8;
-        if (motionReady) drawFrame('motion', index);
-        else drawFrame('classic', index < 4 ? 1 : 2);
+        drawWalk(index);
         paint(); frame = requestAnimationFrame(step);
+    }
+    function drawWalk(index) {
+        // 똑같은 앞발 접지 그림이 연속하면 한 박자 멈칫하므로 통과 자세를 사이에 둔다.
+        if (walkReady) drawFrame('walk', [0,1,2,1,4,5,6,5][index]);
+        else if (motionReady) drawFrame('motion', index);
+        else drawFrame('classic', index < 4 ? 1 : 2);
     }
     function beginWalk(spot) {
         stop(); destination = spot;
@@ -173,20 +212,20 @@
         }
         if (motionReady && direction !== facing) {
             roamer.dataset.pose = 'turn';
-            clip([11,8,11], [100,110,100], start);
+            clip([8,11], [140,180], start);
         } else start();
     }
     function wander() {
         if (!available()) return;
         const direction = Math.random() < .72 ? facing : facing === 'left' ? 'right' : 'left';
         const length = (small.matches ? 65 : 130) + Math.random() * (small.matches ? 65 : 160);
-        let spot = safeSpot(x + (direction === 'right' ? length : -length));
-        if (Math.hypot(spot.x - x, spot.y - y) < 24) spot = safeSpot(x + (direction === 'right' ? -length : length));
+        let spot = safeSpot(x + (direction === 'right' ? length : -length), y);
+        if (Math.hypot(spot.x - x, spot.y - y) < 24) spot = safeSpot(x + (direction === 'right' ? -length : length), y);
         if (Math.hypot(spot.x - x, spot.y - y) < 8) { pose('look', true); return; }
         beginWalk(spot);
     }
     function say(text, expression = 'idle', duration = 3800) {
-        if (blocked() || menuOpen) return;
+        if (drag || blocked() || menuOpen || document.body.classList.contains('gm-chat-open')) return;
         stop(); clearTimeout(bubbleTimer); clearTimeout(reactionTimer);
         reacting = true; pose(expression);
         message.textContent = text; bubble.hidden = false;
@@ -201,8 +240,9 @@
         launch.setAttribute('aria-label', settings.hidden ? '숨긴 감감 친구 다시 부르기' : '감감 친구 산책 설정');
         pause.textContent = settings.paused ? '산책하기' : '쉬게 하기';
         pause.setAttribute('aria-pressed', String(settings.paused));
+        if (drag) return;
         if (settings.paused || motion.matches) { stop(); pose('sleep'); }
-        else if (!menuOpen && !reacting) { pose('idle', true); schedule(); }
+        else if (!menuOpen && !reacting) { stop(); pose('idle', true); schedule(); }
     }
     function closeMenu() {
         if (controls.contains(document.activeElement) && !settings.hidden) body.focus({ preventScroll: true });
@@ -219,19 +259,70 @@
         pose(settings.paused || motion.matches ? 'sleep' : 'wave');
         message.textContent = settings.paused ? '별 친구와 쉬고 있어요. 다시 같이 걸을까요?' : '안녕! 나는 감감이야. 좋은 마음으로 같이 여행해요 ♡';
     }
-    body.addEventListener('click', () => menuOpen ? closeMenu() : openMenu());
+    function finishDrag(cancelled = false) {
+        if (!drag) return;
+        const finished = drag; drag = null;
+        roamer.dataset.dragging = 'false';
+        if (cancelled) { x = finished.x; y = finished.y; }
+        else if (finished.moved) manuallyPlaced = true;
+        if (finished.moved || cancelled) {
+            suppressClick = true;
+        }
+        if (body.hasPointerCapture(finished.id)) body.releasePointerCapture(finished.id);
+        if (finished.moved && document.activeElement === body) body.blur();
+        hovering = roamer.matches(':hover');
+        paint(); update();
+    }
+    body.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || drag || blocked() || document.body.classList.contains('gm-chat-open')) return;
+        suppressClick = false;
+        drag = { id: event.pointerId, px: event.clientX, py: event.clientY, x, y, moved: false };
+        // Keep the character still from the first press; a short click still opens its menu.
+        event.preventDefault(); stop();
+        body.setPointerCapture(event.pointerId);
+    });
+    body.addEventListener('pointermove', event => {
+        if (!drag || event.pointerId !== drag.id) return;
+        if (!drag.moved && Math.hypot(event.clientX - drag.px, event.clientY - drag.py) < 6) return;
+        if (!drag.moved) {
+            drag.moved = true; closeMenu();
+            clearTimeout(bubbleTimer); clearTimeout(reactionTimer); reacting = false;
+            bubble.hidden = true; roamer.dataset.dragging = 'true'; pose('curious', true);
+        }
+        event.preventDefault();
+        x = drag.x + event.clientX - drag.px; y = drag.y + event.clientY - drag.py;
+        paint();
+    });
+    body.addEventListener('pointerup', event => { if (drag?.id === event.pointerId) finishDrag(); });
+    body.addEventListener('pointercancel', event => { if (drag?.id === event.pointerId) finishDrag(true); });
+    body.addEventListener('lostpointercapture', event => { if (drag?.id === event.pointerId) finishDrag(true); });
+    body.addEventListener('dragstart', event => event.preventDefault());
+    body.addEventListener('click', event => {
+        if (suppressClick && event.detail !== 0) { suppressClick = false; event.preventDefault(); return; }
+        suppressClick = false;
+        body.focus({ preventScroll: true });
+        if (menuOpen) closeMenu(); else openMenu();
+    });
     body.addEventListener('focus', () => { stop(); if (!menuOpen && !reacting) pose('curious'); });
     roamer.addEventListener('focusout', () => { setTimeout(() => { if (!roamer.contains(document.activeElement)) update(); }, 0); });
     pause.addEventListener('click', () => { settings.paused = !settings.paused; remember(); closeMenu(); });
     hide.addEventListener('click', () => { settings.hidden = true; remember(); stop(); closeMenu(); launch.focus(); });
+    chat.addEventListener('click', () => { closeMenu(); document.dispatchEvent(new CustomEvent('gogo:mascot-chat')); });
+    document.addEventListener('gogo:mascot-chat-state', event => {
+        if (event.detail?.open) { finishDrag(true); stop(); pose(settings.paused || motion.matches ? 'sleep' : 'curious'); }
+        else update();
+    });
     launch.addEventListener('click', () => {
         if (settings.hidden) { settings.hidden = false; remember(); update(); }
         if (menuOpen) closeMenu(); else openMenu();
     });
-    roamer.addEventListener('pointerenter', () => { hovering = true; stop(); if (!menuOpen && !reacting) pose('curious'); });
-    roamer.addEventListener('pointerleave', () => { hovering = false; if (!menuOpen && !reacting) update(); });
+    roamer.addEventListener('pointerenter', () => { hovering = true; if (!drag) { stop(); if (!menuOpen && !reacting) pose('curious'); } });
+    roamer.addEventListener('pointerleave', () => { hovering = false; if (!drag && !menuOpen && !reacting) update(); });
     document.addEventListener('click', event => { if (menuOpen && !roamer.contains(event.target) && event.target !== launch) closeMenu(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && menuOpen) { closeMenu(); if (roamer.contains(document.activeElement)) body.focus(); } });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(true); }
+        else if (event.key === 'Escape' && menuOpen) { closeMenu(); if (roamer.contains(document.activeElement)) body.focus(); }
+    });
     const interests = {
         'dart-card': ['나침반 준비 완료! 어디에 꽂힐까?', 'curious'],
         'roulette-card': ['행운의 바람을 불어줄게요 ✦', 'happy'],
@@ -258,18 +349,27 @@
     }
     addEventListener('hashchange', () => { closeMenu(); pageGreeting(); });
     function refresh() {
+        if (drag) { if (blocked()) finishDrag(true); else return; }
         if (blocked()) { stop(); return; }
-        if (!destination && available()) {
-            const spot = safeSpot(x);
+        if (!destination && ['walk', 'turn', 'settle'].includes(roamer.dataset.pose)) pose('idle', true);
+        if (!manuallyPlaced && !destination && available()) {
+            const spot = safeSpot(x, y);
             if (Math.hypot(spot.x - x, spot.y - y) > 4) { beginWalk(spot); return; }
         }
         paint();
         if (!destination) schedule();
     }
-    addEventListener('resize', () => { stop(); const spot = safeSpot(x); x = spot.x; y = spot.y; paint(); schedule(); });
+    addEventListener('resize', () => {
+        finishDrag(true); stop();
+        if (!manuallyPlaced) { const spot = safeSpot(x); x = spot.x; y = spot.y; }
+        paint();
+        if (!reacting && !menuOpen) pose(settings.paused || motion.matches ? 'sleep' : 'idle', true);
+        schedule();
+    });
     addEventListener('scroll', () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 180); }, { passive: true });
-    document.addEventListener('visibilitychange', () => document.hidden ? stop() : refresh());
-    addEventListener('pagehide', () => { stop(); reacting = false; clearTimeout(bubbleTimer); clearTimeout(reactionTimer); clearTimeout(refreshTimer); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { finishDrag(true); stop(); } else refresh(); });
+    addEventListener('blur', () => { if (drag) finishDrag(true); });
+    addEventListener('pagehide', () => { finishDrag(true); stop(); reacting = false; clearTimeout(bubbleTimer); clearTimeout(reactionTimer); clearTimeout(refreshTimer); });
     addEventListener('pageshow', () => { if (mounted) refresh(); });
     motion.addEventListener('change', update);
     const observer = new MutationObserver(records => {
@@ -290,12 +390,13 @@
         });
     }
     Promise.all([
-        fetch(context + '/assets/images/mascot/gamgam-frames.json').then(response => response.ok ? response.json() : fallbackFrames).catch(() => fallbackFrames),
-        imageReady('gamgam-atlas.png'), imageReady('gamgam-motion-atlas.png')
-    ]).then(([metadata, classicLoaded, motionLoaded]) => {
+        fetch(context + '/assets/images/mascot/gamgam-frames.json?v=20260930-walk-4').then(response => response.ok ? response.json() : fallbackFrames).catch(() => fallbackFrames),
+        imageReady('gamgam-atlas.png'), imageReady('gamgam-motion-atlas.png'), imageReady('gamgam-walk-atlas.png')
+    ]).then(([metadata, classicLoaded, motionLoaded, walkLoaded]) => {
         if (!classicLoaded) return;
         if (metadata?.classic?.frames?.length === 6) frames = metadata;
         motionReady = motionLoaded && frames.motion?.frames?.length === 16;
+        walkReady = walkLoaded && frames.walk?.frames?.length === 8;
         document.body.append(roamer, launch); mounted = true;
         const spot = safeSpot(innerWidth * .2); x = spot.x; y = spot.y; paint(); pose('idle', true); update();
         observer.observe(document.body, { childList: true });

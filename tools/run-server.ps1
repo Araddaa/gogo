@@ -48,6 +48,15 @@ function Wait-Enter {
 
 $server = $null
 try {
+    $mascotLauncher = Join-Path $PSScriptRoot '../ai/start-mascot.ps1'
+    $mascotEnvironmentFile = if ($env:GOGO_ENV_FILE) { $env:GOGO_ENV_FILE } else { Join-Path $PSScriptRoot '../.env' }
+    $mascotEnabled = $env:GOGO_MASCOT_SLM_ENABLED -eq 'true'
+    if (!$env:GOGO_MASCOT_SLM_ENABLED -and (Test-Path -LiteralPath $mascotEnvironmentFile)) {
+        $mascotEnabled = [bool](Select-String -LiteralPath $mascotEnvironmentFile -Pattern '^\s*GOGO_MASCOT_SLM_ENABLED\s*=\s*["'']?true["'']?\s*$' -Quiet)
+    }
+    if ($mascotEnabled -and (Test-Path -LiteralPath $mascotLauncher)) { & $mascotLauncher -Background }
+} catch { Write-Warning 'Gamgam SLM could not start. The site will use basic mascot guidance. See ai/mascot/README.md.' }
+try {
     while ($true) {
         Write-Host ''
         Write-Host '  [Enter] rebuild and restart    [Ctrl+C] stop' -ForegroundColor Cyan

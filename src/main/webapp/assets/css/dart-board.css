@@ -172,3 +172,15 @@ path.db-compass { fill:var(--ink); }
 .db-ticket-list::-webkit-scrollbar { height:6px; }
 .db-ticket-list::-webkit-scrollbar-thumb { background:#1c292433; border-radius:6px; }
 .db-swipe-hint { margin:-6px 0 8px; font-size:11px; color:var(--muted); }
+
+
+/* 지도 돌리기 모드: 진짜 지도 묶음을 따로 떼어낸 층으로 옮겨 그 층을 통째로 돌린다(그래픽 카드가 돌려서 가볍다). */
+.db-map-frame { position:relative; overflow:hidden; }
+.db-map { position:relative; z-index:1; }
+.db-spin-layer { position:absolute; z-index:0; transform-origin:50% 50%; will-change:transform; pointer-events:none; }
+.db-spin-layer svg { display:block; width:100%; height:100%; overflow:visible; }
+.db-spin-layer[hidden] { display:none; }
+.db-spin-layer path,.db-spin-layer line,.db-spin-layer rect,.db-spin-layer circle { vector-effect:non-scaling-stroke; }
+
+.db-map.blind { overflow:visible; }   /* 눈가리개 중엔 천이 지도 칸 밖(양옆)까지 덮게 한다 */
+.db-launch-count { text-anchor:end; }   /* 남은 다트 수는 발사대 오른쪽에 붙인다 */

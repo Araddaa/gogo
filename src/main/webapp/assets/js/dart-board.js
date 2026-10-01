@@ -43,8 +43,15 @@ if (typeof document !== 'undefined') (() => {
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let dartsLeft = Number(page.dataset.dartsLeft), drag = null, keyShot = null, busy = false, lastTick = -1;
     // 눈가리개 모드: 던지기 전마다 지도를 PEEK초 보여주고 가린다. 판정은 그대로 서버가 한다.
-    const blindButton = $('#db-blind'), BLIND_KEY = 'gogoDartBlind', PEEK = 3;
+    const blindButton = $('#db-blind'), BLIND_KEY = 'gogoDartBlind', PEEK = 2;
     let blind = false, peeking = false, peekTimer = null;
+    // 지도 돌리기 모드: 지도가 계속 빙글빙글 돈다. 다트가 날아가는 동안에도 돌아서, 꽂힐 때의 각도로 원래 지도 좌표를 계산해 서버에 보낸다.
+    const spinButton = $('#db-spin'), world = $('#db-world'), spinLayer = $('#db-spin-layer'), spinSvg = $('#db-spin-svg'), SPIN_KEY = 'gogoDartSpin';
+    const SPIN_SPEED = 30;     // 초당 회전 각도 (12초에 한 바퀴)
+    const SPIN_SCALE = .8;     // 돌 때 지도 모서리가 덜 잘리게 살짝 줄인다
+    const SPIN_PAD = 320;      // 도는 층을 지도 네모 틀보다 이만큼 넓게 잡아, 돌려도 북한·일본 땅이 모서리에서 잘려 보이지 않게
+    const LATENCY = 120;       // 서버에 다녀오는 데 걸린다고 보는 시간(ms). 꽂히는 순간의 각도를 예상할 때 쓴다.
+    let spin = false, spinStart = 0, spinFrame = 0;
 
     function toMap(event) {
         const point = svg.createSVGPoint(); point.x = event.clientX; point.y = event.clientY;
@@ -73,8 +80,9 @@ if (typeof document !== 'undefined') (() => {
     function syncReady() {
         ready.classList.toggle('spent', dartsLeft <= 0);
         launch.classList.toggle('done', dartsLeft <= 0);
-        hint.textContent = dartsLeft <= 0 ? '세 발을 모두 던졌어요 · 티켓을 골라주세요'
-            : peeking ? '지도를 외우는 중… 잠시만요' : `↓ 다트를 잡아 당겼다 놓기 · 남은 다트 ${dartsLeft}`;
+        // 안내는 발사대 왼쪽, 남은 다트 수는 오른쪽에 나눠 둬서 가운데 발사대에 가려지지 않게 한다.
+        hint.textContent = dartsLeft <= 0 ? '세 발을 모두 던졌어요' : peeking ? '지도를 외우는 중…' : '↓ 다트를 잡아 당겼다 놓기';
+        const count = $('#db-launch-count'); if (count) count.textContent = dartsLeft <= 0 ? '티켓을 골라주세요 →' : `남은 다트 ${dartsLeft}`;
         const lucky = $('.db-lucky'); if (lucky) lucky.disabled = dartsLeft <= 0 || busy || peeking;
     }
 
@@ -107,6 +115,60 @@ if (typeof document !== 'undefined') (() => {
         else { stopPeek(); peeking = false; svg.classList.remove('blind', 'peeking'); syncReady(); status('눈가리개를 벗었어요. 지도를 보며 던져요.'); }
     }
 
+        // ------------------------------------------------------------------ spin: 지도 돌리기
+
+    /** time(ms) 순간의 지도 회전 각도. */
+    function spinAngle(time) { return (time - spinStart) / 1000 * SPIN_SPEED; }
+    /** time(ms) 순간의 지도 회전. 꺼져 있거나 다 던졌으면 회전 없음. */
+    function spinMatrix(time) {
+        if (!spin || dartsLeft <= 0) return new DOMMatrix();
+        const cx = W / 2, cy = H / 2;
+        return new DOMMatrix().translateSelf(cx, cy).rotateSelf(spinAngle(time)).scaleSelf(SPIN_SCALE).translateSelf(-cx, -cy);
+    }
+    // 진짜 지도 묶음(시·군·구, 경계선, 도장)을 돌리는 동안만 따로 떼어낸 층(spinLayer 안의 spinSvg)으로 옮긴다.
+    // 그 층(div)을 통째로 돌리면 그래픽 카드가 처리해서, 매 프레임 경계선 500여 개를 다시 그리지 않아 가볍다.
+    const worldHome = world.parentNode, worldNext = world.nextSibling;
+    function drawSpin(time) { spinLayer.style.transform = `rotate(${spinAngle(time)}deg) scale(${SPIN_SCALE})`; }
+    /** 떼어낸 층을 원래 지도 자리(화면 좌표)에 정확히 겹친다. */
+    function placeSpinLayer() {
+        const m = svg.getScreenCTM(), frame = spinLayer.parentElement.getBoundingClientRect();
+        Object.assign(spinLayer.style, { left: `${m.e - SPIN_PAD * m.a - frame.left}px`, top: `${m.f - SPIN_PAD * m.d - frame.top}px`,
+            width: `${(W + SPIN_PAD * 2) * m.a}px`, height: `${(H + SPIN_PAD * 2) * m.d}px` });
+    }
+    function showSpinLayer(on) {
+        if (on) { placeSpinLayer(); spinSvg.append(world); spinLayer.hidden = false; }
+        else { worldHome.insertBefore(world, worldNext); spinLayer.hidden = true; spinLayer.style.transform = ''; }
+    }
+    function spinLoop(time) {
+        if (!spin || dartsLeft <= 0) { spinFrame = 0; showSpinLayer(false); return; }   // 세 발 다 던지면 멈추고 똑바로
+        drawSpin(time);
+        spinFrame = requestAnimationFrame(spinLoop);
+    }
+    /** 화면에서 조준한 점 → time 순간의 원래 지도 좌표. 서버는 원래 지도로 판정한다. */
+    function toWorld(p, time) {
+        const q = spinMatrix(time).inverse().transformPoint(new DOMPoint(p.x, p.y));
+        return { x: Math.max(0, Math.min(W, q.x)), y: Math.max(0, Math.min(H, q.y)) };
+    }
+    /** 원래 지도 좌표 → time 순간의 화면 좌표. 날아가는 다트가 돌고 있는 도장 자리에 꽂히게 한다. */
+    function toScreen(p, time) { const q = spinMatrix(time).transformPoint(new DOMPoint(p.x, p.y)); return { x: q.x, y: q.y }; }
+    function setSpin(on) {
+        if (busy) return;
+        spin = on;
+        spinButton.setAttribute('aria-pressed', String(on));
+        spinButton.textContent = on ? '🌀 지도 도는 중 🌀' : '🌀 지도 돌리고 고고 🌀';
+        try { on ? sessionStorage.setItem(SPIN_KEY, '1') : sessionStorage.removeItem(SPIN_KEY); } catch (e) { /* 저장 못 해도 이번 화면에선 동작 */ }
+        cancel(); keyShot = null; placeReady(null);
+        if (on) {
+            if (dartsLeft <= 0) return;
+            if (!blind) status('🌀 지도가 돌기 시작했어요! 다트가 날아가는 동안에도 도니까 미리 노려보세요.');
+            spinStart = performance.now();
+            showSpinLayer(true); drawSpin(spinStart);
+            if (!spinFrame) spinFrame = requestAnimationFrame(spinLoop);
+        } else {
+            cancelAnimationFrame(spinFrame); spinFrame = 0; showSpinLayer(false);
+            if (!blind) status('지도를 멈췄어요.');
+        }
+    }
     // ------------------------------------------------------------------ pointer: grab, pull, release
 
     function grab(event) {
@@ -148,7 +210,9 @@ if (typeof document !== 'undefined') (() => {
     function throwShot(shot) {
         const target = GogoDartAim.target(home, shot, NEAR, FAR, W, H);
         const k = VISUAL / MAX_PULL, from = { x: home.x + shot.pullX * k, y: home.y + shot.pullY * k };
-        send({ x: target.x.toFixed(1), y: target.y.toFixed(1) }, from);
+                // 지도가 도는 중이면, 다트가 꽂힐 순간(서버 왕복 + 비행 시간 뒤)의 지도 각도로 원래 좌표를 계산한다.
+        const aim = toWorld(target, performance.now() + LATENCY + flightTime(from, target));
+        send({ x: aim.x.toFixed(1), y: aim.y.toFixed(1) }, from);
     }
     async function send(params, from) {
         busy = true; syncReady(); status('슝— 다트가 날아가요!');
@@ -168,14 +232,15 @@ if (typeof document !== 'undefined') (() => {
         const doc = new DOMParser().parseFromString(html, 'text/html'), result = doc.getElementById('db-throw');
         ready.setAttribute('visibility', 'hidden'); aimGroup.classList.remove('on');
         placeReady(null);
-        await fly(from || { ...home }, { x: parseFloat(result.dataset.x), y: parseFloat(result.dataset.y) });
+        const hit = { x: parseFloat(result.dataset.x), y: parseFloat(result.dataset.y) };
+        await fly(from || { ...home }, now => toScreen(hit, now));   // 도는 지도 위 도장 자리를 따라가며 꽂힌다
         svg.classList.remove('blind');   // 눈가리개를 벗고 어디에 꽂혔는지 공개
         $('#db-marks').replaceWith(document.importNode(doc.getElementById('db-marks'), true));
         $('#db-panel').replaceWith(document.importNode(doc.getElementById('db-panel'), true));
         $('#db-marks .db-mark:last-child')?.classList.add('pop');
         $('#db-panel .db-ticket:last-child')?.classList.add('fresh');
                 const ticketList = $('#db-panel .db-ticket-list'); if (ticketList) ticketList.scrollLeft = ticketList.scrollWidth;   // 방금 받은 티켓이 보이게
-        if (result.dataset.hit === 'true') svg.querySelector(`path[data-code="${CSS.escape(result.dataset.code)}"]`)?.classList.add('picked', 'flash');
+        if (result.dataset.hit === 'true') world.querySelector(`path[data-code="${CSS.escape(result.dataset.code)}"]`)?.classList.add('picked', 'flash');
         dartsLeft = Number(result.dataset.dartsLeft);
         status(result.textContent);
         busy = false;
@@ -188,17 +253,25 @@ if (typeof document !== 'undefined') (() => {
     }
 
     // 손을 떠난 다트가 포물선을 그리며 작아지다가 꽂힌다.
-    function fly(from, to) {
+        /** 다트가 날아가는 시간(ms). 움직임 줄이기 설정이면 날지 않고 바로 꽂힌다. */
+    function flightTime(from, to) { return calm.matches ? 0 : 480 + Math.hypot(to.x - from.x, to.y - from.y) * .22; }
+
+    // 손을 떠난 다트가 포물선을 그리며 작아지다가 꽂힌다. target은 고정된 점이거나, 시각마다 바뀌는 점(도는 지도)을 돌려주는 함수다.
+    function fly(from, target) {
         if (calm.matches) return Promise.resolve();
-        const distance = Math.hypot(to.x - from.x, to.y - from.y), duration = 480 + distance * .22, arc = 60 + distance * .12;
+        const destAt = typeof target === 'function' ? target : () => target;
+        const first = destAt(performance.now());
+        const duration = flightTime(from, first), arc = 60 + Math.hypot(first.x - from.x, first.y - from.y) * .12;
         flying.setAttribute('visibility', 'visible');
         return new Promise(resolve => {
             const t0 = performance.now();
+            let to = first;
             const at = t => {
                 const e = 1 - (1 - t) ** 2.2;
                 return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(Math.PI * t) * arc };
             };
             const step = now => {
+                to = destAt(now);
                 const t = Math.min(1, (now - t0) / duration), p = at(t), q = at(Math.min(1, t + .02));
                 const angle = t < 1 ? Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / Math.PI : 0;
                 const scale = 1 - .6 * t;
@@ -259,6 +332,15 @@ if (typeof document !== 'undefined') (() => {
         let saved = false;
         try { saved = sessionStorage.getItem(BLIND_KEY) === '1'; } catch (e) { /* 무시 */ }
         if (saved && dartsLeft > 0) setBlind(true);
+    }
+        window.addEventListener('resize', () => { if (!spinLayer.hidden) placeSpinLayer(); });
+    if (spinButton && world && spinLayer && spinSvg) {
+        spinSvg.setAttribute('viewBox', `${-SPIN_PAD} ${-SPIN_PAD} ${W + SPIN_PAD * 2} ${H + SPIN_PAD * 2}`);
+        spinButton.hidden = false;   // JavaScript가 있을 때만 쓸 수 있는 모드
+        spinButton.addEventListener('click', () => setSpin(!spin));
+        let saved = false;
+        try { saved = sessionStorage.getItem(SPIN_KEY) === '1'; } catch (e) { /* 무시 */ }
+        if (saved && dartsLeft > 0) setSpin(true);
     }
     placeReady(null); syncReady();
 })();

@@ -55,6 +55,12 @@ public final class Database {
             for (String statement : sql.split(";")) {
                 if (!statement.isBlank()) try (Statement s = c.createStatement()) { s.execute(statement); }
             }
+            try(var reviews=Database.class.getResourceAsStream("/db/reviews.sql")){
+                if(reviews==null)throw new SQLException("Missing review migration");
+                for(String statement:new String(reviews.readAllBytes(),StandardCharsets.UTF_8).split(";")){
+                    if(!statement.isBlank())try(Statement s=c.createStatement()){s.execute(statement);}
+                }
+            }
             try (ResultSet columns = c.getMetaData().getColumns(c.getCatalog(), null, "SAVED_RECOMMENDATION", "VISIT_STATUS")) {
                 if (!columns.next()) try (Statement s = c.createStatement()) {
                     s.execute("ALTER TABLE SAVED_RECOMMENDATION ADD COLUMN VISIT_STATUS VARCHAR(10) NOT NULL DEFAULT 'WISH'");

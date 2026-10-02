@@ -39,6 +39,8 @@ public final class DartBoard {
         public String getProvinceName() { return provinceName; }
         public String getLabel() { return label; }
         public String getPath() { return path; }
+        /** 룰렛 칸에 넣는 짧은 이름. 시·도는 이미 정해져 있으므로 붙이지 않는다. */
+        public String wheelName() { return name.replaceFirst("^(.+시)(.+구)$", "$1 $2"); }
     }
 
     public static final class Outline {
@@ -52,14 +54,20 @@ public final class DartBoard {
 
     public record Hit(Kind kind, District district, String country, double x, double y, double latitude, double longitude) {}
 
+    private static final double NEIGHBOR_GAP = 8; // SVG 단위. 맞닿은 경계는 이 안이고, 한 구를 건너뛰지는 않는다.
+    private static final double COAST_FALLBACK_KM = 4;
     private final List<District> districts;
     private final List<Outline> foreign;
     private final double minX, minY, scale, height;
     private final double[] inset;
+    private final Map<String, Set<String>> neighbors;
+    private final Map<String, double[]> interiors;
 
-    private DartBoard(List<District> districts, List<Outline> foreign, double minX, double minY, double scale, double height, double[] inset) {
+    private DartBoard(List<District> districts, List<Outline> foreign, double minX, double minY, double scale, double height, double[] inset,
+                      Map<String, Set<String>> neighbors, Map<String, double[]> interiors) {
         this.districts = List.copyOf(districts); this.foreign = List.copyOf(foreign);
         this.minX = minX; this.minY = minY; this.scale = scale; this.height = height; this.inset = inset;
+        this.neighbors = neighbors; this.interiors = interiors;
     }
 
     public static DartBoard get() { return INSTANCE; }
@@ -71,6 +79,43 @@ public final class DartBoard {
     public double[] getInset() { return inset.clone(); }
 
     public Optional<District> district(String code) { return districts.stream().filter(d -> d.code.equals(code)).findFirst(); }
+
+    /** 당첨 시·군·구와 경계를 맞댄 시·군·구. 자기 자신은 항상 포함한다. */
+    public Set<String> neighborhood(String code) {
+        Set<String> found = neighbors.get(code);
+        return found == null ? Set.of() : Collections.unmodifiableSet(found);
+    }
+
+    /** 행정구역 안의 한 점(위도, 경도). 테스트와 해안 보정에 쓴다. */
+    public double[] sample(String code) {
+        double[] point = interiors.get(code);
+        if (point == null) throw new IllegalArgumentException("Unknown district " + code);
+        return point.clone();
+    }
+
+    /**
+     * 좌표가 속한 시·군·구. 해안선 밖으로 조금만 벗어나면 같은 시·도에서 4km 안의 가장 가까운 곳으로 붙인다.
+     * 시·도가 다르면 넣지 않는다.
+     */
+    public District locatePlace(double latitude, double longitude, String provinceCode) {
+        double[] xy = project(latitude, longitude);
+        District inside = null; double insideArea = Double.POSITIVE_INFINITY;
+        for (District d : districts) {
+            if (!d.provinceCode.equals(provinceCode) || ringAt(d.rings, d.box, xy[0], xy[1]) < 0) continue;
+            double area = 0; for (double[] ring : d.rings) area += area(ring);
+            if (area < insideArea) { insideArea = area; inside = d; }
+        }
+        if (inside != null) return inside;
+        District best = null; double bestKm = COAST_FALLBACK_KM;
+        for (District d : districts) {
+            if (!d.provinceCode.equals(provinceCode)) continue;
+            double[] center = interiors.get(d.code);
+            if (center == null) continue;
+            double km = TravelRules.distanceKm(latitude, longitude, center[0], center[1]);
+            if (km < bestKm) { bestKm = km; best = d; }
+        }
+        return best;
+    }
 
     /** 지도 좌표 사각형 [minX, minY, maxX, maxY]에 걸치는 시·군·구. 확대 지도에서 보이는 곳만 그릴 때 쓴다. */
     public List<District> districtsIn(double[] box) {
@@ -193,7 +238,84 @@ public final class DartBoard {
         }
         double[] inset = insetBox == null ? new double[]{0, 0, 0, 0}
             : new double[]{round(insetBox[0] - 12), round(insetBox[1] - 12), round(insetBox[2] - insetBox[0] + 24), round(insetBox[3] - insetBox[1] + 24)};
-        return new DartBoard(districts, foreign, x0, y0, scale, height, inset);
+        Map<String, double[]> interiors = new HashMap<>();
+        for (District d : districts) interiors.put(d.code, interior(d, districts, x0, y0, scale));
+        return new DartBoard(districts, foreign, x0, y0, scale, height, inset, adjacency(districts), interiors);
+    }
+
+    /** 경계가 맞닿거나 좁은 강·도로만 사이에 둔 시·군·구. */
+    static Map<String, Set<String>> adjacency(List<District> districts) {
+        Map<String, Set<String>> out = new HashMap<>();
+        for (District d : districts) out.computeIfAbsent(d.code, k -> new HashSet<>()).add(d.code);
+        for (int i = 0; i < districts.size(); i++) {
+            District a = districts.get(i);
+            for (int j = i + 1; j < districts.size(); j++) {
+                District b = districts.get(j);
+                if (!boxesNear(a.box, b.box, NEIGHBOR_GAP) || !touch(a, b, NEIGHBOR_GAP)) continue;
+                out.get(a.code).add(b.code);
+                out.get(b.code).add(a.code);
+            }
+        }
+        return out;
+    }
+
+    static boolean boxesNear(double[] a, double[] b, double gap) {
+        return a[2] + gap >= b[0] && b[2] + gap >= a[0] && a[3] + gap >= b[1] && b[3] + gap >= a[1];
+    }
+
+    static boolean touch(District a, District b, double gap) {
+        return nearEdge(a.rings, b.rings, gap) || nearEdge(b.rings, a.rings, gap);
+    }
+
+    /** a의 꼭짓점이 b의 변에서 gap 안에 있으면 인접으로 본다. */
+    static boolean nearEdge(double[][] points, double[][] edges, double gap) {
+        double gap2 = gap * gap;
+        for (double[] ring : points) {
+            for (int i = 0; i < ring.length; i += 2) {
+                double x = ring[i], y = ring[i + 1];
+                for (double[] edge : edges) {
+                    for (int j = 0, k = edge.length - 2; j < edge.length; k = j, j += 2) {
+                        if (segmentDistance2(x, y, edge[k], edge[k + 1], edge[j], edge[j + 1]) <= gap2) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    static double segmentDistance2(double px, double py, double ax, double ay, double bx, double by) {
+        double dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+        double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len));
+        double qx = ax + t * dx - px, qy = ay + t * dy - py;
+        return qx * qx + qy * qy;
+    }
+
+    static double[] interior(District d, List<District> all, double minX, double minY, double scale) {
+        double[] box = d.box;
+        int steps = 24;
+        double[] overlap = null;
+        for (int iy = 0; iy < steps; iy++) {
+            for (int ix = 0; ix < steps; ix++) {
+                double x = box[0] + (box[2] - box[0]) * (ix + .5) / steps;
+                double y = box[1] + (box[3] - box[1]) * (iy + .5) / steps;
+                int ring = ringAt(d.rings, d.box, x, y);
+                if (ring < 0) continue;
+                double[] point = latLng(d, x, y, ring, minX, minY, scale);
+                boolean shared = false;
+                for (District other : all) {
+                    if (other == d || !other.provinceCode.equals(d.provinceCode)) continue;
+                    if (ringAt(other.rings, other.box, x, y) >= 0) { shared = true; break; }
+                }
+                if (!shared) return point;
+                if (overlap == null) overlap = point;
+            }
+        }
+        return overlap != null ? overlap : latLng(d, d.rings[0][0], d.rings[0][1], 0, minX, minY, scale);
+    }
+
+    static double[] latLng(District d, double x, double y, int ring, double minX, double minY, double scale) {
+        double[] shift = d.shifts[ring];
+        return new double[]{unprojY(y / scale + minY) - shift[1], x / scale + minX - shift[0]};
     }
 
     static String label(String name, String province, String provinceName, boolean ambiguous) {

@@ -19,7 +19,7 @@ public class TravelServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest req,HttpServletResponse resp)throws IOException{
         try{
             Database.initialize();Object result;
-            if(req.getServletPath().equals("/api/catalog")){var places=travel.places();result=Map.of("regions",travel.regions(places),"provinces",travel.provinces(places),"themes",TravelRules.LABELS,"placeCount",places.size(),"cards",TravelRules.CARDS);}
+            if(req.getServletPath().equals("/api/catalog")){var places=travel.places();result=Map.of("regions",travel.regions(places),"provinces",travel.provinces(places),"districts",recommendation.districts(places),"themes",TravelRules.LABELS,"placeCount",places.size(),"cards",TravelRules.CARDS);}
             else if(req.getServletPath().equals("/api/saved-recommendations")){User user=requireUser(req);Long id=null;if(req.getParameter("savedId")!=null){try{id=Long.parseLong(req.getParameter("savedId"));if(id<1)throw new NumberFormatException();}catch(NumberFormatException e){throw new ApiException(400,"보관 항목을 확인해 주세요.");}}result=saved.list(user.userId(),id);}
             else if(req.getServletPath().equals("/api/mypage")){
                 User user=requireUser(req);

@@ -29,7 +29,8 @@
     <nav aria-label="주 메뉴"><a href="${ctx}/#games" aria-current="page">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
 </header>
 <main id="db-main" class="db-page" tabindex="-1" data-dart-board data-darts-left="${round.dartsLeft}"
-      data-width="${board.width}" data-height="${board.height}" data-home-x="${homeX}" data-home-y="${homeY}" data-csrf="${csrf}">
+      data-width="${board.width}" data-height="${board.height}" data-home-x="${homeX}" data-home-y="${homeY}" data-csrf="${csrf}"
+      <c:if test="${focus != null}">data-zoom="${focus.scale}" data-zoom-ox="${focus.originX}" data-zoom-oy="${focus.originY}" data-zoom-tx="${focus.translateX}" data-zoom-ty="${focus.translateY}"</c:if>>
     <div class="db-heading">
         <a class="text-button" href="${ctx}/#games">← 게임 라운지</a>
         <div>
@@ -42,10 +43,10 @@
     <div class="db-layout">
         <section class="db-map-card" aria-labelledby="db-map-title">
             <div class="db-map-meta">
-                <h2 id="db-map-title">전국 시·군·구 <b>${board.districts.size()}</b>곳</h2>
+                <h2 id="db-map-title"><c:choose><c:when test="${focus != null}"><c:out value="${focus.name}"/> 확대</c:when><c:otherwise>전국 시·군·구 <b>${board.districts.size()}</b>곳</c:otherwise></c:choose></h2>
                 <span>과녁 <b>${allowedCount}</b> / ${provinceTotal}개 시·도 · <a href="${ctx}/#conditions">여행 조건 바꾸기</a></span>
             </div>
-            <div class="db-map-frame">
+            <div class="db-map-frame"<c:if test="${round.finished && !round.hasHit}"> style="--map-share:${board.height / (board.height + launch)}"</c:if>>
                 <%-- 지도 돌리기 모드: 도는 동안 진짜 지도 묶음(#db-world)을 이 층으로 옮겨 층째로 돌린다. --%>
                 <div id="db-spin-layer" class="db-spin-layer" aria-hidden="true" hidden><svg id="db-spin-svg"></svg></div>
                 <svg id="db-map" class="db-map" viewBox="0 0 ${board.width} ${board.height + launch}" tabindex="0"
@@ -56,18 +57,24 @@
                     </defs>
                     <%-- 지도 돌리기 모드: 이 묶음 전체가 빙글빙글 돈다. 발사대·조준점·눈가리개는 밖에 있어 그대로다. --%>
                     <g id="db-world" class="db-world">
+                    <defs><clipPath id="db-map-clip"><rect x="0" y="0" width="${board.width}" height="${board.height}"/></clipPath></defs>
+                    <%-- 고른 시·도는 이 묶음만 확대해서 지도 칸을 채운다. 발사대와 조준점은 밖에 있어 그대로다. --%>
+                    <g id="db-zoom" clip-path="url(#db-map-clip)"<c:if test="${focus != null}"> transform="${focus.transform}"</c:if>>
                     <g class="db-foreign"><c:forEach items="${board.foreign}" var="f"><path d="${f.path}"/></c:forEach></g>
                     <g class="db-districts">
                         <c:forEach items="${board.districts}" var="d"><path d="${d.path}" data-code="${d.code}" class="p${d.provinceCode}${allowed[d.provinceCode] ? '' : ' off'}${picked.contains(d.code) ? ' picked' : ''}"><title><c:out value="${d.label}"/></title></path></c:forEach>
                     </g>
+                    <c:if test="${focus == null}">
                     <c:set var="inset" value="${board.inset}" />
                     <rect class="db-inset" x="${inset[0]}" y="${inset[1]}" width="${inset[2]}" height="${inset[3]}" rx="8"/>
                     <text class="db-inset-label" x="${inset[0]}" y="${inset[1] - 10}">울릉도·독도</text>
-                    <text class="db-compass" x="${board.width - 50}" y="64">N</text>
-                    <path class="db-compass" d="M${board.width - 50} 76l-13 36h26z"/>
+                    </c:if>
                     <%@ include file="partials/dart-marks.jspf" %>
                     </g>
-                    <%-- 눈가리개 모드: 지도를 3초 보여준 뒤 이 천으로 덮는다. 조준점과 날아가는 다트는 천 위에 보인다. --%>
+                    <text class="db-compass" x="${board.width - 50}" y="64">N</text>
+                    <path class="db-compass" d="M${board.width - 50} 76l-13 36h26z"/>
+                    </g>
+                    <%-- 눈가리개 모드: 지도를 3초 보여준 뒤 이 천으로 덮는다. 조준점은 가리고, 날아가는 다트는 천 위에 보인다. --%>
                     <g id="db-blindfold" class="db-blindfold" aria-hidden="true">
                         <%-- 화면이 넓어 지도 칸 양옆까지 지도가 보여도 다 가리게 천을 크게 깐다. 발사대는 이 위에 그려져서 가려지지 않는다. --%>
                         <rect class="db-cloth" x="-5000" y="-5000" width="${board.width + 10000}" height="${board.height + launch + 10000}"/>
@@ -98,6 +105,20 @@
                     <use id="db-ready" class="db-ready${round.finished ? ' spent' : ''}" href="#db-dart" width="96" height="192" x="-48" y="-96" transform="translate(${homeX} ${homeY})"/>
                     <use id="db-flying" href="#db-dart" width="96" height="192" x="-48" y="-96" visibility="hidden"/>
                 </svg>
+                <c:if test="${round.finished && !round.hasHit}">
+                    <div class="db-whiff-shade" aria-hidden="true"></div>
+                    <div class="db-whiff">
+                        <div class="db-whiff-card" role="dialog" aria-labelledby="db-whiff-title">
+                            <p class="db-whiff-kicker">꽝 · 꽝 · 꽝</p>
+                            <h2 id="db-whiff-title">세 발이 전부 빗나갔어요</h2>
+                            <p>다트가 지도랑 눈치 게임을 했나 봐요. 이번엔 콕 집어봐요.</p>
+                            <form method="post" action="${ctx}/dart/new">
+                                <input type="hidden" name="_csrf" value="${csrf}">
+                                <button class="db-again">다트 다시 던지기 🎯</button>
+                            </form>
+                        </div>
+                    </div>
+                </c:if>
             </div>
         </section>
 
@@ -107,6 +128,12 @@
                 <p class="db-keys">키보드: <kbd>←</kbd><kbd>→</kbd> 방향 · <kbd>↑</kbd><kbd>↓</kbd> 세기 · <kbd>Space</kbd> 던지기</p>
                         <button type="button" id="db-blind" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🙈 눈 가리고 고고 🙈</button>
                         <button type="button" id="db-spin" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🌀 지도 돌리고 고고 🌀</button>
+                <c:if test="${round.finished}">
+                    <form method="post" action="${ctx}/dart/new" class="db-new db-new-hero">
+                        <input type="hidden" name="_csrf" value="${csrf}">
+                        <button class="db-again">다트 다시 던지기</button>
+                    </form>
+                </c:if>
                 <form method="post" action="${ctx}/dart/throw" data-lucky>
                     <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="lucky" value="1">
                     <button class="button secondary db-lucky"${round.finished ? ' disabled' : ''}>🎲 조준 없이 운에 맡기고 고고 🎲</button>

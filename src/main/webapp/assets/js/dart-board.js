@@ -36,6 +36,10 @@ if (typeof document !== 'undefined') (() => {
     const aimGroup = $('#db-aim'), aimLine = $('#db-aim-line'), aimDot = $('#db-aim-dot'), aimCross = $('#db-aim-cross');
     const power = $('#db-power'), bandL = $('#db-band-l'), bandR = $('#db-band-r'), hint = $('#db-launch-hint'), live = $('#db-live');
     const W = parseFloat(page.dataset.width), H = parseFloat(page.dataset.height), csrf = page.dataset.csrf;
+    // 고른 시·도를 지도 칸에 확대한 변환. 화면 좌표와 서버가 판정하는 원래 지도 좌표를 오간다.
+    const zoom = page.dataset.zoom ? { s: +page.dataset.zoom, ox: +page.dataset.zoomOx, oy: +page.dataset.zoomOy, tx: +page.dataset.zoomTx, ty: +page.dataset.zoomTy } : null;
+    const zoomPoint = p => zoom ? { x: zoom.tx + zoom.s * (p.x - zoom.ox), y: zoom.ty + zoom.s * (p.y - zoom.oy) } : p;
+    const unzoomPoint = p => zoom ? { x: zoom.ox + (p.x - zoom.tx) / zoom.s, y: zoom.oy + (p.y - zoom.ty) / zoom.s } : p;
     const home = { x: parseFloat(page.dataset.homeX), y: parseFloat(page.dataset.homeY) };
     const MIN_PULL = 30, MAX_PULL = 260;                         // 지도 단위 (화면에서 약 12~110px)
     const NEAR = 190, FAR = Math.hypot(W / 2, home.y) * .99;     // 가장 약하게: 발사대 바로 위, 가장 세게: 지도 위쪽 모서리
@@ -66,7 +70,7 @@ if (typeof document !== 'undefined') (() => {
         for (const band of [bandL, bandR]) { band.setAttribute('x2', tailX); band.setAttribute('y2', tailY); }
         power.style.strokeDasharray = `${shot && shot.valid ? Math.round(shot.power * 100) : 0} 100`;
         power.classList.toggle('strong', !!shot && shot.power > .75);
-        if (!shot || !shot.valid) { aimGroup.classList.remove('on'); return; }
+        if (!shot || !shot.valid || (blind && !peeking)) { aimGroup.classList.remove('on'); return; }
         const t = GogoDartAim.target(home, shot, NEAR, FAR, W, H);
         aimGroup.classList.add('on');
         aimLine.setAttribute('x1', x + Math.sin(rad) * 92); aimLine.setAttribute('y1', y - Math.cos(rad) * 92); // 다트 촉에서 시작
@@ -147,10 +151,11 @@ if (typeof document !== 'undefined') (() => {
     /** 화면에서 조준한 점 → time 순간의 원래 지도 좌표. 서버는 원래 지도로 판정한다. */
     function toWorld(p, time) {
         const q = spinMatrix(time).inverse().transformPoint(new DOMPoint(p.x, p.y));
-        return { x: Math.max(0, Math.min(W, q.x)), y: Math.max(0, Math.min(H, q.y)) };
+        const w = unzoomPoint({ x: q.x, y: q.y });
+        return { x: Math.max(0, Math.min(W, w.x)), y: Math.max(0, Math.min(H, w.y)) };
     }
     /** 원래 지도 좌표 → time 순간의 화면 좌표. 날아가는 다트가 돌고 있는 도장 자리에 꽂히게 한다. */
-    function toScreen(p, time) { const q = spinMatrix(time).transformPoint(new DOMPoint(p.x, p.y)); return { x: q.x, y: q.y }; }
+    function toScreen(p, time) { const z = zoomPoint(p); const q = spinMatrix(time).transformPoint(new DOMPoint(z.x, z.y)); return { x: q.x, y: q.y }; }
     function setSpin(on) {
         if (busy) return;
         spin = on;

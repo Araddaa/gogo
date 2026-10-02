@@ -67,6 +67,32 @@ class DartBoardTest {
         assertTrue(bytes < 220_000, "inline SVG stays small: " + bytes);
     }
 
+    @Test void selectedProvinceFillsTheBoardAndRemoteIslandsStayOut() {
+        assertNull(board.focus(null));
+        assertNull(board.focus(""));
+        var seoul = board.focus("11");
+        assertNotNull(seoul);
+        assertTrue(seoul.scale() > 4, "서울은 전국 지도보다 훨씬 크게: " + seoul.scale());
+        double[] jongno = board.project(37.5796, 126.9770);
+        double jx = seoul.translateX() + seoul.scale() * (jongno[0] - seoul.originX());
+        double jy = seoul.translateY() + seoul.scale() * (jongno[1] - seoul.originY());
+        assertTrue(jx > 40 && jx < board.getWidth() - 40 && jy > 40 && jy < board.getHeight() - 40, "종로가 확대된 지도 안에 있다");
+        double[] haeundae = board.project(35.1587, 129.1604);
+        double hx = seoul.translateX() + seoul.scale() * (haeundae[0] - seoul.originX());
+        assertTrue(hx < 0 || hx > board.getWidth(), "서울을 확대하면 해운대는 화면 밖이다");
+
+        var gyeongbuk = board.focus("47");
+        double[] dokdo = board.project(37.24024, 131.86992);
+        double dx = gyeongbuk.translateX() + gyeongbuk.scale() * (dokdo[0] - gyeongbuk.originX());
+        double dy = gyeongbuk.translateY() + gyeongbuk.scale() * (dokdo[1] - gyeongbuk.originY());
+        assertTrue(dx < 0 || dx > board.getWidth() || dy < 0 || dy > board.getHeight(), "인셋 독도는 경북 본토 확대에 넣지 않는다");
+
+        var game = new DartGame(board);
+        var landed = game.throwDart(new DartRound(), new DartPassport(), jongno[0], jongno[1], false, Set.of("11"), new Random(3), seoul.scale());
+        assertTrue(landed.isHit());
+        assertEquals("11", landed.getProvinceCode());
+    }
+
     @Test void conditionsLimitTargetsAndRoundsGiveThreeDartsWithServerSideShake() {
         var condition = new JsonObject();
         condition.add("excludedProvinceCodes", JsonParser.parseString("[\"50\",\"11\"]"));

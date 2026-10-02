@@ -78,6 +78,80 @@ public final class DartBoard {
     /** 울릉도·독도 인셋 테두리 [x, y, w, h]. */
     public double[] getInset() { return inset.clone(); }
 
+    /**
+     * 여행 조건에서 고른 시·도를 지도 칸에 크게 채우는 변환. 전국이거나 없는 코드면 null.
+     * 울릉도·독도처럼 구석 인셋으로 옮겨 둔 섬과, 본토에서 멀리 떨어진 섬은 확대 범위에서 뺀다.
+     */
+    public Focus focus(String provinceCode) {
+        if (provinceCode == null || provinceCode.isEmpty()) return null;
+        List<double[]> boxes = new ArrayList<>();
+        String name = null;
+        for (District d : districts) {
+            if (!d.provinceCode.equals(provinceCode)) continue;
+            if (name == null) name = d.provinceName;
+            if (inInset(d.box)) continue;
+            boxes.add(d.box);
+        }
+        if (boxes.isEmpty()) return null;
+        double[] box = cluster(boxes, 48);
+        double rim = Math.max(box[2] - box[0], box[3] - box[1]) * .12;
+        double x0 = box[0] - rim, y0 = box[1] - rim, x1 = box[2] + rim, y1 = box[3] + rim;
+        double margin = 16, availW = WIDTH - margin * 2, availH = height - margin * 2;
+        double scale = Math.min(availW / (x1 - x0), availH / (y1 - y0));
+        double tx = margin + (availW - (x1 - x0) * scale) / 2;
+        double ty = margin + (availH - (y1 - y0) * scale) / 2;
+        return new Focus(provinceCode, name, x0, y0, scale, tx, ty);
+    }
+
+    /** 고른 시·도를 지도 칸에 옮기는 변환. JSP와 조준 좌표 역변환이 같은 숫자를 쓴다. */
+    public record Focus(String code, String name, double originX, double originY, double scale, double translateX, double translateY) {
+        public String getName() { return name; }
+        public double getScale() { return scale; }
+        public double getOriginX() { return originX; }
+        public double getOriginY() { return originY; }
+        public double getTranslateX() { return translateX; }
+        public double getTranslateY() { return translateY; }
+        public String getTransform() {
+            return String.format(Locale.US, "translate(%.2f %.2f) scale(%.4f) translate(%.2f %.2f)", translateX, translateY, scale, -originX, -originY);
+        }
+        /** 확대된 지도 위의 도장을 원래 화면 크기로 되돌리는 배율. */
+        public double getInverse() { return 1 / scale; }
+    }
+
+    private boolean inInset(double[] box) {
+        if (inset[2] <= 0 || inset[3] <= 0) return false;
+        double cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+        return cx > inset[0] && cx < inset[0] + inset[2] && cy > inset[1] && cy < inset[1] + inset[3];
+    }
+
+    /** 가장 큰 구역에서 시작해 gap 안에 이어진 구역만 묶는다. */
+    static double[] cluster(List<double[]> boxes, double gap) {
+        int seed = 0;
+        double best = -1;
+        for (int i = 0; i < boxes.size(); i++) {
+            double[] b = boxes.get(i);
+            double area = (b[2] - b[0]) * (b[3] - b[1]);
+            if (area > best) { best = area; seed = i; }
+        }
+        boolean[] used = new boolean[boxes.size()];
+        used[seed] = true;
+        double[] start = boxes.get(seed);
+        double x0 = start[0], y0 = start[1], x1 = start[2], y1 = start[3];
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (int i = 0; i < boxes.size(); i++) {
+                if (used[i]) continue;
+                double[] b = boxes.get(i);
+                if (b[2] < x0 - gap || b[0] > x1 + gap || b[3] < y0 - gap || b[1] > y1 + gap) continue;
+                used[i] = true;
+                grew = true;
+                x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]);
+            }
+        }
+        return new double[]{x0, y0, x1, y1};
+    }
+
     public Optional<District> district(String code) { return districts.stream().filter(d -> d.code.equals(code)).findFirst(); }
 
     /** 당첨 시·군·구와 경계를 맞댄 시·군·구. 자기 자신은 항상 포함한다. */

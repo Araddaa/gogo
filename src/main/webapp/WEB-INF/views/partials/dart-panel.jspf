@@ -9,6 +9,12 @@
 
     <section class="db-tickets" aria-labelledby="db-tickets-title">
         <h2 id="db-tickets-title">발급된 여행 티켓</h2>
+        <c:if test="${round.finished}">
+            <form method="post" action="${ctx}/dart/new" class="db-new db-new-hero">
+                <input type="hidden" name="_csrf" value="${csrf}">
+                <button class="db-again">다트 다시 던지기 🎯</button>
+            </form>
+        </c:if>
                 <c:if test="${round.tickets.size() > 1}"><p class="db-swipe-hint">← 옆으로 넘겨서 티켓을 확인해 보세요 →</p></c:if>
         <c:choose>
             <c:when test="${empty round.tickets}"><p class="db-empty">아직 티켓이 없어요. 첫 다트를 던져보세요.</p></c:when>
@@ -46,10 +52,12 @@
         <c:if test="${round.finished}">
             <p class="db-finish">${round.hasHit ? '세 발을 모두 던졌어요. 한 장을 골라 떠나세요!' : '세 발 모두 빗나갔어요. 새 판에서 다시 노려봐요.'}</p>
         </c:if>
-        <form method="post" action="${ctx}/dart/new" class="db-new">
-            <input type="hidden" name="_csrf" value="${csrf}">
-            <button class="text-button"${empty round.tickets ? ' disabled' : ''}>새 판 시작 ↻</button>
-        </form>
+        <c:if test="${!round.finished}">
+            <form method="post" action="${ctx}/dart/new" class="db-new">
+                <input type="hidden" name="_csrf" value="${csrf}">
+                <button class="text-button"${empty round.tickets ? ' disabled' : ''}>새 판 시작 ↻</button>
+            </form>
+        </c:if>
     </section>
 
     <section class="db-passport" aria-labelledby="db-passport-title">

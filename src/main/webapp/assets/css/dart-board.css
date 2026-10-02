@@ -55,6 +55,7 @@ path.db-compass { fill:var(--ink); }
 .db-map.pulling .db-ready { cursor:grabbing; }
 .db-aim { pointer-events:none; visibility:hidden; }
 .db-aim.on { visibility:visible; }
+.db-map.blind .db-aim.on { visibility:hidden; }
 .db-aim line { stroke:var(--blue); stroke-width:2.2; stroke-dasharray:2 9; stroke-linecap:round; }
 .db-aim circle { fill:#3866ff1f; stroke:var(--blue); stroke-width:2; }
 .db-aim path { fill:none; stroke:var(--blue); stroke-width:2.4; stroke-linecap:round; }
@@ -114,6 +115,20 @@ path.db-compass { fill:var(--ink); }
 .db-finish { margin:12px 0 0; font-size:12px; font-weight:600; color:var(--ink); }
 .db-new { margin-top:10px; text-align:right; }
 .db-new .text-button { font-size:12px; }
+.db-new-hero { margin:0 0 14px; text-align:stretch; }
+.db-again { display:flex; width:100%; min-height:58px; align-items:center; justify-content:center; border:1px solid var(--ink); border-radius:14px; background:var(--lime); color:var(--ink); font-size:17px; font-weight:800; box-shadow:4px 4px 0 var(--ink); }
+.db-again:hover { transform:translateY(-2px); box-shadow:5px 5px 0 var(--ink); }
+
+/* 세 발 모두 빗나갔을 때: 지도만 조금 어둡게 하고, 그 한가운데에 다시 던지기 패널을 띄운다. 발사대는 그대로 둔다. */
+.db-whiff-shade { position:absolute; z-index:3; inset:0; background:rgba(28, 41, 36, .22); pointer-events:none; }
+.db-whiff { position:absolute; z-index:4; left:0; right:0; top:0; height:calc(var(--map-share, .78) * 100%); display:grid; place-items:center; padding:28px 22px; pointer-events:none; }
+.db-whiff-card { position:relative; pointer-events:auto; width:min(360px, 100%); padding:26px 24px 20px; border:1px solid var(--ink); border-left:10px solid var(--lime); border-radius:18px; background:#fff; box-shadow:6px 6px 0 var(--ink); text-align:center; animation:db-whiff-in .35s ease-out; }
+.db-whiff-kicker { margin:0 0 8px; font:700 12px ui-monospace,Consolas,monospace; letter-spacing:.14em; color:var(--muted); }
+.db-whiff-card h2 { margin:0; font-size:22px; letter-spacing:-.6px; line-height:1.35; }
+.db-whiff-card p { margin:8px 0 16px; font-size:13px; line-height:1.7; color:var(--muted); text-wrap:balance; }
+.db-whiff .db-again { margin:0; }
+@keyframes db-whiff-in { from { transform:translateY(10px); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .db-whiff-card { animation:none; } }
 .db-passport-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
 .db-passport-head span { font-size:11px; color:var(--muted); }
 .db-passport-head b { color:var(--ink); font-size:14px; }

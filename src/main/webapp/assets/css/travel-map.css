@@ -24,18 +24,6 @@
 .tm-inset { fill:none; stroke:#9aa39c; stroke-width:1; stroke-dasharray:4 3; }
 .tm-inset-label { fill:#7b827b; font-size:16px; }
 
-/* 도장: 여행 도장은 빨간 동그라미에 체크, 직접 찍은 도장은 파란 동그라미에 + */
-.tm-stamp { pointer-events:none; }
-.tm-stamp-ink { transform-box:fill-box; transform-origin:center; }
-.tm-stamp.fresh .tm-stamp-ink { animation:tm-pop .35s cubic-bezier(.3,1.6,.5,1) both; }
-.tm-stamp circle { fill:rgba(255,255,255,.85); stroke-width:2; }
-.tm-stamp path { fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
-.tm-stamp.trip circle, .tm-stamp.trip path { stroke:#e2553f; }
-.tm-stamp.manual circle, .tm-stamp.manual path { stroke:var(--blue); }
-.tm-stamp.selected circle { fill:#fff; stroke-width:3; }
-@keyframes tm-pop { from { opacity:0; transform:scale(2.2); } to { opacity:1; transform:scale(1); } }
-@media (prefers-reduced-motion: reduce) { .tm-stamp.fresh .tm-stamp-ink { animation:none; } .tm-progress span { transition:none; } }
-
 .tm-side { display:flex; flex-direction:column; gap:14px; }
 .tm-search label { display:block; margin-bottom:8px; font-size:12px; font-weight:700; }
 .tm-search div { display:flex; gap:8px; }

@@ -14,7 +14,7 @@ button.dataset.placeId='3';
 data.textContent=JSON.stringify([{placeId:3,name:'<script>安全</script>',address:'주소',latitude:35.1,longitude:129.1,themes:['SEA'],imageUrl:'javascript:alert(1)',reasons:['추천 이유'],autoAdded:true}]);
 const elements={'rt-place-data':data,'rt-place-dialog':dialog,'rt-detail-content':content,'rt-detail-close':close};
 vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/route-detail.js','utf8'),{
-    URL,document:{addEventListener:(name,fn)=>elements[name]=fn,getElementById:id=>elements[id],querySelectorAll:()=>[button],createElement:tag=>{const e=new Element();e.tag=tag;return e;}}
+    URL,window:{},document:{addEventListener:(name,fn)=>elements[name]=fn,getElementById:id=>elements[id],querySelectorAll:()=>[button],createElement:tag=>{const e=new Element();e.tag=tag;return e;}}
 });
 button.listeners.click();assert.equal(dialog.open,true);
 assert.equal(content.children.find(e=>e.id==='rt-detail-title').textContent,'<script>安全</script>');

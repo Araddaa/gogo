@@ -30,7 +30,9 @@
             link.target='_blank';link.rel='noopener noreferrer';content.append(link);
         }
         content.append(node('p','rt-detail-time','운영시간·요금은 방문 전 확인해주세요.'));
+        window.mountPlaceReviews?.(content,place.placeId);
         dialog.showModal();
+        content.scrollTop=0;
     }
     document.querySelectorAll('[data-place-id]').forEach(button=>button.addEventListener('click',()=>showPlace(button.dataset.placeId,button)));
     document.addEventListener('route-place-open',event=>showPlace(event.detail?.placeId));

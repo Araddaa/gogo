@@ -62,7 +62,7 @@
     let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null, worldcup = null;
     let register = false, afterLogin = null, toastTimer;
     const archiveSelection = new Set();
-    let archiveVisible = [];
+    let archiveVisible = [], archivePage = 0, archivePageKey = '';
     const heroSlides = [
         { region:'부산', title:'부산의 골목에서', index:'01 — BUSAN, KOREA', image:`${context}/assets/images/busan-village.jpg`, alt:'부산의 알록달록한 산복마을 풍경', tone:'light' },
         { region:'서울', title:'서울의 밤거리에서', index:'02 — SEOUL, KOREA', image:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Seoul%2C_South_Korea_%28Unsplash%29.jpg/1920px-Seoul%2C_South_Korea_%28Unsplash%29.jpg', alt:'밤에 빛나는 서울 도심 풍경', credit:'Alexandre Chambon · CC0', source:'https://commons.wikimedia.org/wiki/File:Seoul,_South_Korea_(Unsplash).jpg', tone:'light' },
@@ -320,7 +320,10 @@
         button.append(art(place, snapshot.gameType));
         const info = node('span','place-info'); info.append(node('small','',placeLocation(place)),node('strong','',place.name),node('span','',place.reasons?.[0] || place.address));
         const tags = node('span','place-themes'); (place.themes || []).forEach(t => tags.append(node('i','',`#${themeNames[t] || t}`))); info.append(tags);
-        if (entry) info.append(node('span','saved-date',`저장일 ${entry.savedAt.slice(0,10).replaceAll('-','. ')} · ${entry.visitStatus === 'VISITED' ? '다녀왔어요' : '가고 싶어요'}`));
+        if (entry) {
+            const stats=entry.reviewStats;info.append(node('span','archive-rating',stats?.count>0?`★ ${Number(stats.average).toFixed(1)} · 후기 ${stats.count}개`:'☆ 아직 후기가 없어요'));
+            info.append(node('span','saved-date',`저장일 ${entry.savedAt.slice(0,10).replaceAll('-','. ')} · ${entry.visitStatus === 'VISITED' ? '다녀왔어요' : '가고 싶어요'}`));
+        }
         button.append(info); button.addEventListener('click',() => showPlace(place,snapshot,entry)); article.append(button);
         if (entry) {
             const selectLabel=node('label','archive-route-select'),select=node('input');select.type='checkbox';
@@ -334,11 +337,12 @@
             visit.addEventListener('click',() => action(visit,async()=>{ await api('/saved-recommendations',{ savedId:entry.savedId,action:entry.visitStatus==='VISITED'?'WISH':'VISITED' }); await loadArchive(); }));
             remove.setAttribute('aria-label',`${place.name} 보관 취소`);
             remove.addEventListener('click',() => action(remove,async()=>{ await api('/saved-recommendations',{ savedId:entry.savedId,action:'REMOVE' }); if(savedResultId===entry.savedId){savedResultId=null;updateAccount();} await loadArchive(); notify('여행 보관을 취소했어요.'); }));
-            actions.append(visit,remove); article.append(actions);
+            const review=node('button','archive-review-button','후기 남기기');review.type='button';review.addEventListener('click',()=>showPlace(place,snapshot,entry,true));
+            actions.append(review,visit,remove); article.append(actions);
         }
         return article;
     }
-    function showPlace(place,snapshot,entry) {
+    function showPlace(place,snapshot,entry,openComposer=false) {
         const detail = $('#place-detail'); detail.replaceChildren(art(place,snapshot.gameType));
         detail.append(node('span','eyebrow',`KOREA · ${placeLocation(place)}`)); const title = node('h2','',place.name); title.id='place-dialog-title'; detail.append(title,node('p','',place.address || '주소 정보가 없습니다.'));
         if (place.score !== null) detail.append(node('p','',`추천 점수 ${place.score}/100 · 취향과 게임 테마를 반영한 점수입니다.`));
@@ -364,7 +368,13 @@
             const copyright = place.imageCopyrightCode === 'Type3' ? '공공누리 제3유형' : place.imageCopyrightCode === 'Type1' ? '공공누리 제1유형' : '';
             detail.append(node('p','micro',`사진 제공: 한국관광공사${copyright ? ` · ${copyright}` : ''}`));
         }
+        window.mountPlaceReviews?.(detail,place.placeId,{openComposer,onChange:stats=>{
+            let changed=false;for(const item of savedItems){if(String(item.snapshot?.candidates?.[0]?.placeId)!==String(place.placeId))continue;
+                if(item.reviewStats?.count!==stats.count||item.reviewStats?.average!==stats.average||item.reviewStats?.reviewedByMe!==stats.reviewedByMe){item.reviewStats=stats;changed=true;}}
+            if(changed&&current==='archive')renderArchive();
+        }});
         $('#place-dialog').showModal();
+        detail.scrollTop=0;
     }
     async function savePlaceFromDetail(place,snapshot,button,sourceSavedId,onSaved){
         if(!user){$('#place-dialog').close();openLogin(()=>savePlaceFromDetail(place,snapshot,button,sourceSavedId,onSaved));return;}
@@ -440,6 +450,7 @@
         });
     }
     function renderArchive() {
+        renderArchiveHighlights();
         const available=new Set(savedItems.map(e=>String(e.savedId)));for(const id of archiveSelection)if(!available.has(id))archiveSelection.delete(id);
         const chosenArea=$('#archive-area').value;
         const areaOptions=[...new Map(savedItems.map(e=>{const p=e.snapshot.candidates[0];return[p.provinceCode||p.provinceName,p.provinceName||'기타'];})).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
@@ -451,25 +462,68 @@
         const filtered=savedItems.filter(e=>(archiveFilter==='all'||e.visitStatus===archiveFilter)&&(!$('#archive-area').value||(e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.provinceName)===$('#archive-area').value));
         const sort=$('#archive-sort').value;
         if(sort!=='recent')filtered.sort((a,b)=>{
+            if(sort==='rating')return archiveRatingCompare(a,b);
             const p=a.snapshot.candidates[0],q=b.snapshot.candidates[0];
             const key=x=>sort==='province'?[x.provinceName,x.regionName,x.name]:sort==='district'?[x.regionName,x.provinceName,x.name]:[x.name];
             return key(p).join(' ').localeCompare(key(q).join(' '),'ko')||Number(b.savedId)-Number(a.savedId);
         });
-        archiveVisible=filtered;updateArchiveRoute();
-        $('#archive-places').replaceChildren(...filtered.filter(e=>e.snapshot.candidates.length).map(e=>placeCard(e.snapshot.candidates[0],e.snapshot,e)));
+        const pageKey=[user?.userId,archiveFilter,$('#archive-area').value,sort].join('|');if(pageKey!==archivePageKey){archivePage=0;archivePageKey=pageKey;}
+        const page=archivePageSlice(filtered,archivePage);archivePage=page.index;archiveVisible=page.items;updateArchiveRoute();
+        $('#archive-places').replaceChildren(...archiveVisible.map(e=>placeCard(e.snapshot.candidates[0],e.snapshot,e)));
+        renderArchivePagination(page,filtered.length);
         $('#archive-empty').hidden=filtered.length>0; $('#archive-login').hidden=!!user;
         $('#archive-empty h2').textContent=user?(savedItems.length?'선택한 조건에 맞는 여행지가 없어요.':'아직 펼치지 않은 여행이 기다려요.'):'나만의 여행을 모아보세요.';
         $('#archive-empty p').textContent=user?(savedItems.length?'지역이나 방문 상태 필터를 바꿔보세요.':'마음에 드는 추천 결과를 보관해 보세요.'):'로그인하면 저장한 여행을 언제든 다시 볼 수 있어요.';
     }
+    function archivePageSlice(items,index){
+        const pages=Math.ceil(items.length/9),safe=Math.max(0,Math.min(index,Math.max(0,pages-1)));
+        return {index:safe,pages,items:items.slice(safe*9,safe*9+9)};
+    }
+    function renderArchivePagination(page,total){
+        const nav=$('#archive-pagination');nav.replaceChildren();nav.hidden=page.pages<=1;
+        $('#archive-list-count').textContent=total?`${total}곳 중 ${page.index*9+1}–${Math.min(total,(page.index+1)*9)}곳`:'0곳';
+        function control(label,target,disabled=false){const button=node('button','',label);button.type='button';button.disabled=disabled;button.addEventListener('click',()=>{archivePage=target;renderArchive();$('#archive-controls').scrollIntoView({behavior:'smooth',block:'start'});});return button;}
+        nav.append(control('← 이전',page.index-1,page.index===0));
+        const start=Math.max(0,Math.min(page.index-2,page.pages-5));
+        for(let i=start;i<Math.min(page.pages,start+5);i++){const button=control(String(i+1),i);button.setAttribute('aria-label',`${i+1}페이지`);if(i===page.index)button.setAttribute('aria-current','page');nav.append(button);}
+        nav.append(control('다음 →',page.index+1,page.index>=page.pages-1));
+    }
+    function selectArchiveHighlight(items){
+        const rated=items.filter(e=>e.reviewStats?.count>0&&Number.isFinite(Number(e.reviewStats.average)));
+        const wishes=rated.filter(e=>e.visitStatus==='WISH'),candidates=wishes.length?wishes:rated;
+        if(!candidates.length)return {entry:items.find(e=>e.visitStatus==='WISH')||items[0],rated:false};
+        const total=rated.reduce((sum,e)=>sum+e.reviewStats.count,0);
+        const prior=rated.reduce((sum,e)=>sum+Number(e.reviewStats.average)*e.reviewStats.count,0)/total;
+        const score=e=>(Number(e.reviewStats.average)*e.reviewStats.count+prior*5)/(e.reviewStats.count+5);
+        return {entry:[...candidates].sort((a,b)=>score(b)-score(a)||b.reviewStats.count-a.reviewStats.count||Number(b.savedId)-Number(a.savedId))[0],rated:true};
+    }
+    function renderArchiveHighlights(){
+        const picks=$('#archive-highlight');if(!picks)return;picks.replaceChildren();
+        const {entry,rated}=selectArchiveHighlight(savedItems);
+        picks.append(node('h2','archive-highlight-title','오늘의 추천 여행지'));
+        if(!entry){picks.append(node('p','','마음에 드는 여행지를 보관하면 오늘의 여행을 소개할게요.'));}
+        else{const place=entry.snapshot.candidates[0];
+            const open=node('button','archive-highlight-open');open.type='button';open.append(art(place,entry.snapshot.gameType));
+            const info=node('span','archive-highlight-info');info.append(node('span','',placeLocation(place)),node('strong','',place.name));
+            info.append(node('span','archive-rating',rated?`★ ${Number(entry.reviewStats.average).toFixed(1)} · 후기 ${entry.reviewStats.count}개`:'아직 후기가 없어요'),node('span','archive-highlight-link','여행지 둘러보기 ↗'));open.append(info);open.addEventListener('click',()=>showPlace(place,entry.snapshot,entry));picks.append(open);
+        }
+    }
     function updateArchiveRoute(){
         $('#archive-route').disabled=!user||archiveSelection.size<2;
-        $('#archive-route').textContent='선택한 여행지로 동선 만들기 ('+archiveSelection.size+'/12)';
+        $('#archive-route').textContent='동선 만들기 →';
+        $('#archive-selected-count').textContent=archiveSelection.size+' / 12곳 선택';
     }
+    function archiveRatingCompare(a,b){
+        const rating=entry=>entry.reviewStats?.count>0?Number(entry.reviewStats.average):-1;
+        return rating(b)-rating(a)||(b.reviewStats?.count||0)-(a.reviewStats?.count||0)||Number(b.savedId)-Number(a.savedId);
+    }
+    const ratingOption=node('option','','평균 별점 높은순');ratingOption.value='rating';$('#archive-sort').append(ratingOption);
     $('#archive-sort').addEventListener('change',renderArchive);$('#archive-area').addEventListener('change',renderArchive);
     $('#archive-select-all').addEventListener('click',()=>{
-        archiveSelection.clear();archiveVisible.slice(0,12).forEach(e=>archiveSelection.add(String(e.savedId)));renderArchive();
-        if(archiveVisible.length>12)notify('현재 목록의 앞 12곳을 선택했어요.');
+        let limited=false;archiveVisible.forEach(e=>{const id=String(e.savedId);if(archiveSelection.has(id))return;if(archiveSelection.size>=12){limited=true;return;}archiveSelection.add(id);});renderArchive();
+        if(limited)notify('다른 페이지의 선택을 포함해 최대 12곳까지 선택할 수 있어요.');
     });
+    $('#archive-clear-selection').addEventListener('click',()=>{archiveSelection.clear();renderArchive();});
     $('#archive-route').addEventListener('click',()=>{
         if(!user||archiveSelection.size<2){notify('동선에 넣을 여행지를 두 곳 이상 선택해주세요.');return;}
         const ids=savedItems.filter(e=>archiveSelection.has(String(e.savedId))).map(e=>e.savedId);

@@ -20,7 +20,13 @@ public class TravelServlet extends HttpServlet {
         try{
             Database.initialize();Object result;
             if(req.getServletPath().equals("/api/catalog")){var places=travel.places();result=Map.of("regions",travel.regions(places),"provinces",travel.provinces(places),"themes",TravelRules.LABELS,"placeCount",places.size(),"cards",TravelRules.CARDS);}
-            else if(req.getServletPath().equals("/api/saved-recommendations")){User user=requireUser(req);Long id=null;if(req.getParameter("savedId")!=null){try{id=Long.parseLong(req.getParameter("savedId"));if(id<1)throw new NumberFormatException();}catch(NumberFormatException e){throw new ApiException(400,"보관 항목을 확인해 주세요.");}}result=saved.list(user.userId(),id);}
+            else if(req.getServletPath().equals("/api/saved-recommendations")){User user=requireUser(req);Long id=null;if(req.getParameter("savedId")!=null){try{id=Long.parseLong(req.getParameter("savedId"));if(id<1)throw new NumberFormatException();}catch(NumberFormatException e){throw new ApiException(400,"보관 항목을 확인해 주세요.");}}
+                var items=saved.list(user.userId(),id);
+                var placeIds=items.stream().map(entry->((com.google.gson.JsonObject)entry.get("snapshot")).getAsJsonArray("candidates").get(0).getAsJsonObject().get("placeId").getAsLong()).toList();
+                var summaries=new ReviewRepository().summaries(placeIds,user.userId());
+                var enriched=new ArrayList<Map<String,Object>>();
+                for(int i=0;i<items.size();i++){var entry=new LinkedHashMap<String,Object>(items.get(i));entry.put("reviewStats",summaries.getOrDefault(placeIds.get(i),new ReviewRepository.Summary(0,null,false)));enriched.add(entry);}result=enriched;
+            }
             else if(req.getServletPath().equals("/api/mypage")){
                 User user=requireUser(req);
                 var details=users.profileDetails(user.userId());

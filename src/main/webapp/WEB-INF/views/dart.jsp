@@ -20,6 +20,7 @@
     <script src="${ctx}/assets/js/dart-board.js" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
+    <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body data-context="${ctx}">
 <a class="skip-link" href="#db-main">본문으로 바로가기</a>
@@ -45,12 +46,16 @@
                 <span>과녁 <b>${allowedCount}</b> / ${provinceTotal}개 시·도 · <a href="${ctx}/#conditions">여행 조건 바꾸기</a></span>
             </div>
             <div class="db-map-frame">
+                <%-- 지도 돌리기 모드: 도는 동안 진짜 지도 묶음(#db-world)을 이 층으로 옮겨 층째로 돌린다. --%>
+                <div id="db-spin-layer" class="db-spin-layer" aria-hidden="true" hidden><svg id="db-spin-svg"></svg></div>
                 <svg id="db-map" class="db-map" viewBox="0 0 ${board.width} ${board.height + launch}" tabindex="0"
                      aria-labelledby="db-map-desc" aria-describedby="db-live">
                     <desc id="db-map-desc">대한민국 시·군·구 다트 지도. 아래 발사대의 다트를 마우스나 손가락으로 당겼다 놓아 던져요. 키보드는 방향키로 조준하고 Space로 던져요. 여행 조건에 맞는 곳은 색으로, 조건 밖의 곳은 회색으로 표시돼요.</desc>
                     <defs>
                         <symbol id="db-dart" viewBox="-24 -48 48 96"><path class="db-dart-flight" d="M0 12L-17 33L-15 45L0 37L15 45L17 33Z"/><rect class="db-dart-shaft" x="-2.6" y="2" width="5.2" height="38" rx="2"/><rect class="db-dart-barrel" x="-6.5" y="-24" width="13" height="30" rx="6"/><path class="db-dart-grip" d="M-6 -16H6M-6 -10H6M-6 -4H6"/><path class="db-dart-tip" d="M-2.6 -24L0 -46L2.6 -24Z"/></symbol>
                     </defs>
+                    <%-- 지도 돌리기 모드: 이 묶음 전체가 빙글빙글 돈다. 발사대·조준점·눈가리개는 밖에 있어 그대로다. --%>
+                    <g id="db-world" class="db-world">
                     <g class="db-foreign"><c:forEach items="${board.foreign}" var="f"><path d="${f.path}"/></c:forEach></g>
                     <g class="db-districts">
                         <c:forEach items="${board.districts}" var="d"><path d="${d.path}" data-code="${d.code}" class="p${d.provinceCode}${allowed[d.provinceCode] ? '' : ' off'}${picked.contains(d.code) ? ' picked' : ''}"><title><c:out value="${d.label}"/></title></path></c:forEach>
@@ -61,6 +66,14 @@
                     <text class="db-compass" x="${board.width - 50}" y="64">N</text>
                     <path class="db-compass" d="M${board.width - 50} 76l-13 36h26z"/>
                     <%@ include file="partials/dart-marks.jspf" %>
+                    </g>
+                    <%-- 눈가리개 모드: 지도를 3초 보여준 뒤 이 천으로 덮는다. 조준점과 날아가는 다트는 천 위에 보인다. --%>
+                    <g id="db-blindfold" class="db-blindfold" aria-hidden="true">
+                        <%-- 화면이 넓어 지도 칸 양옆까지 지도가 보여도 다 가리게 천을 크게 깐다. 발사대는 이 위에 그려져서 가려지지 않는다. --%>
+                        <rect class="db-cloth" x="-5000" y="-5000" width="${board.width + 10000}" height="${board.height + launch + 10000}"/>
+                        <text class="db-cloth-title" x="${board.width / 2}" y="${board.height / 2 + 50}">🙈 눈 가리는 중 🙈</text>
+                        <text class="db-cloth-hint" x="${board.width / 2}" y="${board.height / 2 + 100}">방금 본 지도를 떠올리며 던져보세요</text>
+                    </g>
 
                     <%-- 발사대: 여기서 다트를 잡아 당긴다. 터치 스크롤과 겹치지 않게 이 구역만 끌기를 받는다. --%>
                     <g class="db-launch" id="db-launch">
@@ -68,6 +81,7 @@
                         <line class="db-throw-line" x1="0" y1="${board.height}" x2="${board.width}" y2="${board.height}"/>
                         <text class="db-launch-title" x="36" y="${board.height + 56}">THROWING LINE</text>
                         <text class="db-launch-hint" id="db-launch-hint" x="36" y="${board.height + 98}">↓ 다트를 잡아 당겼다 놓기</text>
+                        <text class="db-launch-hint db-launch-count" id="db-launch-count" x="${board.width - 36}" y="${board.height + 98}">남은 다트 ${round.dartsLeft}</text>
                         <ellipse class="db-pad-shadow" cx="${homeX}" cy="${homeY + 108}" rx="120" ry="20"/>
                         <circle class="db-pad" id="db-pad" cx="${homeX}" cy="${homeY}" r="116"/>
                         <circle class="db-power" id="db-power" cx="${homeX}" cy="${homeY}" r="130" pathLength="100"/>
@@ -91,9 +105,11 @@
             <div class="db-console">
                 <p id="db-live" class="db-live" role="status"><c:out value="${flash}"/></p>
                 <p class="db-keys">키보드: <kbd>←</kbd><kbd>→</kbd> 방향 · <kbd>↑</kbd><kbd>↓</kbd> 세기 · <kbd>Space</kbd> 던지기</p>
+                        <button type="button" id="db-blind" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🙈 눈 가리고 고고 🙈</button>
+                        <button type="button" id="db-spin" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🌀 지도 돌리고 고고 🌀</button>
                 <form method="post" action="${ctx}/dart/throw" data-lucky>
                     <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="lucky" value="1">
-                    <button class="button secondary db-lucky"${round.finished ? ' disabled' : ''}>조준 없이 운에 맡기고 한 발 <span aria-hidden="true">🎲</span></button>
+                    <button class="button secondary db-lucky"${round.finished ? ' disabled' : ''}>🎲 조준 없이 운에 맡기고 고고 🎲</button>
                 </form>
                 <noscript><p class="db-noscript">JavaScript가 꺼져 있어 '운에 맡기고 한 발'로 던질 수 있어요.</p></noscript>
             </div>

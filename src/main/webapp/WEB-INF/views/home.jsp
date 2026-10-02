@@ -19,6 +19,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261002-archive-pages" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
+    <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body data-context="${pageContext.request.contextPath}">
 <a class="skip-link" href="#main-content">본문으로 바로가기</a>

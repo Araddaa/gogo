@@ -26,6 +26,7 @@
     <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
+    <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body>
 <a class="skip-link" href="#rt-main">본문으로 바로가기</a>

@@ -65,9 +65,11 @@ public final class TravelRules {
         return out;
     }
     public static String mbti(List<String> answers) {
-        if (answers.size()!=12 || answers.stream().anyMatch(a->!a.equals("A")&&!a.equals("B"))) throw new ApiException(400,"12개 질문에 모두 답해 주세요.");
+        // Client draws three questions per axis from the twenty-question pool.
+        if (answers == null || answers.size()!=12 || answers.stream().anyMatch(a->!"A".equals(a)&&!"B".equals(a))) throw new ApiException(400,"12개 질문에 모두 답해 주세요.");
+        int questionsPerAxis = answers.size() / 4;
         String[] axes={"EI","SN","TF","JP"}; StringBuilder result=new StringBuilder();
-        for(int axis=0;axis<4;axis++){int a=0;for(int j=0;j<3;j++) if(answers.get(axis*3+j).equals("A")) a++; result.append(axes[axis].charAt(a>=2?0:1));}
+        for(int axis=0;axis<4;axis++){int a=0;for(int j=0;j<questionsPerAxis;j++) if(answers.get(axis*questionsPerAxis+j).equals("A")) a++; result.append(axes[axis].charAt(a>questionsPerAxis/2?0:1));}
         return result.toString();
     }
     public static double preferenceScore(List<String> themes, Map<String,Integer> preference) {

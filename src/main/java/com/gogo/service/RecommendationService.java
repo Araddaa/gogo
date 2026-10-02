@@ -1,5 +1,6 @@
 package com.gogo.service;
 
+import com.gogo.ai.TarotSlmService;
 import com.gogo.config.*;
 import com.gogo.model.*;
 import com.gogo.repository.*;
@@ -10,9 +11,25 @@ import java.util.*;
 
 public final class RecommendationService {
     public record Candidate(long placeId,long regionId,String regionName,String provinceCode,String provinceName,String name,String address,double latitude,double longitude,List<String> themes,Integer score,List<String> reasons,Map<String,String> source,String tagMappingVersion,String imageUrl,String imageCopyrightCode){}
-    public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt){}
+    public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt,List<Candidate> worldcupCandidates){}
     public record Spin(String token,Long regionId,String provinceCode,long expiresAt){}
     public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
+    /** Accept only a server-recommended place; never trust candidate details from the browser. */
+    public static Result worldcupWinner(Result original,long placeId) {
+        return singlePlace(original,placeId,true);
+    }
+    public static Result savedPlace(Result original,long placeId) {
+        return singlePlace(original,placeId,false);
+    }
+    private static Result singlePlace(Result original,long placeId,boolean worldcup) {
+        List<Candidate> pool=original.worldcupCandidates()==null?original.candidates():original.worldcupCandidates();
+        Candidate winner=pool.stream().filter(p->p.placeId()==placeId).findFirst()
+            .orElseThrow(()->new ApiException(400,"추천 후보에 없는 여행지입니다."));
+        Map<String,Object> summary=new LinkedHashMap<>(original.gameSummary());
+        if(worldcup){summary.put("worldcupWinnerId",winner.placeId());summary.put("worldcupWinnerName",winner.name());}
+        return new Result(original.algorithmVersion(),original.resultToken(),original.gameType(),summary,List.of(winner),null,
+            original.tripCondition(),original.appliedPreference(),original.tarotMapVersion(),original.mbtiMapVersion(),original.createdAt(),List.of(winner));
+    }
     /** 점수(value)가 같으면 tie(요청마다 새 난수)로 섞는다. 3만 곳 중 동점이 많아 ID 순으로 자르면 매번 같은 곳만 나온다. */
     record Ranked(Candidate candidate,double value,boolean eatery,double tie){}
     static final int LIMIT=12, EATERY_CAP=3;
@@ -33,6 +50,11 @@ public final class RecommendationService {
     }
     private final TravelRepository travel=new TravelRepository();
     private final UserRepository users=new UserRepository();
+    private final TarotSlmService tarotSlm;
+    private final List<Place> fixedPlaces;
+    public RecommendationService(){this(null,new TarotSlmService());}
+    public RecommendationService(List<Place> fixedPlaces,TarotSlmService tarotSlm){this.fixedPlaces=fixedPlaces==null?null:List.copyOf(fixedPlaces);this.tarotSlm=tarotSlm;}
+    private List<Place> places()throws SQLException{return fixedPlaces==null?travel.places():fixedPlaces;}
 
     public Context context(JsonObject body,HttpSession session)throws SQLException{
         JsonObject condition=TravelRules.tripCondition(Json.object(body,"tripCondition"));
@@ -50,7 +72,7 @@ public final class RecommendationService {
         if(body.has("sessionPreference"))preference=TravelRules.preferences(Json.object(body,"sessionPreference"));
         else if(session.getAttribute("sessionPreference") instanceof Map<?,?> stored){preference=new LinkedHashMap<>();for(String key:TravelRules.THEMES)preference.put(key,((Number)stored.get(key)).intValue());}
         else {User user=(User)session.getAttribute("user");preference=user==null?TravelRules.preferences(new JsonObject()):users.preferences(user.userId());}
-        var places=travel.places().stream().filter(p->!exclusions.contains(p.regionId())).filter(p->!excludedProvinces.contains(p.provinceCode())).filter(p->provinceCode.isEmpty()||provinceCode.equals(p.provinceCode())).filter(p->theme.isEmpty()||p.themes().contains(theme)).toList();
+        var places=places().stream().filter(p->!exclusions.contains(p.regionId())).filter(p->!excludedProvinces.contains(p.provinceCode())).filter(p->provinceCode.isEmpty()||provinceCode.equals(p.provinceCode())).filter(p->theme.isEmpty()||p.themes().contains(theme)).toList();
         session.setAttribute("tripCondition",condition);session.setAttribute("sessionPreference",preference);
         return new Context(condition,preference,places);
     }
@@ -82,6 +104,7 @@ public final class RecommendationService {
         Context context=context(body,session);JsonObject payload=Json.object(body,"gamePayload");
         List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null,nearRadius=null;
         Map<String,Object> summary=new LinkedHashMap<>();summary.put("gameType",game);
+        List<Map<String,Object>> tarotCards=null;
         if(game.equals("DART")){
             String mode=Json.string(payload,"mode","");summary.put("mode",mode);
             // 다트 여행 지도에서 꽂힌 시·군·구 이름 (표시용). 추천 범위는 provinceCode로 정한다.
@@ -114,10 +137,13 @@ public final class RecommendationService {
             region=((Spin)value).regionId();selectedProvince=((Spin)value).provinceCode();
         }else if(game.equals("TAROT")&&payload.has("readingId")){
             // 78장 타로(/tarot): 세 장은 브라우저가 아니라 세션의 리딩에서 다시 읽는다.
-            Object value=session.getAttribute(TarotReading.SESSION_KEY);
-            if(!(value instanceof TarotReading reading)||!reading.getId().equals(Json.string(payload,"readingId",""))||!reading.isComplete())throw new ApiException(409,"타로 리딩이 만료됐어요. 카드를 다시 펼쳐 주세요.");
-            gameThemes=TarotGame.themes(reading);
-            summary.put("cardName",TarotGame.cardNames(reading));summary.put("spread",TarotGame.spread(reading));summary.put("deck",TarotDeck.VERSION);
+            synchronized(session){
+                Object value=session.getAttribute(TarotReading.SESSION_KEY);
+                if(!(value instanceof TarotReading reading)||!reading.getId().equals(Json.string(payload,"readingId",""))||!reading.isComplete())throw new ApiException(409,"타로 리딩이 만료됐어요. 카드를 다시 펼쳐 주세요.");
+                gameThemes=TarotGame.themes(reading);
+                summary.put("cardName",TarotGame.cardNames(reading));summary.put("spread",TarotGame.spread(reading));summary.put("deck",TarotDeck.VERSION);
+                tarotCards=TarotSlmService.snapshot(reading);
+            }
         }else if(game.equals("TAROT")){
             String card=Json.string(payload,"cardId","");gameThemes=TravelRules.TAROT.get(card);
             if(gameThemes==null)throw new ApiException(400,"올바른 타로 카드를 선택해 주세요.");
@@ -129,8 +155,23 @@ public final class RecommendationService {
             User user=(User)session.getAttribute("user");if(user!=null)users.savePreferences(user.userId(),context.preference(),mbti,null,null);
         }
         if((game.equals("TAROT")||game.equals("MBTI"))&&payload.has("regionId")&&!payload.get("regionId").isJsonNull())region=Json.positiveId(payload,"regionId");
-        if(region!=null){long requested=region;if(travel.places().stream().noneMatch(p->p.regionId()==requested))throw new ApiException(400,"지원되는 지역을 선택해 주세요.");summary.put("regionId",region);}
+        if(region!=null){long requested=region;if(places().stream().noneMatch(p->p.regionId()==requested))throw new ApiException(400,"지원되는 지역을 선택해 주세요.");summary.put("regionId",region);}
         if(selectedProvince!=null){summary.put("provinceCode",selectedProvince);summary.put("provinceName",NationalAreas.name(selectedProvince));}
+        TarotSlmService.Outcome slm=null;
+        if(tarotCards!=null){
+            Long requested=region;
+            var eligible=context.places().stream().filter(p->requested==null||p.regionId()==requested).toList();
+            // Snapshot above is complete before any HTTP work; never hold the session monitor for inference.
+            slm=tarotSlm.propose(tarotCards,context.condition(),context.preference(),eligible,gameThemes,region);
+            gameThemes=slm.themes();region=slm.regionId();summary.put("slm",slm.metadata());
+            if(slm.metadata().containsKey("recommendedRegion")){
+                summary.put("recommendedRegion",slm.metadata().get("recommendedRegion"));
+                summary.put("regionId",region);
+                long inferredRegion=slm.regionId();
+                Place representative=eligible.stream().filter(p->p.regionId()==inferredRegion).findFirst().orElseThrow();
+                summary.put("provinceCode",representative.provinceCode());summary.put("provinceName",representative.provinceName());
+            }
+        }
         summary.put("themes",gameThemes);
         boolean hasPreference=context.preference().values().stream().anyMatch(v->v>0);
         List<Ranked> ranked=new ArrayList<>();
@@ -152,14 +193,32 @@ public final class RecommendationService {
             if(!liked.isEmpty())reasons.add(String.join("·",liked)+" 취향이 반영됐어요.");
             if(!gameThemes.isEmpty())reasons.add("게임에서 발견한 "+String.join("·",gameThemes.stream().map(TravelRules.LABELS::get).toList())+" 테마와 이어져요.");
             if(nearKm!=null)reasons.add("다트가 꽂힌 곳에서 약 "+(nearKm<1?"1km 이내":Math.round(nearKm)+"km")+" 떨어져 있어요.");
+            if(slm!=null&&slm.reasons().containsKey(p.placeId()))reasons.add(0,slm.reasons().get(p.placeId()));
             if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");if(selectedProvince!=null&&selectedProvince.equals(p.provinceCode()))reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
             Candidate candidate=new Candidate(p.placeId(),p.regionId(),p.regionName(),p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion(),p.imageUrl(),p.imageCopyrightCode());
-            ranked.add(new Ranked(candidate,hasPreference?score.doubleValue():(g==null?0:g),p.eatery(),random.nextDouble()));
+            double rankValue=hasPreference?score.doubleValue():(g==null?0:g);
+            if(slm!=null&&slm.primaryPlaceIds().contains(p.placeId()))rankValue+=10000-slm.primaryPlaceIds().indexOf(p.placeId())*1000;
+            ranked.add(new Ranked(candidate,rankValue,p.eatery(),random.nextDouble()));
         }
         String theme=Json.string(context.condition(),"theme","");
         List<Candidate> candidates=pick(ranked,LIMIT,theme.equals("FOOD")||theme.equals("CAFE")?LIMIT:EATERY_CAP);
-        Result result=new Result("REC-V1",UUID.randomUUID().toString(),game,summary,candidates,candidates.isEmpty()?"조건에 맞는 여행지가 없어요. 테마나 지역 범위를 변경해 주세요.":null,context.condition(),context.preference(),"TAROT-MAP-V1","MBTI-MAP-V1",System.currentTimeMillis());
-        session.setAttribute("lastRecommendation",result);
+        // Preserve the normal 12-place result; use the same filters/ranking for tournament entrants.
+        List<Candidate> worldcupCandidates=pick(ranked,32,theme.equals("FOOD")||theme.equals("CAFE")?32:EATERY_CAP);
+        if(slm!=null){
+            TarotSlmService.Outcome completed=slm;
+            List<Long> displayed=candidates.stream().map(Candidate::placeId).toList();
+            slm.metadata().put("primaryPlaceIds",slm.primaryPlaceIds().stream().filter(displayed::contains).toList());
+            slm.metadata().put("supplementedPlaceIds",displayed.stream().filter(id->!completed.primaryPlaceIds().contains(id)).toList());
+        }
+        String algorithm=slm!=null&&!"RULES".equals(slm.metadata().get("generationMode"))?"REC-TAROT-SLM-V1":"REC-V1";
+        Result result=new Result(algorithm,UUID.randomUUID().toString(),game,summary,candidates,candidates.isEmpty()?"조건에 맞는 여행지가 없어요. 테마나 지역 범위를 변경해 주세요.":null,context.condition(),context.preference(),"TAROT-MAP-V1","MBTI-MAP-V1",System.currentTimeMillis(),worldcupCandidates);
+        synchronized(session){
+            if(tarotCards!=null){
+                Object current=session.getAttribute(TarotReading.SESSION_KEY);
+                if(!(current instanceof TarotReading reading)||!reading.getId().equals(Json.string(payload,"readingId","")))throw new ApiException(409,"새 타로 리딩이 시작됐어요. 다시 여행지를 찾아 주세요.");
+            }
+            session.setAttribute("lastRecommendation",result);
+        }
         return result;
     }
 }

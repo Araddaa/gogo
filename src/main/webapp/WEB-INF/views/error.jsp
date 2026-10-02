@@ -12,6 +12,8 @@
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/error.css">
+    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body class="error-page">
@@ -23,7 +25,7 @@
 <main id="error-main" class="error-main" tabindex="-1">
     <div class="error-wayfinding">
         <a href="${ctx}/">시작 화면</a><span aria-hidden="true">/</span><span>감감 안내소</span>
-        <span class="error-status">ERROR <c:out value="${errorStatus}"/></span>
+        <button type="button" class="error-status egg-trigger" data-egg="lost" title="길을 잃은 건 나뿐일까요?">ERROR <c:out value="${errorStatus}"/></button>
     </div>
     <section class="error-hero" aria-labelledby="error-title">
         <div class="error-copy">
@@ -82,6 +84,6 @@
         <a href="${ctx}/#games">새로운 여행 발견하기 <span aria-hidden="true">→</span></a>
     </aside>
 </main>
-<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><span>MADE FOR YOUR NEXT TRIP ↗</span></footer>
+<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

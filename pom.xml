@@ -15,6 +15,8 @@
         <maven.compiler.release>17</maven.compiler.release>
         <jetty.http.port>8080</jetty.http.port>
         <jetty.http.host>127.0.0.1</jetty.http.host>
+        <!-- 0: press Enter to redeploy (no compile). run.bat passes -1 and rebuilds + restarts on Enter itself. -->
+        <jetty.scan>0</jetty.scan>
         <jetty.version>12.0.39</jetty.version>
     </properties>
 
@@ -107,7 +109,7 @@
                         <host>${jetty.http.host}</host>
                         <port>${jetty.http.port}</port>
                     </httpConnector>
-                    <scan>0</scan>
+                    <scan>${jetty.scan}</scan>
                     <webApp>
                         <contextPath>/gogo</contextPath>
                         <!-- Jetty already scans JSTL on its container classpath. Keep it in the WAR for Tomcat, but do not scan the same JARs twice. -->

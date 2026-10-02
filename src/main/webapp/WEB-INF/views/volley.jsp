@@ -12,7 +12,10 @@
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
     <link rel="stylesheet" href="${ctx}/assets/css/volley.css">
+    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
     <script src="${ctx}/assets/js/volley.js" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
+    <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
 <body class="vb-body" data-context="${ctx}">
 <header class="topbar">
@@ -101,5 +104,6 @@
         진짜 피카츄 배구는 <a href="https://gorisanson.github.io/pikachu-volleyball/ko/" target="_blank" rel="noopener noreferrer">웹 복각판 ↗</a>에서 즐길 수 있어요.</p>
     <p class="vb-back"><a class="text-button" href="${ctx}/#games">← 여행 게임 라운지로 돌아가기</a></p>
 </main>
+<footer class="site-footer"><span><b>감감</b> gogo</span><span>해변에서도, 다음 여행을.</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

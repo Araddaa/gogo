@@ -6,7 +6,9 @@
 | [FUNCTIONAL_DESIGN_BUSAN_SCOPE.md](FUNCTIONAL_DESIGN_BUSAN_SCOPE.md) | 기능중심설계서 → 부산 MVP 적용 매트릭스 |
 | [THEME_MAPPING_AND_TAGGING_MVP.md](THEME_MAPPING_AND_TAGGING_MVP.md) | 타로·MBTI·태깅·검수 규칙 (`TAG-V1`) |
 | [API_SPEC.md](API_SPEC.md) | Servlet JSON API 초안 |
+| [GAME_API_SPEC.md](GAME_API_SPEC.md) | 현재 코드 기준 다트·룰렛·타로·MBTI 게임 API 명세 |
 | [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) | 2주 구현·QA 체크리스트 |
+| [EASTER_EGGS.md](EASTER_EGGS.md) | 숨은 여행 수첩·이스터에그 입구와 검증 (개발용 스포일러) |
 
 **원본 PDF (로컬):**
 

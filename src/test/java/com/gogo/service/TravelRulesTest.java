@@ -27,6 +27,24 @@ class TravelRulesTest {
         assertThrows(ApiException.class,()->TravelRules.mbti(Collections.nCopies(11,"A")));
         assertThrows(ApiException.class,()->TravelRules.mbti(Collections.nCopies(12,"C")));
     }
+    @Test void sampledTwelveQuestionsScoreEachAxisIndependently(){
+        assertEquals("ESTJ", TravelRules.mbti(Collections.nCopies(12, "A")));
+        assertEquals("INFP", TravelRules.mbti(Collections.nCopies(12, "B")));
+        String[] axes = {"EI", "SN", "TF", "JP"};
+        for (int axis = 0; axis < 4; axis++) {
+            for (int mask = 0; mask < 8; mask++) {
+                List<String> answers = new ArrayList<>(Collections.nCopies(12, "A"));
+                for (int offset = 0; offset < 3; offset++) answers.set(axis * 3 + offset, (mask & (1 << offset)) == 0 ? "B" : "A");
+                StringBuilder expected = new StringBuilder("ESTJ");
+                expected.setCharAt(axis, axes[axis].charAt(Integer.bitCount(mask) >= 2 ? 0 : 1));
+                assertEquals(expected.toString(), TravelRules.mbti(answers));
+            }
+        }
+        for (int size : List.of(0, 11, 13, 16, 19, 20, 21, 24)) assertThrows(ApiException.class, () -> TravelRules.mbti(Collections.nCopies(size, "A")));
+        assertThrows(ApiException.class, () -> TravelRules.mbti(Collections.nCopies(12, "C")));
+        assertThrows(ApiException.class, () -> TravelRules.mbti(Collections.nCopies(12, null)));
+        assertThrows(ApiException.class, () -> TravelRules.mbti(null));
+    }
     @Test void scoreRulesHandleMissingPreferenceAndHalfUpRounding(){
         assertEquals(.5,TravelRules.preferenceScore(List.of("SEA","RELAX"),Map.of("SEA",2)));
         assertEquals(50,TravelRules.score(.5,.5,true));

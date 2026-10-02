@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {characterSpritePosition}=require('../src/main/webapp/assets/js/games.js');
+const types=['ESTJ','ESTP','ESFJ','ESFP','ENTJ','ENTP','ENFJ','ENFP','ISTJ','ISTP','ISFJ','ISFP','INTJ','INTP','INFJ','INFP'];
+assert.equal(new Set(types.map(characterSpritePosition)).size,16);
+assert.equal(characterSpritePosition('ESTJ'),'0% 0%');
+assert.equal(characterSpritePosition('ENTP'),`${100/3}% 37%`);
+assert.equal(characterSpritePosition('INFP'),'100% 105%');
+assert.equal(characterSpritePosition('INVALID'),null);
+require('node:fs').accessSync('src/main/webapp/assets/images/mbti/travel-characters-flat-v2.png');
+console.log('All sixteen MBTI character positions and project image asset verified.');

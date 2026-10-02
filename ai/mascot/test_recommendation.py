@@ -27,6 +27,10 @@ class RecommendationTest(unittest.TestCase):
         context={'message':'부산 카페','history':[{'role':'user','content':'긴 이전 대화'}],'want':'부산 카페','conditions':{},
                  'candidates':[{'id':7,'name':'동백','area':'부산 영도구','themes':['카페'],'restaurant':True},{'id':8,'name':'아홉산숲','area':'부산 기장군','themes':['자연','휴식'],'restaurant':False}]}
         self.assertEqual(selection_context(context),{'message':'부산 카페','want':'부산 카페','conditions':{},'candidates':['7: 동백 (부산 영도구) 카페 카페','8: 아홉산숲 (부산 기장군) 자연·휴식 장소']})
+    def test_selection_conditions_omit_run_metadata(self):
+        echoed={**self.plan(),'generationMode':'MODEL','modelVersion':'gamgam-x','recommendationVersion':'v1','elapsedMs':1834}
+        context={'message':'부산 음식점','want':'부산 먹을 곳','conditions':echoed,'candidates':[{'id':1,'name':'식당','area':'부산 중구','themes':['음식'],'restaurant':True}]}
+        self.assertEqual(selection_context(context)['conditions'],self.plan())
     def test_condition_input_carries_only_user_turns(self):
         history=[{'role':'user','content':'부산 바다 추천해줘'},{'role':'assistant','content':'제주 용머리해안도 좋아'}]
         self.assertEqual(json.loads(plan_input('다른 곳은?',history)),{'earlierUserMessages':['부산 바다 추천해줘'],'currentMessage':'다른 곳은?'})

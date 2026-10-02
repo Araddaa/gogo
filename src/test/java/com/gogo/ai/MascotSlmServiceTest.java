@@ -121,6 +121,10 @@ class MascotSlmServiceTest {
             release.countDown();assertEquals("MODEL",first.get(3,TimeUnit.SECONDS).generationMode());
         }finally{release.countDown();worker.shutdownNow();}
     }
+    @Test void aMalformedTimeoutSettingFallsBackToTheDefault(){
+        var typo=Map.of("GOGO_MASCOT_SLM_ENABLED","true","GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60s");
+        assertEquals("MODEL",new MascotSlmService(()->typo,(e,i,d)->output("나는 감감이야!")).answer(body("안녕"),storingSession()).generationMode());
+    }
     @Test void repliesInTheUsersVoiceAreBasicGuidanceNotModelAnswers(){
         var session=session(Map.of());
         for(String[] inverted:new String[][]{{"안녕 감감아","안녕하세요, 감감!"},{"부산 바다 여행지 추천해줘","부산 바다 여행지 추천해줘"},{"오늘 뭐 해?","감감아, 오늘 뭐 할까?"},{"조건 정리해줘","{\"선호\":[\"박물관\"]}"}}){

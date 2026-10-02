@@ -103,6 +103,24 @@ class RuntimeTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.llama_engine().reply({'message':'부산 바다 여행지 추천해줘','history':[]},grounded=False)
 
+    def test_llama_selection_prompt_is_stable_across_calls(self):
+        import json
+        from unittest import mock
+        sent=[]
+        def backend(endpoint,body,timeout=25):
+            sent.append(json.loads(body['messages'][1]['content']))
+            return {'choices':[{'finish_reason':'stop','message':{'content':'{"selections":[{"id":1,"reason":"부산 바다 장소라 딱이야."}]}'}}]}
+        plan={'action':'RECOMMEND','region':'부산','theme':'SEA','kind':'PLACE','query':'','excludedThemes':[],'excludedRegions':[]}
+        payload={'task':'recommend','message':'부산 바다 추천해줘','history':[],'want':'부산 바다 여행지',
+                 'candidates':[{'id':1,'name':'해운대','area':'부산 해운대구','themes':['바다'],'restaurant':False}]}
+        engine=self.llama_engine()
+        with mock.patch('server.local_profile',lambda:engine.chat_profile),mock.patch('recommendation.post_backend',backend):
+            for elapsed in (1200,3400):
+                reply=engine.reply({**payload,'conditions':{**plan,'generationMode':'MODEL','modelVersion':'x','elapsedMs':elapsed}},grounded=False)
+        self.assertEqual(sent[0],sent[1])
+        self.assertEqual(sent[0]['conditions'],plan)
+        self.assertEqual((reply['selections'][0]['id'],reply['modelVersion']),(1,'gamgam-gguf-fixture'))
+
     def test_llama_chat_drops_old_turns_beyond_the_context_budget(self):
         from unittest import mock
         sent=[]

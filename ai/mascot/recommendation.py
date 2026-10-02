@@ -74,9 +74,15 @@ def candidate_line(row):
     return f"{row['id']}: {row.get('name','')} ({row.get('area','')}) {'·'.join(themes)} {kind}"
 
 
+PLAN_KEYS=('action','region','theme','kind','query','excludedThemes','excludedRegions')
+
+
 def selection_context(context):
     """The selection step needs the request summary, not the transcript: conditions and want already carry history."""
-    out={key:context[key] for key in ('message','want','conditions') if key in context}
+    out={key:context[key] for key in ('message','want') if key in context}
+    if 'conditions' in context:
+        # Java echoes the whole understand response; its run metadata (elapsedMs, versions) changed the prompt on every call.
+        out['conditions']={key:context['conditions'][key] for key in PLAN_KEYS if key in context['conditions']}
     out['candidates']=[candidate_line(row) for row in context['candidates']]
     return out
 
@@ -127,9 +133,9 @@ def validate_plan(value):
     return value
 
 
-def llama_complete(task,context):
+def llama_complete(task,context,profile=None):
     """Fixed loopback backend and schema; never forwards user text to a remote service."""
-    profile=local_profile()
+    profile=profile or local_profile()
     if profile is None:raise ValueError('No local recommendation model')
     endpoint=profile['endpoint']
     if task=='understand':

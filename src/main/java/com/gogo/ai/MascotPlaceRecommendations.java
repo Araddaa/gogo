@@ -53,22 +53,7 @@ final class MascotPlaceRecommendations {
             Object weights=session.getAttribute("sessionPreference");if(weights instanceof Map<?,?> map)for(String key:TravelRules.THEMES)if(map.get(key) instanceof Number n)preference.put(key,n.intValue());
             Object previous=session.getAttribute("lastRecommendation");if(previous instanceof RecommendationService.Result result)result.candidates().forEach(p->current.add(p.placeId()));
         }
-        List<Place> all=catalog.places();Map<String,Set<Long>> aliases=new HashMap<>();Set<String> areaNames=new HashSet<>();
-        for(Place place:all){
-            for(String name:List.of(place.regionName(),place.provinceName())){
-                aliases.computeIfAbsent(normalize(name),k->new HashSet<>()).add(place.placeId());
-                if(name.matches(".*[시군구]$")&&name.length()>2)aliases.computeIfAbsent(name.substring(0,name.length()-1),k->new HashSet<>()).add(place.placeId());
-            }
-            areaNames.add(place.provinceName());areaNames.add(place.regionName());
-            if(place.address()!=null){var districts=DISTRICT.matcher(place.address());while(districts.find()){areaNames.add(districts.group(1));
-                String district=districts.group(1);aliases.computeIfAbsent(district,k->new HashSet<>()).add(place.placeId());aliases.computeIfAbsent(district.substring(0,district.length()-1),k->new HashSet<>()).add(place.placeId());
-            }}
-        }
-        var fullNames=Map.of("경기","경기","강원","강원","충청북","충북","충청남","충남","전라북","전북","전라남","전남","경상북","경북","경상남","경남");
-        for(var alias:fullNames.entrySet()){
-            Set<Long> ids=aliases.get(alias.getValue());if(ids!=null)aliases.computeIfAbsent(alias.getKey(),k->new HashSet<>()).addAll(ids);
-            else if(aliases.containsKey(alias.getKey()))aliases.computeIfAbsent(alias.getValue(),k->new HashSet<>()).addAll(aliases.get(alias.getKey()));
-        }
+        List<Place> all=catalog.places();Index index=index(all);Map<String,Set<Long>> aliases=index.aliases();Set<String> areaNames=index.areaNames();
         Set<Long> scope=area.isEmpty()?null:region(area,aliases),excludedPlaces=new HashSet<>(),excludedRegions=new HashSet<>();Set<String> excludedProvinces=new HashSet<>();
         if(scope!=null&&scope.isEmpty())return problem("그 지역을 DB에서 확인하지 못했어. 시·도나 시·군·구 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
         for(String excluded:excludedAreas)excludedPlaces.addAll(region(excluded,aliases));
@@ -107,7 +92,33 @@ final class MascotPlaceRecommendations {
         // Exclusions are already applied to the candidates; naming them in want only made the model repeat them.
         String label=label(area,theme,kind),want=label;
         Set<String> excludedLabels=new HashSet<>();excludedThemes.forEach(code->excludedLabels.add(TravelRules.LABELS.get(code)));
-        return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),Set.copyOf(areaNames));
+        return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),areaNames);
+    }
+    /** Region aliases and area names of one catalog snapshot. */
+    private record Index(List<Place> places,Map<String,Set<Long>> aliases,Set<String> areaNames){}
+    private volatile Index index;
+    /** The repository returns the same cached list until it reloads, so the index is rebuilt only for a new snapshot
+     *  instead of running the address regex over every place on each question. */
+    private Index index(List<Place> all){
+        Index cached=index;if(cached!=null&&cached.places()==all)return cached;
+        Map<String,Set<Long>> aliases=new HashMap<>();Set<String> areaNames=new HashSet<>();
+        for(Place place:all){
+            for(String name:List.of(place.regionName(),place.provinceName())){
+                aliases.computeIfAbsent(normalize(name),k->new HashSet<>()).add(place.placeId());
+                if(name.matches(".*[시군구]$")&&name.length()>2)aliases.computeIfAbsent(name.substring(0,name.length()-1),k->new HashSet<>()).add(place.placeId());
+            }
+            areaNames.add(place.provinceName());areaNames.add(place.regionName());
+            if(place.address()!=null){var districts=DISTRICT.matcher(place.address());while(districts.find()){areaNames.add(districts.group(1));
+                String district=districts.group(1);aliases.computeIfAbsent(district,k->new HashSet<>()).add(place.placeId());aliases.computeIfAbsent(district.substring(0,district.length()-1),k->new HashSet<>()).add(place.placeId());
+            }}
+        }
+        var fullNames=Map.of("경기","경기","강원","강원","충청북","충북","충청남","충남","전라북","전북","전라남","전남","경상북","경북","경상남","경남");
+        for(var alias:fullNames.entrySet()){
+            Set<Long> ids=aliases.get(alias.getValue());if(ids!=null)aliases.computeIfAbsent(alias.getKey(),k->new HashSet<>()).addAll(ids);
+            else if(aliases.containsKey(alias.getKey()))aliases.computeIfAbsent(alias.getValue(),k->new HashSet<>()).addAll(aliases.get(alias.getKey()));
+        }
+        aliases.replaceAll((name,ids)->Set.copyOf(ids));  // shared across requests: read-only
+        Index built=new Index(all,Map.copyOf(aliases),Set.copyOf(areaNames));index=built;return built;
     }
     /** Province plus up to two verified 시·군·구 from the address, e.g. "부산 해운대구". */
     static String area(Place place){

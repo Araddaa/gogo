@@ -67,7 +67,9 @@ public final class MascotSlmService {
         }
         Map<String,String> config=settings.get();
         if(!Boolean.parseBoolean(config.getOrDefault("GOGO_MASCOT_SLM_ENABLED","false")))return fallback(message,"DISABLED");
-        long timeout=Math.min(60000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60000"))));
+        long timeout;
+        try{timeout=Math.min(60000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60000").strip())));}
+        catch(NumberFormatException e){timeout=60000;}  // a typo in .env must not turn every question into a 500
         long deadline=System.nanoTime()+timeout*1_000_000L;
         // A visitor has one question in flight; a second tab or double submit does not take another queue place.
         AtomicBoolean active;

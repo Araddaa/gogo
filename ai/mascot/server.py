@@ -188,7 +188,6 @@ class Engine:
         context={'message':payload['message'],'history':history}
         if task=='understand':
             context['page']=payload.get('page','홈')
-            system,content,limit=PLAN_SYSTEM,plan_input(payload['message'],history),190
         else:
             candidates=payload.get('candidates')
             if not isinstance(candidates,list) or not 1<=len(candidates)<=8 or any(not isinstance(row,dict) or type(row.get('id')) is not int for row in candidates):
@@ -197,17 +196,27 @@ class Engine:
             want=payload.get('want')
             if isinstance(want,str) and 1<=len(want)<=60:context['want']=want  # Java's summary of the verified conditions
             context['candidates']=candidates
+        started=time.perf_counter()
+        profile=local_profile()
+        if profile:
+            value,version=llama_complete(task,context,profile)
+        else:
+            value,version=self.torch_structured(task,context),self.model_version
+        value=ground_plan(validate_plan(value),payload['message'],history) if task=='understand' else validate_selection(value,context['candidates'])
+        return {**value,'generationMode':'MODEL','modelVersion':version,'recommendationVersion':RECOMMENDATION_VERSION,
+                'elapsedMs':round((time.perf_counter()-started)*1000)}
+
+    def torch_structured(self,task,context):
+        if self.model is None:
+            raise ValueError('The recommendation GGUF profile was removed while chat runs on llama.cpp')
+        if task=='understand':
+            system,content,limit=PLAN_SYSTEM,plan_input(context['message'],context['history']),190
+        else:
             system,limit=SELECT_SYSTEM,270;content=json.dumps(selection_context(context),ensure_ascii=False,separators=(',',':'))
         messages=[{'role':'system','content':system},{'role':'user','content':content}]
-        backend_profile=Path(__file__).resolve().parents[1]/'models/mascot-recommendation-active.json'
-        if backend_profile.exists():
-            started=time.perf_counter();value,version=llama_complete(task,context)
-            value=ground_plan(validate_plan(value),payload['message'],history) if task=='understand' else validate_selection(value,candidates)
-            return {**value,'generationMode':'MODEL','modelVersion':version,'recommendationVersion':RECOMMENDATION_VERSION,
-                    'elapsedMs':round((time.perf_counter()-started)*1000)}
         encoded=self.tokenizer.apply_chat_template(messages,tokenize=True,add_generation_prompt=True,enable_thinking=False,return_tensors='pt')
         if encoded.shape[1]>2600:raise ValueError('Recommendation context too long')
-        started=time.perf_counter();tokenizer=self.tokenizer;prefix=encoded.shape[1]
+        tokenizer=self.tokenizer;prefix=encoded.shape[1]
         class CompleteObject(StoppingCriteria):
             def __call__(self,input_ids,scores,**kwargs):
                 try:
@@ -217,11 +226,7 @@ class Engine:
             output=self.model.generate(encoded,attention_mask=torch.ones_like(encoded),max_new_tokens=limit,max_time=24,
                 do_sample=False,stopping_criteria=StoppingCriteriaList([CompleteObject()]),
                 pad_token_id=self.tokenizer.eos_token_id,eos_token_id=self.tokenizer.eos_token_id)
-        raw=self.tokenizer.decode(output[0,prefix:],skip_special_tokens=True)
-        value=parse_object(raw)
-        value=ground_plan(validate_plan(value),payload['message'],history) if task=='understand' else validate_selection(value,candidates)
-        return {**value,'generationMode':'MODEL','modelVersion':self.model_version,'recommendationVersion':RECOMMENDATION_VERSION,
-                'elapsedMs':round((time.perf_counter()-started)*1000)}
+        return parse_object(self.tokenizer.decode(output[0,prefix:],skip_special_tokens=True))
 
 
 def run(engine, port):
@@ -235,8 +240,11 @@ def run(engine, port):
             self.end_headers(); self.wfile.write(encoded)
         def do_GET(self):
             if self.path == '/health':
-                profile=Path(__file__).resolve().parents[1]/'models/mascot-recommendation-active.json'
-                recommendation_model=json.loads(profile.read_text(encoding='utf-8')).get('modelVersion') if profile.exists() else engine.model_version
+                try:
+                    profile=local_profile()
+                except ValueError:
+                    profile={'modelVersion':'invalid-profile'}
+                recommendation_model=profile.get('modelVersion') if profile else engine.model_version
                 self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION,'recommendationModelVersion':recommendation_model,
                                      'chatBackend': engine.chat_backend, 'chatModelVersion': engine.chat_version, 'device': 'cpu', 'quantization': engine.chat_quantization})
             else:

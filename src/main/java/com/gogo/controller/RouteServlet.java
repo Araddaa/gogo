@@ -27,10 +27,17 @@ public class RouteServlet extends HttpServlet {
         try{
             if("edit".equals(req.getParameter("action"))){
                 if(!(session.getAttribute("routeSourceSnapshot") instanceof JsonObject source))throw new IllegalArgumentException();
-                String ids=req.getParameter("placeIds");RouteEditService.apply(source,ids);session.setAttribute("routeCustomIds",ids);
+                String ids=req.getParameter("placeIds");
+                Database.initialize();var expanded=RoutePlaceService.expand(source,ids,new com.gogo.repository.TravelRepository().places());
+                var chosen=RouteEditService.apply(expanded,ids);
+                var extras=new com.google.gson.JsonArray();var originalIds=new java.util.HashSet<Long>();
+                // Keep only newly selected places, sourced from the trusted catalog. Reset restores the original recommendation.
+                if(session.getAttribute("routeBasePlaceIds") instanceof java.util.Set<?> base)for(Object id:base)originalIds.add((Long)id);
+                for(var candidate:chosen.getAsJsonArray("candidates"))if(!originalIds.contains(candidate.getAsJsonObject().get("placeId").getAsLong()))extras.add(candidate.deepCopy());
+                session.setAttribute("routeExtraPlaces",extras);session.setAttribute("routeCustomIds",ids);
                 resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;
             }
-            if("resetEdit".equals(req.getParameter("action"))){session.removeAttribute("routeCustomIds");resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;}
+            if("resetEdit".equals(req.getParameter("action"))){session.removeAttribute("routeCustomIds");session.removeAttribute("routeExtraPlaces");resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;}
             RouteOrigin origin=null;
             if(!"true".equals(req.getParameter("clearOrigin"))){
                 String rawTime=req.getParameter("departureTime");if(rawTime==null||!rawTime.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))throw new IllegalArgumentException();
@@ -41,7 +48,9 @@ public class RouteServlet extends HttpServlet {
             }
             if(origin==null)session.removeAttribute("routeOrigin");else session.setAttribute("routeOrigin",origin.json());
             resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));
-        }catch(RuntimeException e){resp.sendError(400,"출발지와 시간을 확인해주세요.");}
+        }catch(SQLException e){resp.sendError(503,"여행지 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");}
+        catch(ApiException e){resp.sendError(e.status,e.getMessage());}
+        catch(RuntimeException e){resp.sendError(400,"출발지와 시간을 확인해주세요.");}
     }
     private final DartBoard board = DartBoard.get();
     private final RouteService routes = new RouteService(board);
@@ -102,12 +111,14 @@ public class RouteServlet extends HttpServlet {
         if (snapshot != null) {
             try {
                 String sourceKey=archiveToken!=null?"archive:"+archiveToken:savedId!=null?"saved:"+savedId:"result:"+snapshot.get("resultToken").getAsString();
-                if(!sourceKey.equals(session.getAttribute("routeSourceKey"))){session.removeAttribute("routeOrigin");session.removeAttribute("routeCustomIds");}
+                if(!sourceKey.equals(session.getAttribute("routeSourceKey"))){session.removeAttribute("routeOrigin");session.removeAttribute("routeCustomIds");session.removeAttribute("routeExtraPlaces");}
                 session.setAttribute("routeSourceKey",sourceKey);
                 String sourceUrl=req.getContextPath()+"/route"+(archiveToken!=null?"?archive="+archiveToken:savedId!=null?"?saved="+savedId:"");
                 session.setAttribute("routeSourceUrl",sourceUrl);
                 if(session.getAttribute("csrfToken")==null)session.setAttribute("csrfToken",java.util.UUID.randomUUID().toString());
                 snapshot=snapshot.deepCopy();if(session.getAttribute("routeOrigin") instanceof JsonObject origin)snapshot.add("routeOrigin",origin.deepCopy());
+                var baseIds=new java.util.HashSet<Long>();for(var candidate:snapshot.getAsJsonArray("candidates"))baseIds.add(candidate.getAsJsonObject().get("placeId").getAsLong());session.setAttribute("routeBasePlaceIds",baseIds);
+                if(session.getAttribute("routeExtraPlaces") instanceof com.google.gson.JsonArray extras)RoutePlaceService.merge(snapshot,extras);
                 session.setAttribute("routeSourceSnapshot",snapshot.deepCopy());
                 req.setAttribute("routePlacesJson",Json.GSON.toJson(snapshot.getAsJsonArray("candidates")));
                 if(session.getAttribute("routeCustomIds") instanceof String ids)snapshot=RouteEditService.apply(snapshot,ids);

@@ -12,7 +12,7 @@
     <title><c:out value="${empty route ? '여행 루트' : route.title}"/> · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261001-editor-modal">
+    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261002-selection">
     <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -21,9 +21,9 @@
     <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-archive">
     <script src="${ctx}/assets/js/place-reviews.js?v=20261002-archive" data-context="${ctx}" defer></script>
-    <script src="${ctx}/assets/js/route-detail.js?v=20261002-reviews-compact" defer></script>
+    <script src="${ctx}/assets/js/route-detail.js?v=20261002-search" defer></script>
     <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
-    <script src="${ctx}/assets/js/route-editor.js?v=20261001-editor-modal" defer></script>
+    <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
 </head>
@@ -83,19 +83,19 @@
             <p class="micro">장거리 이동은 실제 기차·버스의 편도 소요시간을 분 단위로 입력할 수 있어요. 비워두면 추정해요. 늦게 도착하면 첫날을 이동일로 배정해요(여행 기간에 포함). 귀가도 입력한 편도 시간과 동일하게 가정하며, 미입력 시 추정해요. 위치는 세션에만 보관하며 DB에 저장하지 않아요.</p>
         </form>
     </dialog>
-    <button type="button" class="rt-editor-launch" id="rt-editor-open">커스텀 여행루트 짜기 <span>넓은 편집 화면에서 장소 추가 · 순서 변경 ↗</span></button>
+    <button type="button" class="rt-editor-launch" id="rt-editor-open">커스텀 여행루트 짜기 <span>가고 싶은 곳을 고르면 감감이 동선을 계산해요 ↗</span></button>
     <dialog class="rt-editor-dialog" id="rt-editor" aria-labelledby="rt-editor-title">
         <header class="rt-editor-dialog-head"><div><span class="eyebrow">YOUR OWN JOURNEY</span><h2 id="rt-editor-title">나만의 여행 동선</h2></div><button type="button" id="rt-editor-close" class="text-button" aria-label="동선 편집 닫기">닫기 ×</button></header>
-        <form id="rt-editor-form" method="post" action="${ctx}/route">
+        <form id="rt-editor-form" method="post" action="${ctx}/route" data-search-url="${ctx}/api/place-search">
             <input type="hidden" name="_csrf" value="<c:out value='${csrf}'/>"><input type="hidden" name="sourceKey" value="<c:out value='${sourceKey}'/>">
             <input type="hidden" name="placeIds" id="rt-editor-ids" value="<c:out value='${customIds}'/>">
-            <div class="rt-editor-top"><p>장소를 끌어 넣고 방문 순서를 바꿔보세요.</p><button type="button" class="text-button" data-open-origin>출발지 ${empty origin ? '설정' : '변경'} ↗</button></div>
+            <div class="rt-editor-top"><p>가고 싶은 곳을 추가해주세요. 출발지와 이동 거리를 고려해 방문 순서를 정해드려요.</p><button type="button" class="text-button" data-open-origin>출발지 ${empty origin ? '설정' : '변경'} ↗</button></div>
             <div class="rt-editor-workspace">
-                <section class="rt-editor-candidates"><h3>더 넣고 싶은 여행지</h3><div class="rt-editor-pool-scroll" id="rt-editor-pool-scroll"><div id="rt-editor-pool"></div><p id="rt-editor-pool-empty" hidden>추천 후보를 모두 넣었어요. 장소를 빼면 여기에서 다시 추가할 수 있어요.</p></div></section>
-                <section class="rt-editor-sidebar"><h3>내 방문 순서 <small>여기로 끌어 넣기</small></h3><div id="rt-editor-order" aria-label="여행지 끌어 넣기"></div><p id="rt-editor-status" role="status"></p></section>
-                <section class="rt-editor-visual"><h3>동선 미리보기</h3><div id="rt-editor-map" aria-label="편집한 방문 순서 미리보기 지도"></div><p class="rt-editor-map-note">번호는 방문 순서 · 점선은 실제 경로가 아닌 미리보기예요.</p></section>
+                <section class="rt-editor-candidates"><h3>더 넣고 싶은 여행지</h3><div class="rt-editor-search"><label for="rt-editor-query">여행지 검색</label><div><input type="search" id="rt-editor-query" maxlength="80" placeholder="장소명, 지역 또는 주소"><button type="button" id="rt-editor-search">검색</button><button type="button" id="rt-editor-search-clear" aria-label="검색 해제">초기화</button></div><small id="rt-editor-search-status" role="status">DB에 등록된 여행지를 검색해서 추가할 수 있어요.</small></div><div class="rt-editor-pool-scroll" id="rt-editor-pool-scroll"><div id="rt-editor-pool"></div><p id="rt-editor-pool-empty" hidden>추천 후보를 모두 넣었어요. 장소를 빼면 여기에서 다시 추가할 수 있어요.</p></div></section>
+                <section class="rt-editor-sidebar"><h3>가고 싶은 곳 <small>여기로 끌어 넣기</small></h3><div id="rt-editor-order" aria-label="가고 싶은 여행지 선택"></div><p id="rt-editor-status" role="status"></p></section>
+                <section class="rt-editor-visual"><h3>선택한 장소 지도</h3><div id="rt-editor-map" aria-label="가고 싶은 장소 위치 지도"></div><p class="rt-editor-map-note">선택한 위치만 표시해요. 방문 순서와 동선은 계산 후 확인할 수 있어요.</p></section>
             </div>
-            <footer class="rt-editor-dialog-foot"><span>계산 버튼을 눌러야 일정에 반영돼요.</span><button class="text-button" type="submit" name="action" value="resetEdit" formnovalidate>자동 동선으로 복원</button><button class="button primary" type="submit" name="action" value="edit">이 순서로 동선 계산 →</button></footer>
+            <footer class="rt-editor-dialog-foot"><span>기간·이동시간에 따라 일부 장소는 일정에서 제외될 수 있어요.</span><button class="text-button" type="submit" name="action" value="resetEdit" formnovalidate>추천 장소로 복원</button><button class="button primary" type="submit" name="action" value="edit">선택한 곳으로 동선 계산 →</button></footer>
         </form>
     </dialog>
     <div class="rt-layout">

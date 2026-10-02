@@ -12,7 +12,9 @@ public final class RouteEditService {
             if(!seen.add(value)||!allowed.containsKey(value)||chosen.size()>=12)throw new ApiException(400,"현재 추천 후보에서 서로 다른 1~12곳을 선택해주세요.");
             chosen.add(allowed.get(value).deepCopy());
         }
-        var out=source.deepCopy();out.add("candidates",chosen);out.addProperty("manualRouteOrder",true);
+        // Selection order is not visit order. Retain the recommendation ranking for planning.
+        chosen=new JsonArray();for(var p:source.getAsJsonArray("candidates"))if(seen.contains(p.getAsJsonObject().get("placeId").getAsLong()))chosen.add(p.deepCopy());
+        var out=source.deepCopy();out.add("candidates",chosen);out.addProperty("manualRouteOrder",false);
         JsonArray selectedIds=new JsonArray();for(var p:chosen)selectedIds.add(p.getAsJsonObject().get("placeId"));out.add("routeSelectedIds",selectedIds);return out;
     }
 }

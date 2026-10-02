@@ -8,8 +8,8 @@
     const labels={NATURE:'자연',CITY:'도시',SEA:'바다',FOOD:'음식',CAFE:'카페',CULTURE:'문화',ACTIVITY:'활동',RELAX:'휴식'};
     const node=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls||'';if(text!=null)el.textContent=text;return el;};
     const httpUrl=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null;}catch{return null;}};
-    function showPlace(placeId,button){
-        const place=places.find(p=>String(p.placeId)===String(placeId));if(!place)return;
+    function showPlace(placeId,button,extra){
+        const place=places.find(p=>String(p.placeId)===String(placeId))||(extra&&String(extra.placeId)===String(placeId)?extra:null);if(!place)return;
         content.replaceChildren();
         const imageUrl=typeof place.imageUrl==='string'?httpUrl(place.imageUrl):null;
         if(imageUrl){
@@ -35,7 +35,7 @@
         content.scrollTop=0;
     }
     document.querySelectorAll('[data-place-id]').forEach(button=>button.addEventListener('click',()=>showPlace(button.dataset.placeId,button)));
-    document.addEventListener('route-place-open',event=>showPlace(event.detail?.placeId));
+    document.addEventListener('route-place-open',event=>showPlace(event.detail?.placeId,null,event.detail?.place));
     document.getElementById('rt-detail-close').addEventListener('click',()=>dialog.close());
     dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
 })();

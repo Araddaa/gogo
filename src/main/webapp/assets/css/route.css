@@ -65,7 +65,7 @@ button.rt-no:hover { transform:scale(1.08); }
 .rt-editor-columns { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:16px 0; }
 .rt-editor-columns h3 { font-size:14px; }
 #rt-editor-order { min-height:110px; border:1px dashed #92a687; border-radius:12px; padding:8px; }
-.rt-editor-row { display:flex; gap:6px; align-items:center; padding:10px; background:#fffdf7; border:1px solid #d4decc; border-radius:10px; margin:6px 0; cursor:grab; }
+.rt-editor-row { display:flex; gap:6px; align-items:center; padding:10px; background:#fffdf7; border:1px solid #d4decc; border-radius:10px; margin:6px 0; }
 .rt-editor-row span { flex:1; font-size:13px; }
 .rt-editor-row button { padding:5px 8px; border:0; border-radius:6px; background:#e9efdf; font-size:11px; cursor:pointer; }
 .rt-editor-row button:disabled { opacity:.35; }
@@ -196,3 +196,6 @@ body.rt-editing { overflow:hidden; }
   .rt-day { padding:16px 14px 10px; }
   .rt-kakao { margin-left:0; flex-basis:100%; }
 }
+.rt-editor-search{margin:0 0 14px;flex-shrink:0;}.rt-editor-search>label{display:block;font-size:11px;color:#64775f;margin-bottom:6px;}.rt-editor-search>div{display:flex;gap:6px;}.rt-editor-search input{min-width:0;flex:1;padding:9px 10px;border:1px solid #cdd9c2;border-radius:9px;background:#fffdf8;color:var(--ink);font-size:12px;}.rt-editor-search button{flex-shrink:0;width:auto;border:1px solid #cdd9c2;border-radius:9px;padding:8px;background:#e3edda;color:var(--ink);font-size:11px;cursor:pointer;}.rt-editor-search>small{display:block;margin-top:7px;font-size:10px;line-height:1.6;color:#6d7b66;}
+.rt-editor-dialog .rt-editor-dialog-foot .button{width:auto;flex:0 0 auto;min-width:0;min-height:40px;padding:10px 22px;font-size:12px;box-shadow:none;}.rt-editor-dialog .rt-editor-dialog-foot .text-button{flex:0 0 auto;white-space:nowrap;font-size:11px;}.rt-editor-dialog-foot>span{line-height:1.6;}
+@media(max-width:600px){.rt-editor-dialog .rt-editor-dialog-foot{gap:10px;}.rt-editor-dialog-foot>span{width:100%;}.rt-editor-dialog .rt-editor-dialog-foot .button{margin-left:auto;}}

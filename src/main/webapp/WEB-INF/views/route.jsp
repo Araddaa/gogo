@@ -19,8 +19,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
     <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
-    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-archive">
-    <script src="${ctx}/assets/js/place-reviews.js?v=20261002-archive" data-context="${ctx}" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-photos">
+    <script src="${ctx}/assets/js/place-reviews.js?v=20261002-photos" data-context="${ctx}" defer></script>
     <script src="${ctx}/assets/js/route-detail.js?v=20261002-search" defer></script>
     <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
     <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>

@@ -14,8 +14,8 @@
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261002-archive-pages">
-    <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-highlight" data-context="${pageContext.request.contextPath}" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261002-photos">
+    <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-photos" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261002-archive-pages" defer></script>

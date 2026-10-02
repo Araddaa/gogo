@@ -29,6 +29,12 @@ public final class ReviewRepository {
     private static Map<String,Object> row(ResultSet r,Long user)throws SQLException{
         var out=new LinkedHashMap<String,Object>();out.put("reviewId",r.getLong("REVIEW_ID"));out.put("nickname",r.getString("NICKNAME"));out.put("rating",r.getInt("RATING"));out.put("title",r.getString("TITLE"));out.put("content",r.getString("CONTENT"));out.put("updatedAt",r.getTimestamp("UPDATED_AT").toLocalDateTime().toString());out.put("mine",user!=null&&r.getLong("USER_ID")==user);return out;
     }
+    private static void photos(Connection c,Map<String,Object> review)throws SQLException{
+        var ids=new ArrayList<Long>();try(var s=c.prepareStatement("SELECT PHOTO_ID FROM PLACE_REVIEW_PHOTO WHERE REVIEW_ID=? ORDER BY PHOTO_ID")){s.setLong(1,(Long)review.get("reviewId"));try(var r=s.executeQuery()){while(r.next())ids.add(r.getLong(1));}}review.put("photoIds",ids);
+    }
+    public byte[] photo(long id)throws SQLException{
+        try(var c=Database.open();var s=c.prepareStatement("SELECT p.IMAGE_DATA FROM PLACE_REVIEW_PHOTO p JOIN PLACE_REVIEW r ON r.REVIEW_ID=p.REVIEW_ID JOIN APP_USER u ON u.USER_ID=r.USER_ID JOIN TOURISM_PLACE t ON t.PLACE_ID=r.PLACE_ID WHERE p.PHOTO_ID=? AND u.IS_ACTIVE=1 AND t.IS_ACTIVE=1")){s.setLong(1,id);try(var r=s.executeQuery()){return r.next()?r.getBytes(1):null;}}
+    }
     public Map<String,Object> list(long placeId,Long user,String sort,int page)throws SQLException{
         String order=ReviewService.order(sort);
         try(var c=Database.open()){
@@ -37,15 +43,29 @@ public final class ReviewRepository {
             var items=new ArrayList<Map<String,Object>>();
             try(var s=c.prepareStatement("SELECT r.*,u.NICKNAME"+VISIBLE+" ORDER BY "+order+" LIMIT 6 OFFSET ?")){s.setLong(1,placeId);s.setInt(2,page*5);try(var r=s.executeQuery()){while(r.next())items.add(row(r,user));}}
             boolean more=items.size()>5;if(more)items.remove(5);
-            Object mine=null;
+            for(var item:items)photos(c,item);
+            Map<String,Object> mine=null;
             if(user!=null)try(var s=c.prepareStatement("SELECT r.*,u.NICKNAME"+VISIBLE+" AND r.USER_ID=?")){s.setLong(1,placeId);s.setLong(2,user);try(var r=s.executeQuery()){if(r.next())mine=row(r,user);}}
+            if(mine!=null)photos(c,mine);
             var out=new LinkedHashMap<String,Object>();out.put("count",count);out.put("average",average);out.put("items",items);out.put("mine",mine);out.put("hasMore",more);out.put("page",page);out.put("pageSize",5);out.put("totalPages",(count+4)/5);return out;
         }
     }
     public void save(long user,ReviewService.Draft draft)throws SQLException{
+        save(user,draft,null,List.of());
+    }
+    public void save(long user,ReviewService.Draft draft,List<Long> keep,List<byte[]> uploads)throws SQLException{
+        if(keep!=null&&(new HashSet<>(keep).size()!=keep.size()||keep.size()+uploads.size()>3))throw new ApiException(400,"사진은 최대 3장까지 첨부할 수 있어요.");
         try(var c=Database.open()){c.setAutoCommit(false);try{
             activeUser(c,user);place(c,draft.placeId());
-            try(var s=c.prepareStatement("INSERT INTO PLACE_REVIEW(PLACE_ID,USER_ID,RATING,TITLE,CONTENT) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE RATING=VALUES(RATING),TITLE=VALUES(TITLE),CONTENT=VALUES(CONTENT),UPDATED_AT=CURRENT_TIMESTAMP")){s.setLong(1,draft.placeId());s.setLong(2,user);s.setInt(3,draft.rating());s.setString(4,draft.title());s.setString(5,draft.content());s.executeUpdate();}c.commit();
+            try(var s=c.prepareStatement("INSERT INTO PLACE_REVIEW(PLACE_ID,USER_ID,RATING,TITLE,CONTENT) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE RATING=VALUES(RATING),TITLE=VALUES(TITLE),CONTENT=VALUES(CONTENT),UPDATED_AT=CURRENT_TIMESTAMP")){s.setLong(1,draft.placeId());s.setLong(2,user);s.setInt(3,draft.rating());s.setString(4,draft.title());s.setString(5,draft.content());s.executeUpdate();}
+            if(keep!=null){
+                long reviewId;try(var s=c.prepareStatement("SELECT REVIEW_ID FROM PLACE_REVIEW WHERE PLACE_ID=? AND USER_ID=? FOR UPDATE")){s.setLong(1,draft.placeId());s.setLong(2,user);try(var r=s.executeQuery()){r.next();reviewId=r.getLong(1);}}
+                var existing=new HashSet<Long>();try(var s=c.prepareStatement("SELECT PHOTO_ID FROM PLACE_REVIEW_PHOTO WHERE REVIEW_ID=?")){s.setLong(1,reviewId);try(var r=s.executeQuery()){while(r.next())existing.add(r.getLong(1));}}
+                if(!existing.containsAll(keep))throw new ApiException(400,"본인 후기의 사진만 유지할 수 있어요.");
+                try(var s=c.prepareStatement("DELETE FROM PLACE_REVIEW_PHOTO WHERE PHOTO_ID=? AND REVIEW_ID=?")){for(long photo:existing)if(!keep.contains(photo)){s.setLong(1,photo);s.setLong(2,reviewId);s.addBatch();}s.executeBatch();}
+                try(var s=c.prepareStatement("INSERT INTO PLACE_REVIEW_PHOTO(REVIEW_ID,IMAGE_DATA) VALUES(?,?)")){for(byte[] image:uploads){s.setLong(1,reviewId);s.setBytes(2,image);s.addBatch();}s.executeBatch();}
+            }
+            c.commit();
         }catch(SQLException|RuntimeException e){c.rollback();throw e;}}
     }
     public void delete(long user,long placeId,long reviewId)throws SQLException{

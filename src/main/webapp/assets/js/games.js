@@ -70,9 +70,15 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         const el = document.createElement(tag); el.className = className;
         if (text !== undefined) el.textContent = text; return el;
     }
-    function areas() {
+    function provinces() {
         const c = bridge.getCondition();
         return bridge.getCatalog().provinces.filter(p => (!c.provinceCode || c.provinceCode === p.code) && !(c.excludedProvinceCodes || []).includes(p.code));
+    }
+    function districtMode() { return Boolean(bridge.getCondition().provinceCode); }
+    function wheelSlices() {
+        if (!districtMode()) return provinces();
+        const province = bridge.getCondition().provinceCode;
+        return (bridge.getCatalog().districts || []).filter(d => d.provinceCode === province).slice().sort((a, b) => a.code.localeCompare(b.code));
     }
     function tone(frequency = 520, length = .055) {
         if (!sound || document.hidden) return;
@@ -109,7 +115,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         $$('[data-calm]').forEach(b => { b.setAttribute('aria-pressed', calm); b.textContent = calm ? '동작 줄임 ON' : '동작 줄이기'; b.disabled = locked || wheelPhase === 'spinning'; });
     }
     function sync() {
-        const allowed = areas(), loaded = bridge.isReady();
+        const allowed = current === 'roulette' ? wheelSlices() : provinces(), loaded = bridge.isReady();
         $('#spin-wheel').disabled = locked || !loaded || !allowed.length;
         $$('.story-answer').forEach(b => { b.disabled = locked; });
         $('#quiz-back').disabled = locked || quizIndex === 0;
@@ -120,7 +126,8 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     }
     function available(feedback) {
         if (!bridge.isReady()) { $(feedback).textContent = '서버에 연결 중이에요. 잠시 후 다시 시도해 주세요.'; return false; }
-        if (!areas().length) { $(feedback).textContent = '남아 있는 지역이 없어요. 여행 조건에서 제외 지역을 바꿔주세요.'; return false; }
+        const slices = current === 'roulette' ? wheelSlices() : provinces();
+        if (!slices.length) { $(feedback).textContent = current === 'roulette' && districtMode() ? '이 시·도에서 돌릴 시·군·구가 없어요. 여행 조건을 바꿔주세요.' : '남아 있는 지역이 없어요. 여행 조건에서 제외 지역을 바꿔주세요.'; return false; }
         return true;
     }
     async function play(feedback, task) {
@@ -141,7 +148,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     }
     function reveal(next) {
         const summary = next.gameSummary, top = next.candidates[0];
-        const province = summary.provinceName || top.provinceName || '새로운 여행';
+        const province = summary.districtName || summary.provinceName || top.provinceName || '새로운 여행';
         let title = province + ', 도착!', description = '당신의 다음 목적지가 정해졌어요.', symbol = '↗';
         if (next.gameType === 'TAROT') { title = summary.cardName; description = cardArt[summary.cardId]?.[1] || '오늘의 카드가 이끄는 여행'; symbol = cardArt[summary.cardId]?.[0] || '✧'; }
         const isMbti = next.gameType === 'MBTI';
@@ -178,14 +185,27 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         if (!dialog.open) dialog.showModal();
         $('#game-reveal-go').focus();
     }
+    function sliceName(name) {
+        const local = String(name).replace(/^.+시\s+/, '');
+        return local || name;
+    }
     function renderWheel(provinces) {
         wheelAreas = provinces; const total = provinces.length, wheel = $('#wheel'); wheel.replaceChildren();
+        const spoke = districtMode();
+        wheel.classList.toggle('spoke-labels', spoke);
+        wheel.style.setProperty('--count', total || 1);
         provinces.forEach((p, i) => {
-            const label = element('span', 'wheel-label', p.name); label.style.setProperty('--angle', ((i + .5) * 360 / total) + 'deg'); wheel.append(label);
+            const label = element('span', 'wheel-label');
+            label.style.setProperty('--angle', ((i + .5) * 360 / total) + 'deg');
+            label.setAttribute('aria-label', p.name);
+            if (spoke) label.append(element('b', '', sliceName(p.name)));
+            else label.textContent = p.name;
+            wheel.append(label);
         });
         wheel.style.background = total ? 'conic-gradient(' + provinces.map((_, i) => colors[i % colors.length] + ' ' + i * 360 / total + 'deg ' + (i + 1) * 360 / total + 'deg').join(',') + ')' : '#e6ded0';
         wheel.classList.toggle('many-regions', total > 10);
-        $('#wheel-count').textContent = total + ' DESTINATIONS';
+        wheel.classList.toggle('dense-regions', total > 22);
+        $('#wheel-count').textContent = total + (districtMode() ? ' DISTRICTS' : ' DESTINATIONS');
         $('#wheel-regions').textContent = total ? provinces.map(p => p.name).join(' · ') : '여행 조건에서 지역을 다시 선택해 주세요.';
     }
     function paintWheel() {
@@ -197,9 +217,12 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         lastWheelIndex = index;
     }
     function resetWheel() {
-        stopFrame(); wheelPhase = 'idle'; completed = null; rotation = 0; renderWheel(areas()); paintWheel();
-        $('#roulette-destination').textContent = '어디든 좋아!'; $('#roulette-phase').textContent = 'FEELING LUCKY?';
-        $('#roulette-feedback').textContent = '행운의 여행 티켓이 기다리고 있어요.'; $('#spin-wheel').textContent = '룰렛 돌리기 ↻';
+        stopFrame(); wheelPhase = 'idle'; completed = null; rotation = 0; renderWheel(wheelSlices()); paintWheel();
+        $('#roulette-destination').textContent = districtMode() ? '어디로 갈까!' : '어디든 좋아!'; $('#roulette-phase').textContent = 'FEELING LUCKY?';
+        $('#roulette-feedback').textContent = districtMode() ? '고른 시·도 안의 시·군·구를 돌립니다. 추천은 당첨 지역과 인접한 곳까지예요.' : '행운의 여행 티켓이 기다리고 있어요.';
+        const disclaimer = $('#screen-roulette .arcade-disclaimer');
+        if (disclaimer) disclaimer.innerHTML = districtMode() ? '고른 시·도 안의 시·군·구를 같은 확률로 추첨해요.<br>추천은 당첨 지역과 맞닿은 곳까지예요.' : '지역은 같은 확률로 무작위 추첨해요.<br>STOP 버튼은 감속을 시작합니다.';
+        $('#spin-wheel').textContent = '룰렛 돌리기 ↻';
         $('.wheel-machine').classList.remove('spinning'); sync();
     }
     function spin() {
@@ -216,8 +239,9 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
             play('#roulette-feedback', async signal => {
                 $('#spin-wheel').textContent = '행운의 티켓을 뽑고 있어요…'; $('#roulette-feedback').textContent = '잠시만요, 여행지를 확인하고 있어요.';
                 const outcome = await bridge.spin(); signal.throwIfAborted();
-                const eligible = bridge.getCatalog().provinces.filter(p => outcome.candidateProvinceCodes.includes(p.code));
-                const index = eligible.findIndex(p => p.code === outcome.provinceCode);
+                const local = Array.isArray(outcome.candidateDistricts);
+                const eligible = local ? outcome.candidateDistricts : bridge.getCatalog().provinces.filter(p => outcome.candidateProvinceCodes.includes(p.code));
+                const index = eligible.findIndex(p => p.code === (local ? outcome.districtCode : outcome.provinceCode));
                 if (index < 0) throw new Error('지역 정보가 바뀌었어요. 새로고침 후 다시 시도해 주세요.');
                 renderWheel(eligible); stopFrame(); wheelPhase = 'stopping'; $('#roulette-phase').textContent = 'SLOWING DOWN…';
                 $('#roulette-feedback').textContent = '두근두근… 바늘이 멈추는 곳은?';
@@ -232,7 +256,9 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
                     }; frame = requestAnimationFrame(decelerate);
                 });
                 rotation = end; paintWheel(); wheelPhase = 'done'; $('.wheel-machine').classList.remove('spinning');
-                $('#roulette-phase').textContent = 'YOUR TICKET IS READY'; $('#roulette-feedback').textContent = outcome.provinceName + ' 당첨! 여행지를 연결하고 있어요.';
+                const won = outcome.districtName || outcome.provinceName;
+                $('#roulette-phase').textContent = 'YOUR TICKET IS READY';
+                $('#roulette-feedback').textContent = local ? won + ' 당첨! 인접한 곳까지 여행지를 연결하고 있어요.' : won + ' 당첨! 여행지를 연결하고 있어요.';
                 const next = await bridge.recommend('ROULETTE', { rouletteToken: outcome.rouletteToken }); signal.throwIfAborted();
                 await pause(650, signal); $('#spin-wheel').textContent = '게임 결과 다시 보기 →'; return next;
             });
@@ -283,7 +309,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         });
     }
     function refresh() {
-        if (wheelPhase === 'idle') renderWheel(areas()); sync();
+        if (wheelPhase === 'idle') renderWheel(wheelSlices()); sync();
     }
     function resetCurrent() {
         completed = null;

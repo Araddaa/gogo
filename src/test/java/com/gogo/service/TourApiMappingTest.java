@@ -63,6 +63,6 @@ class TourApiMappingTest {
 
     private static RecommendationService.Ranked ranked(long id, double value, boolean eatery, double tie) {
         var c = new RecommendationService.Candidate(id, 1, "서울", "11", "서울", "장소" + id, "", 37.5, 127, List.of("FOOD"), (int) value, List.of(), Map.of(), "V", null, null);
-        return new RecommendationService.Ranked(c, value, eatery, tie);
+        return new RecommendationService.Ranked(c, value, eatery, tie, false);
     }
 }

@@ -26,6 +26,14 @@ public final class DartGame {
 
     /** 조준한 지점으로 한 발. lucky면 조준 없이 허용된 육지 아무 곳에나 꽂힌다. */
     public DartTicket throwDart(DartRound round, DartPassport passport, double aimX, double aimY, boolean lucky, Set<String> allowed, Random random) {
+        return throwDart(round, passport, aimX, aimY, lucky, allowed, random, 1);
+    }
+
+    /**
+     * zoom은 고른 시·도를 지도 칸에 확대했을 때의 배율. 손 떨림은 화면에서 비슷한 크기가 되도록 그 배율로 나눈다.
+     * 전국 지도는 1이라 예전과 같다.
+     */
+    public DartTicket throwDart(DartRound round, DartPassport passport, double aimX, double aimY, boolean lucky, Set<String> allowed, Random random, double zoom) {
         if (round.isFinished()) throw new IllegalStateException("No darts left");
         DartBoard.Hit hit;
         if (lucky) {
@@ -34,8 +42,9 @@ public final class DartGame {
         } else {
             if (!Double.isFinite(aimX) || !Double.isFinite(aimY) || aimX < 0 || aimY < 0 || aimX > board.getWidth() || aimY > board.getHeight())
                 throw new IllegalArgumentException("지도 안쪽을 조준해 주세요.");
-            double x = clamp(aimX + random.nextGaussian() * HAND_SHAKE, 0, board.getWidth());
-            double y = clamp(aimY + random.nextGaussian() * HAND_SHAKE, 0, board.getHeight());
+            double shake = HAND_SHAKE / Math.max(1, zoom);
+            double x = clamp(aimX + random.nextGaussian() * shake, 0, board.getWidth());
+            double y = clamp(aimY + random.nextGaussian() * shake, 0, board.getHeight());
             hit = board.locate(x, y);
         }
         DartTicket ticket = ticket(round.nextNumber(), hit, allowed);

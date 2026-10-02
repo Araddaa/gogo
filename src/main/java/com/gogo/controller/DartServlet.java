@@ -56,7 +56,8 @@ public class DartServlet extends HttpServlet {
                 try {
                     boolean lucky = "1".equals(req.getParameter("lucky"));
                     double x = lucky ? 0 : number(req.getParameter("x")), y = lucky ? 0 : number(req.getParameter("y"));
-                    synchronized (session) { ticket = game.throwDart(round, passport(session), x, y, lucky, DartGame.allowedProvinces(condition(session)), random); }
+                    var focus = board.focus(provinceCode(condition(session)));
+                    synchronized (session) { ticket = game.throwDart(round, passport(session), x, y, lucky, DartGame.allowedProvinces(condition(session)), random, focus == null ? 1 : focus.scale()); }
                 } catch (IllegalArgumentException | IllegalStateException e) { fail(req, resp, fetch, 400, e.getMessage()); return; }
                 if (!fetch) { session.setAttribute(FLASH, ticket.getMessage()); resp.sendRedirect(req.getContextPath() + "/dart"); return; }
                 prepare(req, session);
@@ -110,6 +111,7 @@ public class DartServlet extends HttpServlet {
         Set<String> picked = new HashSet<>();
         for (DartTicket t : round.getTickets()) if (t.isHit()) picked.add(t.getCode());
         req.setAttribute("board", board);
+        req.setAttribute("focus", board.focus(provinceCode(condition(session))));
         req.setAttribute("allowed", allowedMap);
         req.setAttribute("allowedCount", allowed.size());
         req.setAttribute("picked", picked);
@@ -147,6 +149,11 @@ public class DartServlet extends HttpServlet {
     }
     private static JsonObject condition(HttpSession session) {
         return session.getAttribute("tripCondition") instanceof JsonObject condition ? condition : new JsonObject();
+    }
+    /** 여행 조건에서 하나만 고른 시·도. 전국이면 빈 문자열. */
+    private static String provinceCode(JsonObject condition) {
+        if (condition == null || !condition.has("provinceCode") || condition.get("provinceCode").isJsonNull()) return "";
+        return condition.get("provinceCode").getAsString();
     }
     private static double number(String value) {
         try { return Double.parseDouble(Objects.toString(value, "")); }

@@ -12,7 +12,8 @@ import java.util.*;
 public final class RecommendationService {
     public record Candidate(long placeId,long regionId,String regionName,String provinceCode,String provinceName,String name,String address,double latitude,double longitude,List<String> themes,Integer score,List<String> reasons,Map<String,String> source,String tagMappingVersion,String imageUrl,String imageCopyrightCode){}
     public record Result(String algorithmVersion,String resultToken,String gameType,Map<String,Object> gameSummary,List<Candidate> candidates,String emptyReason,JsonObject tripCondition,Map<String,Integer> appliedPreference,String tarotMapVersion,String mbtiMapVersion,long createdAt,List<Candidate> worldcupCandidates){}
-    public record Spin(String token,Long regionId,String provinceCode,long expiresAt){}
+    public record Spin(String token,Long regionId,String provinceCode,String districtCode,long expiresAt){}
+    public record WheelSlice(String code,String name,String provinceCode){}
     public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
     /** Accept only a server-recommended place; never trust candidate details from the browser. */
     public static Result worldcupWinner(Result original,long placeId) {
@@ -30,16 +31,16 @@ public final class RecommendationService {
         return new Result(original.algorithmVersion(),original.resultToken(),original.gameType(),summary,List.of(winner),null,
             original.tripCondition(),original.appliedPreference(),original.tarotMapVersion(),original.mbtiMapVersion(),original.createdAt(),List.of(winner));
     }
-    /** 점수(value)가 같으면 tie(요청마다 새 난수)로 섞는다. 3만 곳 중 동점이 많아 ID 순으로 자르면 매번 같은 곳만 나온다. */
-    record Ranked(Candidate candidate,double value,boolean eatery,double tie){}
+    /** 점수(value)가 같으면 tie(요청마다 새 난수)로 섞는다. 3만 곳 중 동점이 많아 ID 순으로 자르면 매번 같은 곳만 나온다. home은 룰렛 당첨 시·군·구. */
+    record Ranked(Candidate candidate,double value,boolean eatery,double tie,boolean home){}
     static final int LIMIT=12, EATERY_CAP=3;
     /** 다트 지점 근처 가산점이 0이 되는 거리(km). */
     static final double NEAR_RANGE_KM=60;
 
-    /** 점수 순으로 limit곳을 고르되 음식점·카페는 eateryCap곳까지만 넣는다 (음식·카페 테마를 고르면 제한 없음). */
+    /** 당첨 시·군·구를 먼저 채우고, 모자란 칸만 인접 지역으로 넣는다. 같은 칸 안에서는 점수 순이며 음식점·카페는 eateryCap곳까지다. */
     static List<Candidate> pick(List<Ranked> ranked,int limit,int eateryCap){
         List<Ranked> sorted=new ArrayList<>(ranked);
-        sorted.sort(Comparator.comparingDouble(Ranked::value).reversed().thenComparingDouble(Ranked::tie));
+        sorted.sort(Comparator.comparingInt((Ranked r)->r.home()?0:1).thenComparing(Comparator.comparingDouble(Ranked::value).reversed()).thenComparingDouble(Ranked::tie));
         List<Candidate> out=new ArrayList<>();int eateries=0;
         for(Ranked r:sorted){
             if(out.size()>=limit)break;
@@ -77,21 +78,40 @@ public final class RecommendationService {
         return new Context(condition,preference,places);
     }
 
+    /** 여행 조건에 시·도가 있으면 그 안의 시·군·구, 전국이면 시·도 룰렛. */
+    public List<WheelSlice> districts(List<Place> places){
+        Map<String,WheelSlice> seen=new LinkedHashMap<>();
+        DartBoard board=DartBoard.get();
+        for(Place p:places){
+            DartBoard.District district=board.locatePlace(p.latitude(),p.longitude(),p.provinceCode());
+            if(district==null)continue;
+            seen.putIfAbsent(district.getCode(),new WheelSlice(district.getCode(),district.wheelName(),district.getProvinceCode()));
+        }
+        return seen.values().stream().sorted(Comparator.comparing(WheelSlice::code)).toList();
+    }
+
     public Map<String,Object> spin(JsonObject body,HttpSession session)throws SQLException{
         Context context=context(body,session);
         if(context.places().isEmpty())throw new ApiException(422,"선택한 조건에 맞는 지역이 없어요. 여행 조건을 변경해 주세요.");
         String scope=Json.string(body,"spinScope","DISTRICT");
+        String selected=Json.string(context.condition(),"provinceCode","");
         var random=new java.security.SecureRandom();
         Spin spin;Map<String,Object> out=new LinkedHashMap<>();
-        if(scope.equals("PROVINCE")){
-            var codes=context.places().stream().map(Place::provinceCode).distinct().toList();
+        if(!selected.isEmpty()){
+            List<WheelSlice> slices=districts(context.places());
+            if(slices.isEmpty())throw new ApiException(422,"선택한 시·도에서 돌릴 시·군·구를 찾지 못했어요. 여행 조건을 변경해 주세요.");
+            WheelSlice picked=slices.get(random.nextInt(slices.size()));
+            spin=new Spin(UUID.randomUUID().toString(),null,selected,picked.code(),System.currentTimeMillis()+600_000);
+            out.put("spinScope","DISTRICT");out.put("provinceCode",selected);out.put("districtCode",picked.code());out.put("districtName",picked.name());out.put("candidateDistricts",slices);
+        }else if(scope.equals("PROVINCE")){
+            var codes=context.places().stream().map(Place::provinceCode).distinct().sorted().toList();
             String code=codes.get(random.nextInt(codes.size()));
-            spin=new Spin(UUID.randomUUID().toString(),null,code,System.currentTimeMillis()+600_000);
+            spin=new Spin(UUID.randomUUID().toString(),null,code,null,System.currentTimeMillis()+600_000);
             out.put("provinceCode",code);out.put("provinceName",NationalAreas.name(code));out.put("candidateProvinceCodes",codes);
         }else if(scope.equals("DISTRICT")){
             var regions=context.places().stream().map(Place::regionId).distinct().toList();
             long region=regions.get(random.nextInt(regions.size()));
-            spin=new Spin(UUID.randomUUID().toString(),region,null,System.currentTimeMillis()+600_000);
+            spin=new Spin(UUID.randomUUID().toString(),region,null,null,System.currentTimeMillis()+600_000);
             out.put("regionId",region);out.put("candidateRegionIds",regions);
         }else throw new ApiException(400,"룰렛 지역 범위를 확인해 주세요.");
         session.setAttribute("rouletteSpin",spin);out.put("rouletteToken",spin.token());
@@ -102,7 +122,7 @@ public final class RecommendationService {
         String game=Json.string(body,"gameType","");
         if(!Set.of("DART","ROULETTE","TAROT","MBTI").contains(game))throw new ApiException(400,"게임을 선택해 주세요.");
         Context context=context(body,session);JsonObject payload=Json.object(body,"gamePayload");
-        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null,nearRadius=null;
+        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;String districtCode=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null,nearRadius=null;
         Map<String,Object> summary=new LinkedHashMap<>();summary.put("gameType",game);
         List<Map<String,Object>> tarotCards=null;
         if(game.equals("DART")){
@@ -134,7 +154,7 @@ public final class RecommendationService {
         }else if(game.equals("ROULETTE")){
             Object value=session.getAttribute("rouletteSpin");String token=Json.string(payload,"rouletteToken","");
             if(!(value instanceof Spin spin)||spin.expiresAt()<System.currentTimeMillis()||!spin.token().equals(token))throw new ApiException(409,"룰렛 결과가 만료됐어요. 다시 돌려 주세요.");
-            region=((Spin)value).regionId();selectedProvince=((Spin)value).provinceCode();
+            region=((Spin)value).regionId();selectedProvince=((Spin)value).provinceCode();districtCode=((Spin)value).districtCode();
         }else if(game.equals("TAROT")&&payload.has("readingId")){
             // 78장 타로(/tarot): 세 장은 브라우저가 아니라 세션의 리딩에서 다시 읽는다.
             synchronized(session){
@@ -157,6 +177,14 @@ public final class RecommendationService {
         if((game.equals("TAROT")||game.equals("MBTI"))&&payload.has("regionId")&&!payload.get("regionId").isJsonNull())region=Json.positiveId(payload,"regionId");
         if(region!=null){long requested=region;if(places().stream().noneMatch(p->p.regionId()==requested))throw new ApiException(400,"지원되는 지역을 선택해 주세요.");summary.put("regionId",region);}
         if(selectedProvince!=null){summary.put("provinceCode",selectedProvince);summary.put("provinceName",NationalAreas.name(selectedProvince));}
+        Set<String> nearbyDistricts=null;String winningDistrict=null;
+        if(districtCode!=null){
+            DartBoard board=DartBoard.get();
+            nearbyDistricts=board.neighborhood(districtCode);
+            if(nearbyDistricts.isEmpty())throw new ApiException(409,"룰렛 결과가 만료됐어요. 다시 돌려 주세요.");
+            winningDistrict=board.district(districtCode).map(DartBoard.District::wheelName).orElse("");
+            summary.put("districtCode",districtCode);summary.put("districtName",winningDistrict);summary.put("spinScope","DISTRICT");
+        }
         TarotSlmService.Outcome slm=null;
         if(tarotCards!=null){
             Long requested=region;
@@ -179,6 +207,11 @@ public final class RecommendationService {
         for(Place p:context.places()){
             if(region!=null&&p.regionId()!=region)continue;
             if(selectedProvince!=null&&nearRadius==null&&!selectedProvince.equals(p.provinceCode()))continue;
+            DartBoard.District here=null;
+            if(nearbyDistricts!=null){
+                here=DartBoard.get().locatePlace(p.latitude(),p.longitude(),p.provinceCode());
+                if(here==null||!nearbyDistricts.contains(here.getCode()))continue;
+            }
             Double g=null;
             if(!gameThemes.isEmpty()){long matches=p.themes().stream().filter(gameThemes::contains).count();if(matches==0)continue;g=matches/(double)gameThemes.size();}
             if(pointLat!=null){double distance=TravelRules.distanceKm(pointLat,pointLng,p.latitude(),p.longitude());if(distance>radius)continue;g=Math.max(0,1-distance/radius);}
@@ -194,11 +227,19 @@ public final class RecommendationService {
             if(!gameThemes.isEmpty())reasons.add("게임에서 발견한 "+String.join("·",gameThemes.stream().map(TravelRules.LABELS::get).toList())+" 테마와 이어져요.");
             if(nearKm!=null)reasons.add("다트가 꽂힌 곳에서 약 "+(nearKm<1?"1km 이내":Math.round(nearKm)+"km")+" 떨어져 있어요.");
             if(slm!=null&&slm.reasons().containsKey(p.placeId()))reasons.add(0,slm.reasons().get(p.placeId()));
-            if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");if(selectedProvince!=null&&selectedProvince.equals(p.provinceCode()))reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
-            Candidate candidate=new Candidate(p.placeId(),p.regionId(),p.regionName(),p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion(),p.imageUrl(),p.imageCopyrightCode());
+            if(here!=null){
+                String particle=winningDistrict.endsWith("군")?"과":"와";
+                reasons.add(here.getCode().equals(districtCode)?"당첨된 "+winningDistrict+" 안에 있어요.":"당첨된 "+winningDistrict+particle+" 인접한 "+here.wheelName()+"이에요.");
+            }
+            else if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");
+            else if(selectedProvince!=null&&selectedProvince.equals(p.provinceCode()))reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");
+            if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
+            boolean home=here!=null&&here.getCode().equals(districtCode);
+            String areaName=here!=null?here.wheelName():p.regionName();
+            Candidate candidate=new Candidate(p.placeId(),p.regionId(),areaName,p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion(),p.imageUrl(),p.imageCopyrightCode());
             double rankValue=hasPreference?score.doubleValue():(g==null?0:g);
             if(slm!=null&&slm.primaryPlaceIds().contains(p.placeId()))rankValue+=10000-slm.primaryPlaceIds().indexOf(p.placeId())*1000;
-            ranked.add(new Ranked(candidate,rankValue,p.eatery(),random.nextDouble()));
+            ranked.add(new Ranked(candidate,rankValue,p.eatery(),random.nextDouble(),home));
         }
         String theme=Json.string(context.condition(),"theme","");
         List<Candidate> candidates=pick(ranked,LIMIT,theme.equals("FOOD")||theme.equals("CAFE")?LIMIT:EATERY_CAP);

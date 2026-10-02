@@ -1,0 +1,59 @@
+/* 보관함 '나의 여행 지도' (travel-map.js). 다녀온 시·군·구는 색칠하고 도장을 찍는다. */
+.travel-map { margin:0 0 34px; padding:26px; border:1px solid var(--ink); border-radius:30px; background:#fff; box-shadow:6px 6px 0 var(--lime); }
+.tm-head { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+.tm-head h2 { margin-bottom:8px; font-size:26px; }
+.tm-head p { margin:0; color:var(--muted); font-size:13px; line-height:1.6; }
+.tm-stats { display:flex; gap:22px; }
+.tm-stats div { display:flex; align-items:baseline; gap:6px; }
+.tm-stats b { font-size:34px; line-height:1; }
+.tm-stats small { color:var(--muted); font-size:12px; }
+.tm-progress { height:8px; margin:18px 0 20px; border-radius:99px; background:var(--line); overflow:hidden; }
+.tm-progress span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg, var(--green), var(--lime)); transition:width .5s ease; }
+
+.tm-body { display:grid; grid-template-columns:minmax(0, 1fr) 280px; gap:22px; align-items:start; }
+.tm-map { position:relative; min-height:240px; border-radius:20px; background:#eaf3f2; overflow:hidden; }
+.tm-loading { margin:0; padding:100px 0; text-align:center; color:var(--muted); font-size:13px; }
+.tm-svg { display:block; width:100%; height:auto; max-height:70vh; margin:0 auto; }
+.tm-svg path, .tm-svg rect, .tm-svg circle { vector-effect:non-scaling-stroke; }
+.tm-foreign path { fill:#f1efe6; stroke:#c9c5b6; stroke-width:.6; }
+.tm-districts path { fill:#fbfaf5; stroke:#b9c2bc; stroke-width:.5; cursor:pointer; transition:fill .2s; }
+.tm-districts path:hover { fill:#eef9cf; }
+.tm-districts path.visited { fill:var(--lime); stroke:#7c9a2e; }
+.tm-districts path.visited.manual-only { fill:#cfe3ff; stroke:#6c8fd6; }
+.tm-districts path.selected { stroke:var(--ink); stroke-width:2; }
+.tm-inset { fill:none; stroke:#9aa39c; stroke-width:1; stroke-dasharray:4 3; }
+.tm-inset-label { fill:#7b827b; font-size:16px; }
+
+.tm-side { display:flex; flex-direction:column; gap:14px; }
+.tm-search label { display:block; margin-bottom:8px; font-size:12px; font-weight:700; }
+.tm-search div { display:flex; gap:8px; }
+.tm-search input { flex:1; min-width:0; min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:99px; background:var(--paper); }
+.tm-search input:focus { outline:2px solid var(--ink); outline-offset:1px; }
+.tm-search .button { min-height:44px; padding:0 16px; gap:0; white-space:nowrap; }
+.tm-status { min-height:1.2em; margin:0; font-size:12px; color:#2f6f55; line-height:1.5; }
+.tm-status:empty { display:none; }
+.tm-detail { padding:16px; border:1px dashed var(--line); border-radius:18px; background:var(--paper); }
+.tm-detail-head small { color:var(--muted); font-size:11px; }
+.tm-detail-head h3 { margin:2px 0 8px; font-size:20px; }
+.tm-detail-note, .tm-hint { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.5; }
+.tm-hint { margin:0; }
+.tm-trips { margin:0 0 12px; padding-left:18px; font-size:13px; line-height:1.7; }
+.tm-action { width:100%; min-height:42px; gap:0; }
+.tm-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; color:var(--muted); font-size:11px; }
+.tm-legend li { display:flex; align-items:center; gap:6px; }
+.tm-legend i { width:14px; height:14px; border:1px solid; border-radius:4px; }
+.tm-legend i.trip { background:var(--lime); border-color:#7c9a2e; }
+.tm-legend i.manual { background:#cfe3ff; border-color:#6c8fd6; }
+
+@media (max-width: 860px) {
+    .travel-map { padding:20px; border-radius:24px; }
+    .tm-body { grid-template-columns:1fr; }
+    .tm-stats b { font-size:28px; }
+}
+
+
+/* 보관함 위쪽 '나의 여행 지도' 버튼과 지도 닫기 버튼 */
+.tm-hero-row { display:flex; align-items:center; gap:18px 32px; flex-wrap:wrap; }
+.tm-open { min-height:56px; margin-left:8px; }
+.tm-close { align-self:center; width:38px; height:38px; border:1px solid var(--line); border-radius:50%; color:var(--muted); font-size:14px; }
+.tm-close:hover { border-color:var(--ink); color:var(--ink); }

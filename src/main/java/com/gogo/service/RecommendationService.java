@@ -102,7 +102,7 @@ public final class RecommendationService {
         String game=Json.string(body,"gameType","");
         if(!Set.of("DART","ROULETTE","TAROT","MBTI").contains(game))throw new ApiException(400,"게임을 선택해 주세요.");
         Context context=context(body,session);JsonObject payload=Json.object(body,"gamePayload");
-        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null;
+        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null,nearRadius=null;
         Map<String,Object> summary=new LinkedHashMap<>();summary.put("gameType",game);
         List<Map<String,Object>> tarotCards=null;
         if(game.equals("DART")){
@@ -123,6 +123,11 @@ public final class RecommendationService {
                 try{pointLat=payload.get("latitude").getAsDouble();pointLng=payload.get("longitude").getAsDouble();radius=payload.get("radiusKm").getAsDouble();}
                 catch(RuntimeException e){throw new ApiException(400,"좌표와 반경을 확인해 주세요.");}
                 if(!NationalAreas.validCoordinates(pointLat,pointLng)||(radius!=5&&radius!=10))throw new ApiException(400,"국내 좌표와 5km 또는 10km 반경을 선택해 주세요.");
+                 if(payload.has("radiusKm")){
+                    try{nearRadius=payload.get("radiusKm").getAsDouble();}catch(RuntimeException e){throw new ApiException(400,"추천 반경을 확인해 주세요.");}
+                    if(nearLat==null||(nearRadius!=10&&nearRadius!=20))throw new ApiException(400,"다트 지점과 10km 또는 20km 반경이 필요해요.");
+                    summary.put("radiusKm",nearRadius);
+                }
                 if(!travel.containsPoint(pointLat,pointLng))throw new ApiException(422,"행정 경계가 확인된 지점만 선택할 수 있어요. 지역 선택을 이용해 주세요.");
                 summary.put("latitude",pointLat);summary.put("longitude",pointLng);summary.put("radiusKm",radius);
             }else throw new ApiException(400,"다트 모드를 확인해 주세요.");
@@ -173,19 +178,23 @@ public final class RecommendationService {
         var random=new java.util.SplittableRandom();
         for(Place p:context.places()){
             if(region!=null&&p.regionId()!=region)continue;
-            if(selectedProvince!=null&&!selectedProvince.equals(p.provinceCode()))continue;
+            if(selectedProvince!=null&&nearRadius==null&&!selectedProvince.equals(p.provinceCode()))continue;
             Double g=null;
             if(!gameThemes.isEmpty()){long matches=p.themes().stream().filter(gameThemes::contains).count();if(matches==0)continue;g=matches/(double)gameThemes.size();}
             if(pointLat!=null){double distance=TravelRules.distanceKm(pointLat,pointLng,p.latitude(),p.longitude());if(distance>radius)continue;g=Math.max(0,1-distance/radius);}
             Double nearKm=null;
-            if(nearLat!=null){nearKm=TravelRules.distanceKm(nearLat,nearLng,p.latitude(),p.longitude());g=Math.max(0,1-nearKm/NEAR_RANGE_KM);}
+            if(nearLat!=null){
+                nearKm=TravelRules.distanceKm(nearLat,nearLng,p.latitude(),p.longitude());
+                if(nearRadius!=null){if(nearKm>nearRadius)continue;g=Math.max(0,1-nearKm/nearRadius);}
+                else g=Math.max(0,1-nearKm/NEAR_RANGE_KM);
+            }
             double preference=TravelRules.preferenceScore(p.themes(),context.preference());Integer score=TravelRules.score(preference,g,hasPreference);
             List<String> reasons=new ArrayList<>();var liked=p.themes().stream().filter(t->context.preference().getOrDefault(t,0)>0).map(TravelRules.LABELS::get).toList();
             if(!liked.isEmpty())reasons.add(String.join("·",liked)+" 취향이 반영됐어요.");
             if(!gameThemes.isEmpty())reasons.add("게임에서 발견한 "+String.join("·",gameThemes.stream().map(TravelRules.LABELS::get).toList())+" 테마와 이어져요.");
             if(nearKm!=null)reasons.add("다트가 꽂힌 곳에서 약 "+(nearKm<1?"1km 이내":Math.round(nearKm)+"km")+" 떨어져 있어요.");
             if(slm!=null&&slm.reasons().containsKey(p.placeId()))reasons.add(0,slm.reasons().get(p.placeId()));
-            if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");if(selectedProvince!=null)reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
+            if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");if(selectedProvince!=null&&selectedProvince.equals(p.provinceCode()))reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
             Candidate candidate=new Candidate(p.placeId(),p.regionId(),p.regionName(),p.provinceCode(),p.provinceName(),p.name(),p.address(),p.latitude(),p.longitude(),p.themes(),score,reasons,Map.of("sourceCode",p.sourceCode(),"externalId",p.externalId()),p.tagMappingVersion(),p.imageUrl(),p.imageCopyrightCode());
             double rankValue=hasPreference?score.doubleValue():(g==null?0:g);
             if(slm!=null&&slm.primaryPlaceIds().contains(p.placeId()))rankValue+=10000-slm.primaryPlaceIds().indexOf(p.placeId())*1000;

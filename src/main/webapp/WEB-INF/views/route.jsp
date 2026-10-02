@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
-<c:set var="backUrl" value="${empty savedId ? ctx.concat('/#result') : ctx.concat('/#archive')}" />
+<c:set var="backUrl" value="${empty savedId and empty archiveToken ? ctx.concat('/#result') : ctx.concat('/#archive')}" />
 <!doctype html>
 <html lang="ko">
 <head>
@@ -12,13 +12,18 @@
     <title><c:out value="${empty route ? '여행 루트' : route.title}"/> · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/route.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261001-editor-modal">
     <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script src="${ctx}/assets/js/header.js" defer></script>
-    <script src="${ctx}/assets/js/route-map.js" defer></script>
+    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-archive">
+    <script src="${ctx}/assets/js/place-reviews.js?v=20261002-archive" data-context="${ctx}" defer></script>
+    <script src="${ctx}/assets/js/route-detail.js?v=20261002-reviews-compact" defer></script>
+    <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
+    <script src="${ctx}/assets/js/route-editor.js?v=20261001-editor-modal" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
@@ -30,13 +35,14 @@
     <nav aria-label="주 메뉴"><a href="${ctx}/#games">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
 </header>
 <main id="rt-main" class="rt-page" tabindex="-1">
-    <a class="text-button" href="${backUrl}">← ${empty savedId ? '추천 결과로' : '보관함으로'}</a>
+    <a class="text-button" href="${backUrl}">← ${empty savedId and empty archiveToken ? '추천 결과로' : '보관함으로'}</a>
     <button type="button" class="egg-trigger egg-route" data-egg="route" aria-label="작은 산책 발자국" title="지도 밖으로 한 걸음">↝</button>
 <c:choose>
 <c:when test="${not empty problem}">
     <section class="rt-empty">
         <span class="sticker">루트 준비 중</span>
         <h1><c:out value="${problem}"/></h1>
+        <c:if test="${not empty origin and not empty sourceKey}"><form method="post" action="${ctx}/route"><input type="hidden" name="_csrf" value="<c:out value='${csrf}'/>"><input type="hidden" name="sourceKey" value="<c:out value='${sourceKey}'/>"><button type="submit" name="clearOrigin" value="true" class="button secondary">출발지 설정 지우고 다시 보기</button></form></c:if>
         <a class="button primary" href="${ctx}/#games">게임으로 여행지 찾기 →</a>
     </section>
 </c:when>
@@ -50,6 +56,49 @@
         </ul>
     </div>
 
+    <section class="rt-journey-bar" aria-label="여행 출발지">
+        <div><span class="eyebrow">START YOUR TRIP</span><strong><c:out value="${empty origin ? '어디에서 출발하세요?' : origin.name}"/></strong><small>${empty origin ? '출발지를 정하면 첫 관광지까지의 이동도 반영해요.' : origin.departureText.concat(' 출발 · 이번 일정에만 사용')}</small></div>
+        <button type="button" class="button secondary" data-open-origin>${empty origin ? '출발지 설정' : '출발지 변경'} →</button>
+    </section>
+    <dialog id="rt-origin-dialog" class="rt-origin-dialog" aria-labelledby="rt-origin-title">
+        <button type="button" class="dialog-close" id="rt-origin-close" aria-label="출발지 설정 닫기">×</button>
+        <span class="eyebrow">WHERE DO WE START?</span><h2 id="rt-origin-title">여행의 시작점을 정해요.</h2>
+        <section id="rt-location-permission" class="rt-location-permission" aria-label="위치 권한 안내" aria-live="polite">
+            <strong>현재 위치로 출발지 정하기</strong>
+            <p id="rt-location-help">아래 버튼을 누른 뒤 브라우저 상단의 위치 요청에서 ‘허용’을 선택해주세요.</p>
+            <button type="button" id="rt-location-request" class="button secondary">위치 권한 요청하기</button>
+        </section>
+        <form id="rt-origin-form" method="post" action="${ctx}/route">
+            <input type="hidden" name="_csrf" value="<c:out value='${csrf}'/>">
+            <input type="hidden" name="sourceKey" value="<c:out value='${sourceKey}'/>">
+            <label>출발지 이름 <input name="originName" id="rt-origin-name" maxlength="80" value="<c:out value='${empty origin ? "출발지" : origin.name}'/>" required placeholder="집, 서울역 등"></label>
+            <label>출발시간 <input type="time" name="departureTime" value="${empty origin ? '09:00' : origin.departureText}" max="17:59" required></label>
+            <input type="hidden" id="rt-origin-lat" name="originLat" value="${origin.lat}">
+            <input type="hidden" id="rt-origin-lng" name="originLng" value="${origin.lng}">
+            <label class="rt-origin-check"><input type="checkbox" name="returnHome" ${origin.returnHome ? 'checked' : ''}> 마지막 날 출발지로 돌아오기</label>
+            <label>장거리 편도 이동시간 (분) <input type="number" name="intercityMinutes" min="0" max="1439" value="${origin.intercityMinutes}" placeholder="예: 360 = 6시간"></label>
+            <label class="rt-origin-check"><input type="checkbox" name="arrivalDayOnly" ${origin.arrivalDayOnly ? 'checked' : ''}> 첫날은 이동·휴식만, 다음 날 관광 시작</label>
+            <div class="rt-origin-actions"><button type="button" id="rt-origin-current" class="button secondary">현재 위치 사용</button><button type="submit" class="button primary">출발지 반영해서 다시 계산</button><button type="submit" name="clearOrigin" value="true" formnovalidate class="text-button">출발지 설정 지우기</button></div>
+            <p id="rt-origin-status" role="status">지도에서 출발지를 누르거나 현재 위치를 사용하세요. 이름 입력은 주소 검색이 아니에요.</p>
+            <div id="rt-origin-map" aria-label="출발지 선택 지도"></div>
+            <p class="micro">장거리 이동은 실제 기차·버스의 편도 소요시간을 분 단위로 입력할 수 있어요. 비워두면 추정해요. 늦게 도착하면 첫날을 이동일로 배정해요(여행 기간에 포함). 귀가도 입력한 편도 시간과 동일하게 가정하며, 미입력 시 추정해요. 위치는 세션에만 보관하며 DB에 저장하지 않아요.</p>
+        </form>
+    </dialog>
+    <button type="button" class="rt-editor-launch" id="rt-editor-open">커스텀 여행루트 짜기 <span>넓은 편집 화면에서 장소 추가 · 순서 변경 ↗</span></button>
+    <dialog class="rt-editor-dialog" id="rt-editor" aria-labelledby="rt-editor-title">
+        <header class="rt-editor-dialog-head"><div><span class="eyebrow">YOUR OWN JOURNEY</span><h2 id="rt-editor-title">나만의 여행 동선</h2></div><button type="button" id="rt-editor-close" class="text-button" aria-label="동선 편집 닫기">닫기 ×</button></header>
+        <form id="rt-editor-form" method="post" action="${ctx}/route">
+            <input type="hidden" name="_csrf" value="<c:out value='${csrf}'/>"><input type="hidden" name="sourceKey" value="<c:out value='${sourceKey}'/>">
+            <input type="hidden" name="placeIds" id="rt-editor-ids" value="<c:out value='${customIds}'/>">
+            <div class="rt-editor-top"><p>장소를 끌어 넣고 방문 순서를 바꿔보세요.</p><button type="button" class="text-button" data-open-origin>출발지 ${empty origin ? '설정' : '변경'} ↗</button></div>
+            <div class="rt-editor-workspace">
+                <section class="rt-editor-candidates"><h3>더 넣고 싶은 여행지</h3><div class="rt-editor-pool-scroll" id="rt-editor-pool-scroll"><div id="rt-editor-pool"></div><p id="rt-editor-pool-empty" hidden>추천 후보를 모두 넣었어요. 장소를 빼면 여기에서 다시 추가할 수 있어요.</p></div></section>
+                <section class="rt-editor-sidebar"><h3>내 방문 순서 <small>여기로 끌어 넣기</small></h3><div id="rt-editor-order" aria-label="여행지 끌어 넣기"></div><p id="rt-editor-status" role="status"></p></section>
+                <section class="rt-editor-visual"><h3>동선 미리보기</h3><div id="rt-editor-map" aria-label="편집한 방문 순서 미리보기 지도"></div><p class="rt-editor-map-note">번호는 방문 순서 · 점선은 실제 경로가 아닌 미리보기예요.</p></section>
+            </div>
+            <footer class="rt-editor-dialog-foot"><span>계산 버튼을 눌러야 일정에 반영돼요.</span><button class="text-button" type="submit" name="action" value="resetEdit" formnovalidate>자동 동선으로 복원</button><button class="button primary" type="submit" name="action" value="edit">이 순서로 동선 계산 →</button></footer>
+        </form>
+    </dialog>
     <div class="rt-layout">
         <section class="rt-map-card" aria-labelledby="rt-map-title">
             <div class="rt-map-head">
@@ -69,10 +118,12 @@
                 <g class="rt-lines">
                     <c:remove var="prev"/>
                     <c:forEach items="${route.days}" var="day">
+                        <c:if test="${not empty day.stops}">
                         <c:set var="first" value="${day.stops[0]}"/>
                         <c:if test="${not empty prev}"><line class="rt-overnight" x1="${prev.x}" y1="${prev.y}" x2="${first.x}" y2="${first.y}"/></c:if>
                         <polyline class="rt-line" points="${day.points}" style="stroke:${day.color}"/>
                         <c:set var="prev" value="${day.stops[fn:length(day.stops) - 1]}"/>
+                        </c:if>
                     </c:forEach>
                 </g>
                 <g class="rt-pins">
@@ -93,7 +144,7 @@
             <p class="rt-map-note">
                 <c:choose>
                     <c:when test="${routingPaused and roadCount == 0}">길찾기 서버가 지금 응답하지 않아 이번에는 직선과 추정 시간으로 보여줘요. 몇 분 뒤 다시 열면 실제 도로·도보 경로로 바뀌어요.</c:when>
-                    <c:otherwise>도로 경로 ${roadCount}구간 · 도보 경로 ${footCount}구간을 실제 길로 받았어요. 받지 못한 구간은 직선으로 그려요.</c:otherwise>
+                    <c:otherwise>도로 경로 ${roadCount}구간 · 도보 경로 ${footCount}구간을 받았어요. 미확인 구간의 점선은 위치 연결 표시이며 걸을 수 있는 길이 아니에요. 도보 모드에서는 확인된 보행 경로만 보여요.</c:otherwise>
                 </c:choose>
                 지도 © OpenStreetMap 기여자, 길찾기 OSRM(FOSSGIS).
             </p>
@@ -103,15 +154,16 @@
             <c:forEach items="${route.days}" var="day">
                 <section class="rt-day" style="--day:${day.color}" aria-labelledby="rt-day-${day.number}">
                     <header>
-                        <h2 id="rt-day-${day.number}">${day.number}일차</h2>
+                        <h2 id="rt-day-${day.number}">${day.number}일차 <small class="rt-stop-count"><c:choose><c:when test="${day.travelOnly}">이동일</c:when><c:otherwise>${fn:length(day.stops)}곳</c:otherwise></c:choose></small></h2>
                         <span>${day.start} – ${day.end} · 이동 ${day.moveText} · ${day.kmText}</span>
                         <c:if test="${not empty day.dayUrl}"><a class="rt-kakao" href="<c:out value='${day.dayUrl}'/>" target="_blank" rel="noopener noreferrer">카카오맵에서 이 날 경로 보기 ↗</a></c:if>
                     </header>
+                    <c:if test="${day.travelOnly}"><p class="rt-travel-day"><c:out value="${day.travelDescription}"/></p></c:if>
                     <ol>
                         <c:forEach items="${day.stops}" var="s" varStatus="st">
                             <c:if test="${s.hasLeg}">
                                 <li class="rt-leg">
-                                    <span>${s.overnightLeg ? '숙소 근처에서 10:00 출발 · ' : ''}${fn:startsWith(s.legSource, '도보') ? '걸어서' : route.travelMode == 'car' ? '자동차' : '대중교통'} 약 ${s.legText} · ${s.legKmText} <em class="rt-source${fn:endsWith(s.legSource, '실측') ? ' real' : ''}">${s.legSource}</em></span>
+                                    <span>${s.overnightLeg ? '전날 마지막 장소 → ' : ''}${fn:startsWith(s.legSource, '도보') ? '도보' : route.travelMode == 'car' ? '자동차' : '대중교통'} ${s.legText} · ${s.legKmText} <em class="rt-source${fn:endsWith(s.legSource, '실측') ? ' real' : ''}">${s.legSource}</em></span>
                                     <c:set var="legUrl" value="${st.first ? day.overnightUrl : day.legUrls[st.index - 1]}"/>
                                     <c:if test="${not empty legUrl}"><a href="<c:out value='${legUrl}'/>" target="_blank" rel="noopener noreferrer">길찾기 ↗</a></c:if>
                                 </li>
@@ -120,12 +172,14 @@
                                 <button type="button" class="rt-no" data-focus="${s.order}" aria-label="${s.order}번 지도에서 보기">${s.order}</button>
                                 <div>
                                     <time>${s.arrive} – ${s.leave}</time>
-                                    <strong><c:out value="${s.name}"/></strong>
+                                    <button type="button" class="rt-place-open" data-place-id="${s.placeId}" aria-haspopup="dialog"><strong><c:out value="${s.name}"/></strong></button>
+                                    <details class="rt-stop-extra"><summary>장소 정보 · 출발지 변경</summary>
                                     <small><c:out value="${s.regionName}"/><c:if test="${not empty s.address}"> · <c:out value="${s.address}"/></c:if></small>
                                     <span class="rt-tags"><c:forEach items="${s.themes}" var="t"><i>#<c:out value="${t}"/></i></c:forEach></span>
                                     <c:if test="${s.placeId != route.startPlaceId}">
-                                        <a class="rt-restart" href="<c:url value='/route'><c:param name='start' value='${s.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if></c:url>">여기서 출발하도록 다시 짜기 ↻</a>
+                                        <a class="rt-restart" href="<c:url value='/route'><c:param name='start' value='${s.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if><c:if test='${not empty archiveToken}'><c:param name='archive' value='${archiveToken}'/></c:if></c:url>">여기서 출발하도록 다시 짜기 ↻</a>
                                     </c:if>
+                                    </details>
                                 </div>
                             </li>
                         </c:forEach>
@@ -139,7 +193,7 @@
                     <ul>
                         <c:forEach items="${route.unused}" var="p">
                             <li><span><c:out value="${p.name}"/> <small><c:out value="${p.regionName}"/></small></span>
-                                <a href="<c:url value='/route'><c:param name='start' value='${p.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if></c:url>">여기서 시작 ↻</a></li>
+                                <a href="<c:url value='/route'><c:param name='start' value='${p.placeId}'/><c:if test='${not empty savedId}'><c:param name='saved' value='${savedId}'/></c:if><c:if test='${not empty archiveToken}'><c:param name='archive' value='${archiveToken}'/></c:if></c:url>">여기서 시작 ↻</a></li>
                         </c:forEach>
                     </ul>
                 </section>
@@ -153,6 +207,13 @@
 </c:otherwise>
 </c:choose>
 </main>
+<c:if test="${not empty route}">
+    <script type="application/json" id="rt-place-data">${routePlacesJson}</script>
+</c:if>
+<dialog id="rt-place-dialog" class="rt-place-dialog" aria-labelledby="rt-detail-title">
+    <button type="button" id="rt-detail-close" class="rt-detail-close" aria-label="상세정보 닫기" autofocus>×</button>
+    <div id="rt-detail-content"></div>
+</dialog>
 <footer class="site-footer"><span><b>감감</b> gogo</span><span>지도 · 통계청 SGIS 경계(공공누리 제1유형), vuski/admdongkor(CC BY 4.0)</span><%@ include file="partials/secret-footer.jspf" %></footer>
 </body>
 </html>

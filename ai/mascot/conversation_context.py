@@ -58,10 +58,37 @@ def describe(message, history):
     return '\n'.join(hints)
 
 
+SPEAKER_RETRY='방금 답은 화자가 뒤바뀌었어. 너는 감감이고 친구에게 반말로 답해. 사용자 말을 그대로 따라 하거나 감감을 부르지 말고, 부탁하는 말투(~해줘) 대신 감감의 대답을 해.'
+FORMAT_RETRY='방금 답은 JSON처럼 보였어. 위의 조건 정리는 참고 자료일 뿐이야. 괄호나 따옴표 없이 자연스러운 한국어 반말 문장으로 답해.'
+_VOCATIVE=re.compile(r'(?:^|[\s,!.?~])감감(?:아|야|님)(?=[\s,!.?~]|$)|^\s*(?:안녕(?:하세요)?\s*[,!.~]*\s*)?감감\s*[!,.~]|안녕하세요')
+_COMPACT=re.compile(r'[\s.,!?~…·"\'“”‘’()\[\]-]+')
+
+
+def speaker_issue(reply, message, history=()):
+    """Detect a reply spoken in the user's voice: repeating a user turn or calling out to Gamgam."""
+    said = _COMPACT.sub('', reply)
+    for text in [message]+[row['content'] for row in history if row.get('role')=='user']:
+        asked = _COMPACT.sub('', text)
+        if len(asked) >= 6 and (asked in said or len(said) >= 6 and said in asked):
+            return 'echo'
+    if _VOCATIVE.search(reply):
+        return 'addresses-gamgam'
+    return None
+
+
+def reply_issue(reply, message, history=()):
+    """A reason to regenerate once, with the matching reminder, or None."""
+    if re.match(r'\s*[{\[]', reply):
+        return 'structured', FORMAT_RETRY  # copied the JSON condition summary instead of speaking
+    issue = speaker_issue(reply, message, history)
+    return (issue, SPEAKER_RETRY) if issue else None
+
+
 def align_listener_pronoun(reply, message):
     """Correct one unambiguous speaker inversion; retain other model text unchanged."""
     compact=re.sub(r'\s+','',message)
     request=re.search(r'내(?:이야기|얘기)(.{0,24})',compact)
     if not request or not re.search(r'들어|듣',request.group(1)) or re.search(r'말고|하지마|않',request.group(1)):
         return reply
-    return re.sub(r'^(?P<ack>(?:(?:응|네|알겠어|물론이야|물론)[,!\.\s]+)?)(?:내|나의)(?=\s*(?:이야기|얘기)(?:를)?\s*(?:들어|듣))',lambda match:match.group('ack')+'네',reply,count=1)
+    # Any standalone 내/나의 before "이야기를 들어", not only at the start ("힘들었으면 내 이야기를 들어줄게").
+    return re.sub(r'(?<![가-힣])(?:내|나의)(?=\s*(?:이야기|얘기)(?:를)?\s*(?:들어|듣))','네',reply,count=1)

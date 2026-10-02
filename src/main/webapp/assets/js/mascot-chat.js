@@ -29,6 +29,7 @@
         row.append(node('span', 'gm-chat-speaker', who === 'user' ? '나' : '감감'), node('p', '', text));
         feed.append(row); feed.scrollTop = feed.scrollHeight;
         while (feed.children.length > 20) feed.firstElementChild.remove();
+        return row;
     }
     append('안녕, 나는 감감이야! 별 친구와 같이 여행 이야기를 해볼까?', 'assistant');
     function open() {
@@ -50,7 +51,9 @@
         event.preventDefault(); const question = input.value.trim(); if (!question || pending) return;
         pending = true; input.disabled = true; submit.disabled = true;
         append(question, 'user'); input.value = ''; status.textContent = '감감이 생각하고 있어요…';
-        controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 32000);
+        controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 62000);
+        // The server answers one question at a time; a long wait usually means another visitor asked first.
+        const waiting = setTimeout(() => { if (pending) status.textContent = '앞에 물어본 친구가 있으면 차례를 기다려요. 조금만 기다려 줘요…'; }, 8000);
         try {
             const sessionResponse = await fetch(context + '/api/session', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
             if (!sessionResponse.ok) throw new Error('세션을 확인할 수 없어요. 잠시 후 다시 물어봐 주세요.');
@@ -61,15 +64,27 @@
             const result = await response.json();
             if (!response.ok) throw new Error(result.message || '잠시 후 다시 물어봐 주세요.');
             if (typeof result.reply !== 'string' || result.reply.length > 361) throw new Error('답변을 확인할 수 없어요. 다시 물어봐 주세요.');
-            append(result.reply, 'assistant');
-            status.textContent = result.generationMode === 'MODEL' ? '감감의 로컬 AI 답변이에요.' : '지금은 기본 안내로 이야기하고 있어요.';
-            if (result.generationMode === 'MODEL' || result.fallbackReason === 'UI_GUIDANCE') {
-                history = [...history, { role: 'user', content: question }, { role: 'assistant', content: result.reply }].slice(-6);
+            const turn=append(result.reply, 'assistant');
+            const suggestions=Array.isArray(result.recommendations)?result.recommendations:[];
+            if(suggestions.length>3)throw new Error('추천 장소 목록을 확인할 수 없어요.');
+            for(const place of suggestions){
+                if(!Number.isSafeInteger(place.placeId)||typeof place.name!=='string'||typeof place.reason!=='string')throw new Error('추천 장소 정보를 확인할 수 없어요.');
+                const card=node('p','gm-chat-place');card.dataset.placeId=String(place.placeId);
+                card.append(node('strong','',place.name),node('span','',` (${place.provinceName}${place.provinceName===place.regionName?'':' '+place.regionName})`),node('span','gm-chat-place-reason','\n'+place.reason));
+                turn.append(card);
+            }
+            feed.scrollTop=feed.scrollHeight;
+            const checked = typeof result.postprocessing === 'string' && result.postprocessing.includes('checked');
+            status.textContent = result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
+                result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 로컬 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
+            if (result.generationMode === 'MODEL' || ['UI_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES'].includes(result.fallbackReason)) {
+                const answerContext=(result.reply+suggestions.map(place=>`\n${place.name}: ${place.reason}`).join('')).slice(0,361);
+                history = [...history, { role: 'user', content: question }, { role: 'assistant', content: answerContext }].slice(-6);
             }
         } catch (error) {
             status.textContent = error.name === 'AbortError' ? '대화를 잠시 멈췄어요. 다시 물어봐 주세요.' : error.message;
         } finally {
-            clearTimeout(timer); controller = null; pending = false; input.disabled = false; submit.disabled = false;
+            clearTimeout(timer); clearTimeout(waiting); controller = null; pending = false; input.disabled = false; submit.disabled = false;
             if (!panel.hidden) input.focus();
         }
     });

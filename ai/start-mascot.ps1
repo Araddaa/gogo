@@ -7,6 +7,7 @@ $mascotAdapter = Join-Path $PSScriptRoot 'models/mascot-v1/adapter'
 $mascotVersion = 'gamgam-qwen3-0.6b-lora-v1'
 $mascotModel = $null
 $mascotActive = Join-Path $PSScriptRoot 'models/mascot-active.json'
+& (Join-Path $PSScriptRoot 'start-recommendation.ps1') -Threads $Threads
 if (Test-Path -LiteralPath $mascotActive) {
     $mascotSelection = Get-Content -LiteralPath $mascotActive -Raw -Encoding UTF8 | ConvertFrom-Json
     $mascotAdapter = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $mascotSelection.adapter))
@@ -29,7 +30,7 @@ if (!(Test-Path -LiteralPath $mascotPython) -or !$mascotModel -or !(Test-Path -L
 }
 try {
     $mascotHealth = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 2
-    if ($mascotHealth.modelVersion -eq $mascotVersion -and $mascotHealth.quantization -eq 'fp32') { Write-Output "Gamgam SLM is already running (127.0.0.1:$Port)."; return }
+    if ($mascotHealth.modelVersion -eq $mascotVersion -and ($mascotHealth.chatBackend -eq 'llama.cpp' -or $mascotHealth.quantization -eq 'fp32')) { Write-Output "Gamgam SLM is already running (127.0.0.1:$Port)."; return }
     throw 'Another service is using this port.'
 } catch {
     if ($_.Exception.Message -eq 'Another service is using this port.') { throw }
@@ -56,7 +57,7 @@ for ($mascotAttempt = 0; $mascotAttempt -lt 30; $mascotAttempt++) {
     if ($mascotProcess.HasExited) { throw 'Gamgam SLM exited during startup. Check ai/runs/mascot/service-errors.log.' }
     try {
         $mascotHealth = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 1
-        if ($mascotHealth.modelVersion -eq $mascotVersion -and $mascotHealth.quantization -eq 'fp32') {
+        if ($mascotHealth.modelVersion -eq $mascotVersion -and ($mascotHealth.chatBackend -eq 'llama.cpp' -or $mascotHealth.quantization -eq 'fp32')) {
             Write-Output "Gamgam SLM is ready (PID $($mascotProcess.Id), 127.0.0.1:$Port)."; return
         }
     } catch { }

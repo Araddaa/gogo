@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const events={},classes=new Set(),bar={classList:{toggle(name,on){on?classes.add(name):classes.delete(name);}}};
+const window={scrollY:0,addEventListener(name,fn){events[name]=fn;}};
+vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/header.js','utf8'),{window,document:{querySelector:()=>bar}});
+const hidden=()=>classes.has('is-scroll-hidden');
+assert(!hidden());window.scrollY=300;events.scroll();assert(hidden());assert(bar.inert);
+window.scrollY=100;events.scroll();assert(hidden(),'upward scrolling must not reveal');
+window.GogoHeader.reset();assert(hidden(),'reset while scrolled must not reveal');
+events.pageshow();assert(hidden());window.scrollY=0;events.scroll();assert(!hidden());assert(!bar.inert);
+window.scrollY=-5;events.scroll();assert(!hidden());
+console.log('Header only appears at page top; scrolling up midway and restoration do not reveal it.');

@@ -17,12 +17,17 @@ public final class RecommendationService {
     public record Context(JsonObject condition,Map<String,Integer> preference,List<Place> places){}
     /** Accept only a server-recommended place; never trust candidate details from the browser. */
     public static Result worldcupWinner(Result original,long placeId) {
+        return singlePlace(original,placeId,true);
+    }
+    public static Result savedPlace(Result original,long placeId) {
+        return singlePlace(original,placeId,false);
+    }
+    private static Result singlePlace(Result original,long placeId,boolean worldcup) {
         List<Candidate> pool=original.worldcupCandidates()==null?original.candidates():original.worldcupCandidates();
         Candidate winner=pool.stream().filter(p->p.placeId()==placeId).findFirst()
-            .orElseThrow(()->new ApiException(400,"월드컵 추천 후보에 없는 여행지입니다."));
+            .orElseThrow(()->new ApiException(400,"추천 후보에 없는 여행지입니다."));
         Map<String,Object> summary=new LinkedHashMap<>(original.gameSummary());
-        summary.put("worldcupWinnerId",winner.placeId());
-        summary.put("worldcupWinnerName",winner.name());
+        if(worldcup){summary.put("worldcupWinnerId",winner.placeId());summary.put("worldcupWinnerName",winner.name());}
         return new Result(original.algorithmVersion(),original.resultToken(),original.gameType(),summary,List.of(winner),null,
             original.tripCondition(),original.appliedPreference(),original.tarotMapVersion(),original.mbtiMapVersion(),original.createdAt(),List.of(winner));
     }
@@ -117,7 +122,7 @@ public final class RecommendationService {
         String game=Json.string(body,"gameType","");
         if(!Set.of("DART","ROULETTE","TAROT","MBTI").contains(game))throw new ApiException(400,"게임을 선택해 주세요.");
         Context context=context(body,session);JsonObject payload=Json.object(body,"gamePayload");
-        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;String districtCode=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null;
+        List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;String districtCode=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null,nearRadius=null;
         Map<String,Object> summary=new LinkedHashMap<>();summary.put("gameType",game);
         List<Map<String,Object>> tarotCards=null;
         if(game.equals("DART")){
@@ -138,6 +143,11 @@ public final class RecommendationService {
                 try{pointLat=payload.get("latitude").getAsDouble();pointLng=payload.get("longitude").getAsDouble();radius=payload.get("radiusKm").getAsDouble();}
                 catch(RuntimeException e){throw new ApiException(400,"좌표와 반경을 확인해 주세요.");}
                 if(!NationalAreas.validCoordinates(pointLat,pointLng)||(radius!=5&&radius!=10))throw new ApiException(400,"국내 좌표와 5km 또는 10km 반경을 선택해 주세요.");
+                 if(payload.has("radiusKm")){
+                    try{nearRadius=payload.get("radiusKm").getAsDouble();}catch(RuntimeException e){throw new ApiException(400,"추천 반경을 확인해 주세요.");}
+                    if(nearLat==null||(nearRadius!=10&&nearRadius!=20))throw new ApiException(400,"다트 지점과 10km 또는 20km 반경이 필요해요.");
+                    summary.put("radiusKm",nearRadius);
+                }
                 if(!travel.containsPoint(pointLat,pointLng))throw new ApiException(422,"행정 경계가 확인된 지점만 선택할 수 있어요. 지역 선택을 이용해 주세요.");
                 summary.put("latitude",pointLat);summary.put("longitude",pointLng);summary.put("radiusKm",radius);
             }else throw new ApiException(400,"다트 모드를 확인해 주세요.");
@@ -196,7 +206,7 @@ public final class RecommendationService {
         var random=new java.util.SplittableRandom();
         for(Place p:context.places()){
             if(region!=null&&p.regionId()!=region)continue;
-            if(selectedProvince!=null&&!selectedProvince.equals(p.provinceCode()))continue;
+            if(selectedProvince!=null&&nearRadius==null&&!selectedProvince.equals(p.provinceCode()))continue;
             DartBoard.District here=null;
             if(nearbyDistricts!=null){
                 here=DartBoard.get().locatePlace(p.latitude(),p.longitude(),p.provinceCode());
@@ -206,7 +216,11 @@ public final class RecommendationService {
             if(!gameThemes.isEmpty()){long matches=p.themes().stream().filter(gameThemes::contains).count();if(matches==0)continue;g=matches/(double)gameThemes.size();}
             if(pointLat!=null){double distance=TravelRules.distanceKm(pointLat,pointLng,p.latitude(),p.longitude());if(distance>radius)continue;g=Math.max(0,1-distance/radius);}
             Double nearKm=null;
-            if(nearLat!=null){nearKm=TravelRules.distanceKm(nearLat,nearLng,p.latitude(),p.longitude());g=Math.max(0,1-nearKm/NEAR_RANGE_KM);}
+            if(nearLat!=null){
+                nearKm=TravelRules.distanceKm(nearLat,nearLng,p.latitude(),p.longitude());
+                if(nearRadius!=null){if(nearKm>nearRadius)continue;g=Math.max(0,1-nearKm/nearRadius);}
+                else g=Math.max(0,1-nearKm/NEAR_RANGE_KM);
+            }
             double preference=TravelRules.preferenceScore(p.themes(),context.preference());Integer score=TravelRules.score(preference,g,hasPreference);
             List<String> reasons=new ArrayList<>();var liked=p.themes().stream().filter(t->context.preference().getOrDefault(t,0)>0).map(TravelRules.LABELS::get).toList();
             if(!liked.isEmpty())reasons.add(String.join("·",liked)+" 취향이 반영됐어요.");
@@ -218,7 +232,7 @@ public final class RecommendationService {
                 reasons.add(here.getCode().equals(districtCode)?"당첨된 "+winningDistrict+" 안에 있어요.":"당첨된 "+winningDistrict+particle+" 인접한 "+here.wheelName()+"이에요.");
             }
             else if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");
-            else if(selectedProvince!=null)reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");
+            else if(selectedProvince!=null&&selectedProvince.equals(p.provinceCode()))reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");
             if(reasons.isEmpty())reasons.add("국내에서 새롭게 발견하는 여행지예요.");
             boolean home=here!=null&&here.getCode().equals(districtCode);
             String areaName=here!=null?here.wheelName():p.regionName();

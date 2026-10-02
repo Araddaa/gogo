@@ -1,5 +1,5 @@
 import unittest
-from conversation_context import conditions, describe, align_listener_pronoun
+from conversation_context import conditions, describe, align_listener_pronoun, speaker_issue
 
 
 class ConversationContextTest(unittest.TestCase):
@@ -35,6 +35,15 @@ class ConversationContextTest(unittest.TestCase):
         self.assertEqual(align_listener_pronoun('내 이야기를 들어줄게.','내 이야기 들어줘'),'네 이야기를 들어줄게.')
         self.assertEqual(align_listener_pronoun('내 이야기를 들어줘.','네 이야기를 들려줘'),'내 이야기를 들어줘.')
         self.assertEqual(align_listener_pronoun('내 이야기를 들려줄게.','내 이야기 듣지 말고 네 이야기 들려줘'),'내 이야기를 들려줄게.')
+        self.assertEqual(align_listener_pronoun('그랬구나. 힘들었으면 내 이야기를 들어줄게.','여행 얘기 말고 그냥 내 이야기 들어줄래?'),'그랬구나. 힘들었으면 네 이야기를 들어줄게.')
+
+    def test_replies_in_the_users_voice_are_detected(self):
+        history=[{'role':'user','content':'대전에서 숲을 보며 쉬고 싶어.'},{'role':'assistant','content':'대전 숲 좋아!'}]
+        for reply,message in [('부산에서 바다 보이는 여행지 추천해줘','부산에서 바다 보이는 여행지 추천해줘'),('안녕하세요, 감감!','안녕 감감아'),
+                              ('감감아, 반가워!','안녕'),('대전에서 숲을 보며 쉬고 싶어.','아니, 강릉 말고 대전이라고 했어.')]:
+            self.assertIsNotNone(speaker_issue(reply,message,history),reply)
+        for reply,message in [('안녕, 나는 감감이야!','안녕 감감아'),('감감은 한국의 여행 친구야.','너는 누구야?'),('대전 숲에서 쉬어 가자.','아니, 강릉 말고 대전이라고 했어.')]:
+            self.assertIsNone(speaker_issue(reply,message,history),reply)
 
 
 if __name__=='__main__':unittest.main()

@@ -1,5 +1,17 @@
 /* Explicit viewport geometry: inherited align-self:start must not collapse the map. */
 .shared-live{overflow:hidden}
+.shared-page button.shared-finish-room{background:#244e3b;color:#fff;border-color:#244e3b;padding:9px 14px;white-space:nowrap;font-weight:700}
+.shared-page button.shared-finish-room:hover{background:#193e2d}
+.shared-result .shared-search-panel,.shared-result .shared-people,.shared-result .shared-draw-tools,.shared-result .shared-stop-actions,.shared-result .shared-period-actions,.shared-result .shared-panel-resize,.shared-result summary button,.shared-result #shared-plan-body>.shared-help,.shared-result #shared-plan-body>small,.shared-result .shared-duration-setting small{display:none!important}
+.shared-result .shared-toolbar button:not(#shared-fit){display:none!important}
+.shared-result .shared-dock{display:block!important;inset:145px auto 70px 20px!important;width:min(380px,calc(100vw - 40px))!important;height:auto!important;max-height:none!important}
+.shared-result .shared-plan{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+.shared-result .shared-plan summary{pointer-events:none;cursor:default!important}
+.shared-result .shared-plan-grip{cursor:default!important}
+.shared-result .shared-stop{padding:13px 14px}
+.shared-result .shared-stop small{line-height:1.7}
+.shared-result .shared-map-legend{bottom:90px}
+@media(max-width:750px){.shared-page button.shared-finish-room{font-size:10px;padding:8px}.shared-result .shared-dock{top:auto!important;bottom:70px!important;height:45dvh!important;left:12px!important;width:calc(100vw - 24px)!important}.shared-result .shared-map-legend{bottom:calc(45dvh + 85px)}}
 .shared-live .shared-page{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;margin:0;padding:0;isolation:isolate}
 .shared-live #shared-content,.shared-live #shared-workspace{position:absolute;inset:0;width:100%;height:100%;display:block}
 .shared-live .shared-map-panel{position:absolute;inset:0;width:100%;height:100%;align-self:stretch;border:0;border-radius:0;padding:0;z-index:0}

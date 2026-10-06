@@ -14,6 +14,8 @@ class SharedTripServiceTest {
         assertThrows(ApiException.class,()->SharedTripService.requireDeparture(null,false));
         assertThrows(ApiException.class,()->SharedTripService.requireDeparture(null,true));
         var state=SharedTripService.initial();assertFalse(SharedTripService.closed(state));state.addProperty("closed",true);assertTrue(SharedTripService.closed(state));
+        assertThrows(ApiException.class,()->SharedTripService.requireOpen(state));
+        assertThrows(ApiException.class,()->SharedTripService.apply(state,op("{\"action\":\"OPTIMIZE\"}"),null,1));
     }
     @Test void drawingsCanExceedOneHundredStrokes(){
         var draw=op("{\"action\":\"DRAW\",\"color\":\"#3866ff\",\"points\":[[37,127],[37.1,127.1]]}");

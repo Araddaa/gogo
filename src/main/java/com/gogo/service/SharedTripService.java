@@ -10,6 +10,7 @@ public final class SharedTripService {
     public static JsonObject initial(){var s=new JsonObject();s.addProperty("title","함께 떠나는 여행");s.addProperty("dayCount",2);s.add("stops",new JsonArray());return s;}
     public static JsonObject apply(JsonObject source,JsonObject op,JsonObject trustedPlace){return apply(source,op,trustedPlace,0);}
     public static JsonObject apply(JsonObject source,JsonObject op,JsonObject trustedPlace,long user){
+        requireOpen(source);
         var s=source.deepCopy();var stops=s.getAsJsonArray("stops");String action=Json.string(op,"action","");
         switch(action){
             case "OPTIMIZE"->{for(int day=1;day<=s.get("dayCount").getAsInt();day++){var positions=new ArrayList<Integer>();var places=new ArrayList<JsonObject>();for(int i=0;i<stops.size();i++){var place=stops.get(i).getAsJsonObject();if(place.get("day").getAsInt()==day){positions.add(i);places.add(place);}}var ordered=SharedTripOrderService.optimize(places);for(int i=0;i<positions.size();i++)stops.set(positions.get(i),ordered.get(i));}}
@@ -46,6 +47,7 @@ public final class SharedTripService {
     }
     public static boolean editable(String role){return "OWNER".equals(role)||"EDITOR".equals(role);}
     public static boolean closed(JsonObject state){return state.has("closed")&&state.get("closed").getAsBoolean();}
+    public static void requireOpen(JsonObject state){if(closed(state))throw new ApiException(410,"종료된 방은 결과만 볼 수 있어요.");}
     public static void requireDeparture(String role,boolean ending){
         if(role==null)throw new ApiException(403,"이 방의 참여자가 아니에요.");
         if(ending&&!"OWNER".equals(role))throw new ApiException(403,"방장만 방을 종료할 수 있어요.");

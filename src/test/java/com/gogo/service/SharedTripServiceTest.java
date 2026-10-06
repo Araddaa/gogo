@@ -4,6 +4,14 @@ import com.google.gson.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class SharedTripServiceTest {
+    @Test void archiveRemovalRequiresMembershipAndFinishedRoom(){
+        var state=SharedTripService.initial();
+        assertEquals(409,assertThrows(ApiException.class,()->SharedTripService.requireArchiveRemoval(state,"OWNER")).status);
+        state.addProperty("closed",true);
+        for(String role:java.util.List.of("OWNER","EDITOR","VIEWER"))assertDoesNotThrow(()->SharedTripService.requireArchiveRemoval(state,role));
+        assertThrows(ApiException.class,()->SharedTripService.requireArchiveRemoval(state,null));
+        assertThrows(ApiException.class,()->SharedTripService.requireArchiveRemoval(state,"OTHER"));
+    }
     @Test void roomDeparturePermissionsAndClosedState(){
         assertDoesNotThrow(()->SharedTripService.requireDeparture("OWNER",true));
         for(String role:java.util.List.of("EDITOR","VIEWER")){

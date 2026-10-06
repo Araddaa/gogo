@@ -24,6 +24,16 @@ public final class SharedTripRepository {
             c.commit();
         }catch(SQLException|RuntimeException e){c.rollback();throw e;}}
     }
+    public void removeArchive(String id,long user)throws SQLException{
+        try(var c=Database.open()){c.setAutoCommit(false);try{
+            Room r=read(c,id,user,true);SharedTripService.requireArchiveRemoval(r.state,r.role);
+            // Remove only this account's access, preserving the shared result for other members.
+            try(var q=c.prepareStatement("DELETE FROM SHARED_TRIP_MEMBER WHERE ROOM_ID=? AND USER_ID=?")){
+                q.setString(1,id);q.setLong(2,user);q.executeUpdate();
+            }
+            c.commit();
+        }catch(SQLException|RuntimeException e){c.rollback();throw e;}}
+    }
     public String create(long user,JsonObject seed)throws SQLException{
         String id=UUID.randomUUID().toString();try(var c=Database.open()){c.setAutoCommit(false);try{
             try(var q=c.prepareStatement("SELECT IS_ACTIVE FROM APP_USER WHERE USER_ID=? FOR UPDATE")){q.setLong(1,user);try(var r=q.executeQuery()){if(!r.next()||!r.getBoolean(1))throw new ApiException(401,"다시 로그인해주세요.");}}

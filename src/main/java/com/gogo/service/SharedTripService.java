@@ -49,6 +49,10 @@ public final class SharedTripService {
     public static boolean editable(String role){return "OWNER".equals(role)||"EDITOR".equals(role);}
     public static boolean closed(JsonObject state){return state.has("closed")&&state.get("closed").getAsBoolean();}
     public static void requireOpen(JsonObject state){if(closed(state))throw new ApiException(410,"종료된 방은 결과만 볼 수 있어요.");}
+    public static void requireArchiveRemoval(JsonObject state,String role){
+        if(role==null||!Set.of("OWNER","EDITOR","VIEWER").contains(role))throw new ApiException(403,"참여한 여행만 삭제할 수 있어요.");
+        if(!closed(state))throw new ApiException(409,"완성된 여행만 목록에서 삭제할 수 있어요.");
+    }
     public static void requireDeparture(String role,boolean ending){
         if(role==null)throw new ApiException(403,"이 방의 참여자가 아니에요.");
         if(ending&&!"OWNER".equals(role))throw new ApiException(403,"방장만 방을 종료할 수 있어요.");

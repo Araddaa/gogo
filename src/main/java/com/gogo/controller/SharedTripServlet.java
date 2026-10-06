@@ -27,6 +27,7 @@ public class SharedTripServlet extends HttpServlet {
         try{Database.initialize();
             if(action.equals("CREATE")){var seed=SharedTripService.initial();if(body.has("fromRoute")&&body.get("fromRoute").getAsBoolean()){Object source=req.getSession().getAttribute("sharedTripSeed");if(!(source instanceof com.google.gson.JsonObject))throw new ApiException(409,"동선 화면을 새로고침한 후 다시 만들어주세요.");seed=((com.google.gson.JsonObject)source).deepCopy();}String id=rooms.create(u.userId(),seed);resp.getWriter().write(Json.GSON.toJson(Map.of("roomId",id)));return;}
             String id=SharedTripService.room(Json.string(body,"room",""));
+            if(action.equals("REMOVE_ARCHIVE")){rooms.removeArchive(id,u.userId());resp.getWriter().write(Json.GSON.toJson(Map.of("ok",true)));return;}
             if(action.equals("CLOSE")||action.equals("LEAVE")){boolean ending=action.equals("CLOSE");rooms.depart(id,u.userId(),ending);SharedTripEndpoint.accessEnded(id,ending?null:u.userId(),ending?"방장이 공유 여행방을 종료했어요.":"공유 여행방에서 나갔어요.");if(!ending)SharedTripEndpoint.changed(id,u.nickname()+"님이 방에서 나갔어요.");resp.getWriter().write(Json.GSON.toJson(Map.of("ok",true)));return;}
             if(action.equals("JOIN")){rooms.join(id,u.userId(),Json.string(body,"editToken",""));SharedTripEndpoint.changed(id,u.nickname()+"님이 참여했어요.");}
             else{long revision;try{revision=body.get("revision").getAsBigDecimal().longValueExact();if(revision<0)throw new IllegalArgumentException();}catch(RuntimeException e){throw new ApiException(400,"일정 버전을 확인해주세요.");}

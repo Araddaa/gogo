@@ -10,12 +10,14 @@ import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Map;
-@WebServlet(urlPatterns={"/shared-trip","/api/shared-trips"})
+@WebServlet(urlPatterns={"/shared-trip","/api/shared-trips","/api/shared-trip-paths"})
 public class SharedTripServlet extends HttpServlet {
     private final SharedTripRepository rooms=new SharedTripRepository();
+    private final SharedTripGeometryService geometry=new SharedTripGeometryService();
     private User user(HttpServletRequest req){var session=req.getSession(false);User u=session==null?null:(User)session.getAttribute("user");if(u==null)throw new ApiException(401,"로그인 후 공유 여행에 참여해주세요.");return u;}
     @Override protected void doGet(HttpServletRequest req,HttpServletResponse resp)throws IOException,ServletException{
         if(req.getServletPath().equals("/shared-trip")){req.getRequestDispatcher("/WEB-INF/views/shared-trip.jsp").forward(req,resp);return;}
+        if(req.getServletPath().equals("/api/shared-trip-paths")){User u=user(req);try{Database.initialize();String id=SharedTripService.room(req.getParameter("room"));var room=rooms.view(id,u.userId());long revision=((Number)room.get("revision")).longValue();var paths=geometry.paths((com.google.gson.JsonObject)room.get("state"),revision);var latest=rooms.view(id,u.userId());if(((Number)latest.get("revision")).longValue()!=revision)throw new ApiException(409,"일정이 변경됐어요. 최신 경로를 다시 조회해주세요.");resp.getWriter().write(Json.GSON.toJson(paths));}catch(SQLException e){ApiFilter.databaseError(resp,e);}return;}
         User u=user(req);try{Database.initialize();if(req.getParameter("room")==null){resp.getWriter().write(Json.GSON.toJson(Map.of("items",rooms.activeRooms(u.userId()))));return;}String id=SharedTripService.room(req.getParameter("room"));resp.getWriter().write(Json.GSON.toJson(rooms.view(id,u.userId())));}catch(SQLException e){ApiFilter.databaseError(resp,e);}
     }
     @Override protected void doPost(HttpServletRequest req,HttpServletResponse resp)throws IOException{

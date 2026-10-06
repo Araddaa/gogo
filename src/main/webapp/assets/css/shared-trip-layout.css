@@ -1,5 +1,11 @@
 /* Explicit viewport geometry: inherited align-self:start must not collapse the map. */
 .shared-live{overflow:hidden}
+.shared-path-modes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.shared-page .shared-path-modes button{padding:5px 8px;font-size:10px}
+.shared-path-modes button[aria-pressed=true]{background:#244e3b;color:#fff}
+.shared-live #shared-path-status{display:block!important;font-size:10px;line-height:1.6}
+.shared-live .shared-map-legend:has(.shared-path-modes){bottom:90px}
+@media(max-width:750px){.shared-live .shared-map-legend:has(.shared-path-modes){top:132px;bottom:auto!important;right:12px;max-width:240px;z-index:760}}
 .shared-page button.shared-finish-room{background:#244e3b;color:#fff;border-color:#244e3b;padding:9px 14px;white-space:nowrap;font-weight:700}
 .shared-page button.shared-finish-room:hover{background:#193e2d}
 .shared-result .shared-search-panel,.shared-result .shared-people,.shared-result .shared-draw-tools,.shared-result .shared-stop-actions,.shared-result .shared-period-actions,.shared-result .shared-panel-resize,.shared-result summary button,.shared-result #shared-plan-body>.shared-help,.shared-result #shared-plan-body>small,.shared-result .shared-duration-setting small{display:none!important}

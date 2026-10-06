@@ -19,7 +19,7 @@ public final class SharedTripRepository {
     public void depart(String id,long user,boolean ending)throws SQLException{
         try(var c=Database.open()){c.setAutoCommit(false);try{
             Room r=read(c,id,user,true);SharedTripService.requireOpen(r.state);SharedTripService.requireDeparture(r.role,ending);
-            if(ending){var state=r.state.deepCopy();state.addProperty("closed",true);try(var q=c.prepareStatement("UPDATE SHARED_TRIP SET STATE_JSON=?,EDIT_TOKEN=?,REVISION=REVISION+1 WHERE ROOM_ID=?")){q.setString(1,state.toString());q.setString(2,UUID.randomUUID().toString());q.setString(3,id);q.executeUpdate();}}
+            if(ending){for(var stop:r.state.getAsJsonArray("stops"))if(stop.getAsJsonObject().get("day").getAsInt()==0)throw new ApiException(409,"날짜 미배정 장소가 있어요. 날짜·동선 자동 짜기를 먼저 눌러주세요.");var state=r.state.deepCopy();state.addProperty("closed",true);try(var q=c.prepareStatement("UPDATE SHARED_TRIP SET STATE_JSON=?,EDIT_TOKEN=?,REVISION=REVISION+1 WHERE ROOM_ID=?")){q.setString(1,state.toString());q.setString(2,UUID.randomUUID().toString());q.setString(3,id);q.executeUpdate();}}
             else{try(var q=c.prepareStatement("DELETE FROM SHARED_TRIP_MEMBER WHERE ROOM_ID=? AND USER_ID=?")){q.setString(1,id);q.setLong(2,user);q.executeUpdate();}try(var q=c.prepareStatement("UPDATE SHARED_TRIP SET REVISION=REVISION+1 WHERE ROOM_ID=?")){q.setString(1,id);q.executeUpdate();}}
             c.commit();
         }catch(SQLException|RuntimeException e){c.rollback();throw e;}}

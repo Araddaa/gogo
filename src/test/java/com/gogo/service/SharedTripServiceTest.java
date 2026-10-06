@@ -22,10 +22,10 @@ class SharedTripServiceTest {
         var state=SharedTripService.initial();for(int i=0;i<150;i++)state=SharedTripService.apply(state,draw,null,1);
         assertEquals(150,state.getAsJsonArray("strokes").size());
     }
-    @Test void optimizationPreservesDatesFirstStopAndOtherState(){
+    @Test void optimizationReassignsDatesAndPreservesAllPlacesAndOtherState(){
         var state=SharedTripService.initial();
         for(int i=0;i<4;i++){var place=place(i+1);place.addProperty("latitude",37);place.addProperty("longitude",new double[]{127,127.3,127.1,127.2}[i]);state=SharedTripService.apply(state,op("{\"action\":\"ADD\",\"placeId\":"+(i+1)+",\"day\":1}"),place,1);}
-        state=add(state,5,2);state.add("strokes",new JsonArray());
+        state=add(state,5,2);state.getAsJsonArray("stops").get(4).getAsJsonObject().addProperty("latitude",37);state.getAsJsonArray("stops").get(4).getAsJsonObject().addProperty("longitude",127.4);state.add("strokes",new JsonArray());
         var optimized=SharedTripService.apply(state,op("{\"action\":\"OPTIMIZE\"}"),null,1);
         var stops=optimized.getAsJsonArray("stops");
         assertEquals(1,stops.get(0).getAsJsonObject().get("placeId").getAsInt());
@@ -33,11 +33,24 @@ class SharedTripServiceTest {
         assertEquals(4,stops.get(2).getAsJsonObject().get("placeId").getAsInt());
         assertEquals(2,stops.get(3).getAsJsonObject().get("placeId").getAsInt());
         assertEquals(state.getAsJsonArray("stops").get(4),stops.get(4));
+        assertTrue(stops.asList().stream().anyMatch(p->p.getAsJsonObject().get("day").getAsInt()==1));
+        assertTrue(stops.asList().stream().anyMatch(p->p.getAsJsonObject().get("day").getAsInt()==2));
+        assertTrue(stops.asList().stream().limit(4).anyMatch(p->p.getAsJsonObject().get("day").getAsInt()==2));
         assertEquals(state.get("strokes"),optimized.get("strokes"));
         assertEquals(optimized,SharedTripService.apply(optimized,op("{\"action\":\"OPTIMIZE\"}"),null,1));
         assertEquals(2,state.getAsJsonArray("stops").get(1).getAsJsonObject().get("placeId").getAsInt());
         state.getAsJsonArray("stops").get(1).getAsJsonObject().remove("latitude");var invalid=state;
         assertThrows(ApiException.class,()->SharedTripService.apply(invalid,op("{\"action\":\"OPTIMIZE\"}"),null,1));
+    }
+    @Test void unassignedPlacesAreAllocatedWithoutDroppingAnyAndLongDaysWarn(){
+        var state=SharedTripService.initial();state.addProperty("dayCount",1);
+        for(int i=1;i<=8;i++){var p=place(i);p.addProperty("latitude",37);p.addProperty("longitude",127+i*.001);state=SharedTripService.apply(state,op("{\"action\":\"ADD\",\"placeId\":"+i+"}"),p,1);}
+        assertTrue(state.getAsJsonArray("stops").asList().stream().allMatch(p->p.getAsJsonObject().get("day").getAsInt()==0));
+        var planned=SharedTripService.apply(state,op("{\"action\":\"OPTIMIZE\"}"),null,1);
+        assertEquals(8,planned.getAsJsonArray("stops").size());assertTrue(planned.has("optimizationWarning"));
+        assertTrue(planned.getAsJsonArray("stops").asList().stream().allMatch(p->p.getAsJsonObject().get("day").getAsInt()==1));
+        state.addProperty("dayCount",7);planned=SharedTripService.apply(state,op("{\"action\":\"OPTIMIZE\"}"),null,1);assertFalse(planned.has("optimizationWarning"));
+        assertEquals(7,planned.getAsJsonArray("stops").asList().stream().map(p->p.getAsJsonObject().get("day").getAsInt()).distinct().count());
     }
     @Test void eraserDeletesOnlySelectedOwnStroke() {
         var draw=op("{\"action\":\"DRAW\",\"color\":\"#3866ff\",\"points\":[[37,127],[37.1,127.1]]}");

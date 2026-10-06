@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+(async()=>{
+ const source=fs.readFileSync('src/main/webapp/assets/js/shared-trip.js','utf8');const helpers=source.slice(source.indexOf(' function fallbackLegs('),source.indexOf(' function openPlaceMenu('));
+ const elements={},polylines=[],requests=[];let resolver;
+ const path={revision:1,roadCount:1,footCount:1,legs:[{day:2,overnight:true,from:[37,127],to:[37.001,127.001],road:{km:.4,minutes:2,coords:[[37,127],[37.0005,127],[37.001,127.001]]},foot:{km:.3,minutes:4,coords:[[37,127],[37.001,127.001]]}}]};
+ const context={data:{state:{stops:[{placeId:1,day:1,latitude:37,longitude:127},{placeId:2,day:2,latitude:37.001,longitude:127.001},{placeId:3,day:0,latitude:35,longitude:129}]}},map:{},closed:false,room:'room',routeVersion:0,routeSignature:'',routePaths:null,routeMode:'ROAD',dayColor:()=> '#3866ff',routeLayer:{clearLayers(){polylines.length=0;}},$:id=>elements[id]||(elements[id]={setAttribute(k,v){this[k]=v;}}),L:{polyline(coords,options){const line={coords,options,bindTooltip(text){this.tooltip=text;return this;},addTo(){polylines.push(this);return this;}};return line;}},api:async url=>{requests.push(url);return path;},setTimeout(){}};
+ vm.createContext(context);vm.runInContext(helpers,context);assert.equal(context.fallbackLegs().length,1);await context.loadPaths('first');assert.equal(polylines.length,1);assert.equal(polylines[0].coords.length,3);assert.match(polylines[0].tooltip,/다음 날 이동.*도로/);assert.match(elements['shared-path-status'].textContent,/도로 1/);
+ await context.loadPaths('first');assert.equal(requests.length,1);context.routeMode='FOOT';context.paintPaths();assert.equal(polylines.length,1);assert.match(polylines[0].tooltip,/보행/);
+ context.routePaths={legs:[{day:1,from:[37,127],to:[37.001,127.001]}]};context.paintPaths();assert.equal(polylines.length,0);context.routeMode='BOTH';context.paintPaths();assert.match(polylines[0].tooltip,/실제 길 아님/);
+ context.api=()=>new Promise(resolve=>resolver=resolve);const stale=context.loadPaths('stale',true);const finishStale=resolver;context.api=async()=>({...path,roadCount:0,footCount:0,legs:[]});await context.loadPaths('current',true);finishStale(path);await stale;assert.equal(context.routePaths.roadCount,0);assert.equal(context.routeSignature,'current');
+ context.data.state.closed=true;context.api=async()=>path;await context.loadPaths('archive',true);assert.equal(context.routePaths.roadCount,1);
+ console.log('Shared paths: actual curves, overnight colors, road/foot modes, honest fallback, stale response guard and closed results passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

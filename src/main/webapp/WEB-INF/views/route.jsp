@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
+    <script src="${ctx}/assets/js/shared-rooms.js?v=2" defer></script>
     <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-photos">
     <script src="${ctx}/assets/js/place-reviews.js?v=20261002-photos" data-context="${ctx}" defer></script>
@@ -49,6 +50,7 @@
     <div class="rt-heading">
         <span class="eyebrow">AUTO ROUTE · 감감이 짠 동선</span>
         <h1><c:out value="${route.title}"/></h1>
+        <a class="button secondary" href="${ctx}/shared-trip?fromRoute=1">이 일정으로 함께 여행 짜기 ↗</a>
         <ul class="rt-chips">
             <li>${route.periodLabel}</li><li>${route.styleLabel}</li><li>${route.transportLabel}</li>
             <li>${route.stopCount}곳 · 이동 약 ${route.moveText} · ${route.totalKmText}</li>

@@ -1,0 +1,23 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:set var="headerSession" value="${pageContext.request.getSession(false)}"/>
+<c:set var="headerUser" value="${empty headerSession ? null : headerSession.getAttribute('user')}"/>
+<c:set var="headerName" value="${empty headerUser ? '' : headerUser.nickname()}"/>
+<c:set var="headerBase" value="${headerHome ? '' : pageContext.request.contextPath.concat('/')}"/>
+<header class="topbar">
+    <a class="brand" href="${headerHome ? '#start' : pageContext.request.contextPath.concat('/')}" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
+    <nav aria-label="주 메뉴">
+        <a href="${headerBase}#games" data-nav-section="discover" ${headerSection == 'discover' ? 'aria-current="page"' : ''}>여행 발견하기</a>
+        <a href="${headerBase}#archive" data-nav-section="archive" ${headerSection == 'archive' ? 'aria-current="page"' : ''}>나의 보관함</a>
+        <a href="${pageContext.request.contextPath}/travel-notes" data-nav-section="notes" ${headerSection == 'notes' ? 'aria-current="page"' : ''}>여행 주의노트</a>
+    </nav>
+    <c:choose>
+        <c:when test="${headerHome}">
+            <button type="button" class="profile" id="profile-button" aria-label="${empty headerUser ? '로그인' : '내 계정'}"><span id="profile-initial"><c:out value="${empty headerUser ? '손' : fn:substring(headerName,0,1)}"/></span><span class="profile-label" id="profile-label"><c:out value="${empty headerUser ? '로그인' : headerName.concat('님')}"/></span></button>
+        </c:when>
+        <c:otherwise>
+            <a class="profile" href="${pageContext.request.contextPath}/${empty headerUser ? '#archive' : '#mypage'}" aria-label="${empty headerUser ? '로그인' : '내 계정'}"><span><c:out value="${empty headerUser ? '손' : fn:substring(headerName,0,1)}"/></span><span class="profile-label"><c:out value="${empty headerUser ? '로그인' : headerName.concat('님')}"/></span></a>
+        </c:otherwise>
+    </c:choose>
+</header>

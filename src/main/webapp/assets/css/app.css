@@ -37,6 +37,8 @@ body:has(.start-page.is-full-photo-mode[data-photo-tone="dark"]:not([hidden])) .
 .topbar nav a:hover,.topbar nav a[aria-current=page] { color:var(--blue); }
 .profile { display:flex; align-items:center; gap:9px; font-size:12px; }
 .profile>span:first-child { border:1px solid var(--line); border-radius:50%; width:36px; height:36px; display:grid; place-items:center; background:#fff; }
+.topbar .profile { padding:0; min-height:44px; flex-shrink:0; }
+.topbar .profile-label { max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .screen { animation:reveal .3s ease both; }
 @keyframes reveal { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
 .start-page { position:relative; min-height:calc(100svh - 70px); display:grid; grid-template-columns:1.04fr 1fr; }
@@ -285,3 +287,6 @@ dialog>.brand-symbol { margin-bottom:28px; } dialog h2 { font-size:29px; font-we
 .tarot-reading-card p { margin:0; font-size:13px; line-height:1.85; color:#6d7968; white-space:pre-line; word-break:keep-all; }
 #result-tarot-reading>.micro { margin:16px 0 0; font-size:10px; }
 @media(max-width:760px){ #result-tarot-reading { padding:20px 16px; } #result-tarot-cards { grid-template-columns:1fr; } .tarot-reading-card { padding:17px; } }
+
+/* Three main navigation links remain reachable on narrow screens. */
+@media(max-width:560px) { .topbar { flex-wrap:wrap; height:auto; min-height:82px; padding-top:10px; padding-bottom:10px; row-gap:8px; }.topbar nav { order:3; width:100%; margin-left:0; justify-content:space-between; }.topbar .profile { margin-left:auto; } }

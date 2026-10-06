@@ -1,4 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!doctype html>
 <html lang="ko">
 <head>
@@ -8,28 +9,26 @@
     <meta name="description" content="네 가지 게임으로 발견하는 나만의 국내 여행. 고민은 가볍게, 여행은 감감으로.">
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261001-modal-clean">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261006-nav">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261001-character-art-2" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261006-nav" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261002-photos">
     <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-photos" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=2">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261002-archive-pages" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261006-nav" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body data-context="${pageContext.request.contextPath}">
 <a class="skip-link" href="#main-content">본문으로 바로가기</a>
-<header class="topbar">
-    <a class="brand" href="#start" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
-    <nav aria-label="주 메뉴"><a href="#games">여행 발견하기</a><a href="#archive">나의 보관함</a></nav>
-    <button class="profile" id="profile-button" aria-label="로그인"><span id="profile-initial">손</span><span class="profile-label" id="profile-label">로그인</span></button>
-</header>
+<c:set var="headerHome" value="true"/>
+<c:set var="headerSection" value=""/>
+<%@ include file="partials/header.jspf" %>
 <div id="connection-error" class="connection-error" role="alert" hidden><span></span><button id="retry-connection">다시 연결</button></div>
 <main id="main-content" tabindex="-1">
     <%@ include file="partials/onboarding.jspf" %>

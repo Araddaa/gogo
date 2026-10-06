@@ -14,8 +14,10 @@
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261002-archive-pages">
-    <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-highlight" data-context="${pageContext.request.contextPath}" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261002-photos">
+    <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-photos" data-context="${pageContext.request.contextPath}" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=1">
+    <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261002-archive-pages" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
@@ -39,7 +41,23 @@
         <div class="result-actions"><a class="button secondary" href="#games">다시 발견하기</a><a class="button secondary" id="result-route" href="${pageContext.request.contextPath}/route">여행 루트 짜기 <span>↝</span></a><button class="button primary" id="save-result">로그인하고 보관하기 <span>♡</span></button></div>
     </section>
     <section id="screen-archive" class="screen page archive-page" hidden aria-labelledby="archive-title">
-        <div class="archive-hero"><div class="page-heading"><span class="eyebrow"><button type="button" class="egg-trigger" data-egg="archive" title="추억 사이에 숨은 작은 상자">MY ARCHIVE</button></span><h1 id="archive-title" tabindex="-1">다시 가고 싶은 여행을<br><mark>차곡차곡.</mark></h1><p>게임으로 발견하고 저장한 여행지를 모아봤어요.</p><div class="archive-stats"><div><b id="archive-count">0</b><small>저장한 여행</small></div><div><b id="archive-regions">0</b><small>새로운 지역</small></div></div></div><aside class="archive-highlights" aria-label="오늘의 추천 여행지"><section id="archive-highlight" class="archive-highlight"></section></aside></div>
+        <div class="archive-hero"><div class="page-heading"><span class="eyebrow"><button type="button" class="egg-trigger" data-egg="archive" title="추억 사이에 숨은 작은 상자">MY ARCHIVE</button></span><h1 id="archive-title" tabindex="-1">다시 가고 싶은 여행을<br><mark>차곡차곡.</mark></h1><p>게임으로 발견하고 저장한 여행지를 모아봤어요.</p><div class="archive-stats"><div><b id="archive-count">0</b><small>저장한 여행</small></div><div><b id="archive-regions">0</b><small>새로운 지역</small></div></div><button type="button" id="tm-open" class="button primary tm-open" aria-controls="travel-map" aria-expanded="false">🗺️ 나의 여행 지도</button></div><aside class="archive-highlights" aria-label="오늘의 추천 여행지"><section id="archive-highlight" class="archive-highlight"></section></aside></div>
+        <%-- 나의 여행 지도: '다녀왔어요' 여행지와 직접 찍은 곳을 시·군·구 지도에 도장으로 모은다. travel-map.js가 채운다. --%>
+        <section id="travel-map" class="travel-map" aria-labelledby="travel-map-title" hidden><div class="tm-head">
+                <div><span class="eyebrow">MY TRAVEL MAP</span><h2 id="travel-map-title">나의 여행 지도</h2><p>다녀온 시·군·구가 색칠돼요. 감감을 쓰기 전에 다녀온 곳도 지도를 눌러 직접 표시할 수 있어요.</p></div>
+                <div class="tm-stats"><div><b id="tm-districts">0</b><small>/ <span id="tm-district-total">0</span> 시·군·구</small></div><div><b id="tm-provinces">0</b><small>/ <span id="tm-province-total">17</span> 시·도</small></div><button type="button" class="tm-close" data-tm-close aria-label="여행 지도 닫기">✕</button></div>
+            </div>
+            <div class="tm-progress" aria-hidden="true"><span id="tm-progress-bar"></span></div>
+            <div class="tm-body">
+                <div class="tm-map" id="tm-map" aria-busy="true"><p class="tm-loading">지도를 펼치는 중이에요…</p></div>
+                <aside class="tm-side" aria-label="도장 찍기">
+                    <form id="tm-search" class="tm-search"><label for="tm-search-input">시·군·구 이름으로 찾아 찍기</label><div><input id="tm-search-input" list="tm-district-list" placeholder="예: 강릉시, 해운대구" autocomplete="off"><button class="button primary">도장 쾅</button></div><datalist id="tm-district-list"></datalist></form>
+                    <p id="tm-status" class="tm-status" role="status"></p>
+                    <div id="tm-detail" class="tm-detail"><p class="tm-hint">지도에서 시·군·구를 눌러보세요.</p></div>
+                    <ul class="tm-legend"><li><i class="trip"></i>보관함의 '다녀왔어요' 여행</li><li><i class="manual"></i>직접 찍은 곳</li></ul>
+                </aside>
+            </div>
+        </section>
         <div class="archive-tabs" role="group" aria-label="보관함 필터"><button data-archive-filter="all" aria-pressed="true">전체 <span id="count-all">0</span></button><button data-archive-filter="WISH" aria-pressed="false">가고 싶어요 <span id="count-wish">0</span></button><button data-archive-filter="VISITED" aria-pressed="false">다녀왔어요 <span id="count-visited">0</span></button></div>
         <section id="archive-controls" class="archive-controls" aria-label="보관함 정렬과 동선 설정">
             <div class="archive-control-row archive-filter-row"><strong>보관한 여행지 <small id="archive-list-count"></small></strong><div class="archive-control-fields"><label>정렬 <select id="archive-sort"><option value="recent">최근 보관순</option><option value="province">시·도 → 시·군·구순</option><option value="district">시·군·구순</option><option value="name">장소 이름순</option></select></label><label>지역 <select id="archive-area"><option value="">전체 지역</option></select></label></div></div>

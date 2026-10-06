@@ -16,10 +16,12 @@ get('rt-editor-open').events.click();assert(get('rt-editor').open);assert(bodyCl
 get('rt-editor-close').events.click();assert(!get('rt-editor').open);assert(!bodyClasses.has('rt-editing'));
 assert.equal(get('rt-editor-ids').value,'2,1');
 const card=get('rt-editor-pool').children[0];assert.equal(card.className,'rt-editor-candidate');card.children[2].children[0].events.click();assert.equal(detailId,'3');assert.equal(get('rt-editor-ids').value,'2,1');card.children[2].children[1].events.click();assert.equal(get('rt-editor-ids').value,'2,1,3');
-get('rt-editor-order').children[2].children[1].events.click();assert.equal(get('rt-editor-ids').value,'2,3,1');
-get('rt-editor-order').children[0].children[3].events.click();assert.equal(get('rt-editor-ids').value,'3,1');
+const selected=get('rt-editor-order').children[0];assert.equal(selected.draggable,false);assert.equal(selected.children.length,2);assert.equal(selected.children[0].textContent,'場所2');assert.equal(selected.children[1].textContent,'빼기');
+selected.children[1].events.click();assert.equal(get('rt-editor-ids').value,'1,3');
 const r=get('rt-editor-pool').children[0];r.events.dragstart({dataTransfer:{setData(){}}});
 get('rt-editor-order').getBoundingClientRect=()=>({top:0,bottom:200});get('rt-editor-order').scrollTop=100;
 get('rt-editor-order').events.dragover({clientY:195,preventDefault(){}});assert.equal(get('rt-editor-order').scrollTop,114);
-get('rt-editor-order').events.drop({preventDefault(){}});assert.equal(get('rt-editor-ids').value,'3,1,2');
-console.log('Route editor: initial order, candidate addition, button reorder, removal and drag insertion passed.');
+get('rt-editor-order').events.drop({preventDefault(){}});assert.equal(get('rt-editor-ids').value,'1,3,2');
+get('rt-editor-order').events.drop({preventDefault(){}});assert.equal(get('rt-editor-ids').value,'1,3,2');
+assert.match(get('rt-editor-status').textContent,/방문 순서는 감감이 계산/);
+console.log('Route editor: unordered selection, addition, removal and duplicate-safe drag insertion passed.');

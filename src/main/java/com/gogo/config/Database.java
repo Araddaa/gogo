@@ -61,6 +61,13 @@ public final class Database {
                     if(!statement.isBlank())try(Statement s=c.createStatement()){s.execute(statement);}
                 }
             }
+            // 나의 여행 지도: 직접 찍은 '다녀왔어요' 시·군·구
+            try(var visits=Database.class.getResourceAsStream("/db/visits.sql")){
+                if(visits==null)throw new SQLException("Missing visit migration");
+                for(String statement:new String(visits.readAllBytes(),StandardCharsets.UTF_8).split(";")){
+                    if(!statement.isBlank())try(Statement s=c.createStatement()){s.execute(statement);}
+                }
+            }
             try (ResultSet columns = c.getMetaData().getColumns(c.getCatalog(), null, "SAVED_RECOMMENDATION", "VISIT_STATUS")) {
                 if (!columns.next()) try (Statement s = c.createStatement()) {
                     s.execute("ALTER TABLE SAVED_RECOMMENDATION ADD COLUMN VISIT_STATUS VARCHAR(10) NOT NULL DEFAULT 'WISH'");

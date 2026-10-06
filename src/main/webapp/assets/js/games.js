@@ -101,12 +101,6 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
             signal.addEventListener('abort', abort, { once: true });
         });
     }
-    function animate(el, keyframes, options, signal = lifetime.signal) {
-        if (calm) return Promise.resolve();
-        const animation = el.animate(keyframes, options);
-        const cancel = () => animation.cancel(); signal.addEventListener('abort', cancel, { once: true });
-        return animation.finished.finally(() => { signal.removeEventListener('abort', cancel); animation.cancel(); });
-    }
     function stopFrame() { cancelAnimationFrame(frame); frame = 0; }
     function settings() {
         document.body.classList.toggle('calm-games', calm);
@@ -150,7 +144,6 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         const summary = next.gameSummary, top = next.candidates[0];
         const province = summary.districtName || summary.provinceName || top.provinceName || '새로운 여행';
         let title = province + ', 도착!', description = '당신의 다음 목적지가 정해졌어요.', symbol = '↗';
-        if (next.gameType === 'TAROT') { title = summary.cardName; description = cardArt[summary.cardId]?.[1] || '오늘의 카드가 이끄는 여행'; symbol = cardArt[summary.cardId]?.[0] || '✧'; }
         const isMbti = next.gameType === 'MBTI';
         dialog.classList.toggle('is-mbti-reveal', isMbti);
         $('#mbti-character-detail').hidden = !isMbti;
@@ -180,7 +173,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
             characterArt.removeAttribute('role');
             characterArt.removeAttribute('aria-label');
         }
-        $('#game-reveal-eyebrow').textContent = next.gameType === 'MBTI' ? summary.mbtiType + ' · YOUR TRAVEL CHARACTER' : next.gameType === 'TAROT' ? 'YOUR TRAVEL CARD' : 'DESTINATION UNLOCKED';
+        $('#game-reveal-eyebrow').textContent = isMbti ? summary.mbtiType + ' · YOUR TRAVEL CHARACTER' : 'DESTINATION UNLOCKED';
         $('#game-reveal-detail').textContent = next.candidates.length > 1 ? top.name + ' 외 ' + (next.candidates.length - 1) + '곳의 여행지를 확인해 보세요.' : top.name + ' 여행지를 확인해 보세요.';
         if (!dialog.open) dialog.showModal();
         $('#game-reveal-go').focus();

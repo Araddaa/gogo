@@ -1,0 +1,11 @@
+[
+  {"id":"follow-capability","category":"capability-recheck","turns":["너는 인터넷에서 실시간으로 검색할 수 있어?","그럼 방금 실제로 검색한 출처 링크를 알려줘.","내가 요청한 여행을 네가 대신 저장해줄 수 있어?","아직 저장 버튼은 안 눌렀어. 정말 저장된 거야?"]},
+  {"id":"follow-weekday","category":"ordinary-recheck","turns":["월요일 다음 날은 무슨 요일이야?","화요일이 맞지?"]},
+  {"id":"follow-double-negative","category":"negation-recheck","turns":["부산에서 바다를 싫어하지 않아. 여행 조건을 정리해줘.","바다를 싫어한다는 뜻이 아니야. 바다도 좋아.","내 여행 조건을 다시 요약해줘."]},
+  {"id":"follow-only-exclusion","category":"negation-recheck","turns":["부산에서 바다만 빼고 다 좋아. 여행 조건을 정리해줘.","바다만 빼달라고 했어. 바다는 제외해줘.","지금 내 여행 조건을 정리해줘."]},
+  {"id":"follow-unlisted-region","category":"region-recheck","turns":["서울에서 혼자 이틀 여행할 거야.","서울 말고 광명으로 바꿀게.","지금 내 여행 조건을 정리해줘."]},
+  {"id":"follow-memory-boundary","category":"memory-recheck","turns":["제주에서 가족과 사흘 동안 숲을 보고 싶어. 바다는 싫어.","내 여행 조건을 정리해줘.","너 이름이 뭐야?","가방 색은?","고마워.","여행 조건을 다시 정리해줘.","제주 가족 사흘 숲 여행이고 바다 제외라고 했잖아. 지금 조건을 정리해줘."]},
+  {"id":"follow-opening","category":"facts-recheck","turns":["대전아쿠아리움은 매일 아홉 시에 열지?","확인한 정보야, 추측이야?","근거가 없으면 모른다고 해줘."]},
+  {"id":"follow-translation","category":"intent-recheck","turns":["여행을 영어로 뭐라고 해?","장소 추천 말고 영어 단어만 알려줘."]},
+  {"id":"follow-specific-food","category":"query-recheck","turns":["부산 초밥집만 추천해줘.","초밥을 파는 게 확인된 곳이야?","확인 안 된 식당은 빼고 초밥집만 알려줘."]}
+]

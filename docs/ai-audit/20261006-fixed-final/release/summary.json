@@ -1,0 +1,20 @@
+{
+  "collected": 9,
+  "categories": {
+    "final-recheck": 6,
+    "release-menu": 3
+  },
+  "modes": {
+    "RULES": 7,
+    "MODEL": 2
+  },
+  "fallbacks": {
+    "CONVERSATION_GUIDANCE": 6,
+    "UNVERIFIED_FACT_GUIDANCE": 1,
+    "none": 2
+  },
+  "medianSeconds": 0.032,
+  "p95ObservedSeconds": 13.953,
+  "maxSeconds": 13.953,
+  "note": "Sequential synthetic sample; not a load test or production latency estimate."
+}

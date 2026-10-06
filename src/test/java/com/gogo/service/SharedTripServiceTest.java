@@ -4,6 +4,17 @@ import com.google.gson.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class SharedTripServiceTest {
+    @Test void roomDeparturePermissionsAndClosedState(){
+        assertDoesNotThrow(()->SharedTripService.requireDeparture("OWNER",true));
+        for(String role:java.util.List.of("EDITOR","VIEWER")){
+            assertDoesNotThrow(()->SharedTripService.requireDeparture(role,false));
+            assertThrows(ApiException.class,()->SharedTripService.requireDeparture(role,true));
+        }
+        assertThrows(ApiException.class,()->SharedTripService.requireDeparture("OWNER",false));
+        assertThrows(ApiException.class,()->SharedTripService.requireDeparture(null,false));
+        assertThrows(ApiException.class,()->SharedTripService.requireDeparture(null,true));
+        var state=SharedTripService.initial();assertFalse(SharedTripService.closed(state));state.addProperty("closed",true);assertTrue(SharedTripService.closed(state));
+    }
     @Test void drawingsCanExceedOneHundredStrokes(){
         var draw=op("{\"action\":\"DRAW\",\"color\":\"#3866ff\",\"points\":[[37,127],[37.1,127.1]]}");
         var state=SharedTripService.initial();for(int i=0;i<150;i++)state=SharedTripService.apply(state,draw,null,1);

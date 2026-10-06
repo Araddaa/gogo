@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261001-character-art-2" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=1" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261002-photos">

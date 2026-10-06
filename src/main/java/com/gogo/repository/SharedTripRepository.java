@@ -7,13 +7,27 @@ import java.util.*;
 public final class SharedTripRepository {
     public record Room(String id,long owner,String token,JsonObject state,long revision,String role){}
     private static Room read(Connection c,String id,long user,boolean lock)throws SQLException{
-        try(var q=c.prepareStatement("SELECT t.*,m.ROLE_CODE,u.IS_ACTIVE FROM SHARED_TRIP t LEFT JOIN SHARED_TRIP_MEMBER m ON m.ROOM_ID=t.ROOM_ID AND m.USER_ID=? LEFT JOIN APP_USER u ON u.USER_ID=? WHERE t.ROOM_ID=?"+(lock?" FOR UPDATE":""))){q.setLong(1,user);q.setLong(2,user);q.setString(3,id);try(var r=q.executeQuery()){if(!r.next())throw new ApiException(404,"공유 여행방을 찾을 수 없어요.");if(!r.getBoolean("IS_ACTIVE"))throw new ApiException(401,"다시 로그인해주세요.");return new Room(id,r.getLong("OWNER_ID"),r.getString("EDIT_TOKEN"),JsonParser.parseString(r.getString("STATE_JSON")).getAsJsonObject(),r.getLong("REVISION"),r.getString("ROLE_CODE"));}}
+        try(var q=c.prepareStatement("SELECT t.*,m.ROLE_CODE,u.IS_ACTIVE FROM SHARED_TRIP t LEFT JOIN SHARED_TRIP_MEMBER m ON m.ROOM_ID=t.ROOM_ID AND m.USER_ID=? LEFT JOIN APP_USER u ON u.USER_ID=? WHERE t.ROOM_ID=?"+(lock?" FOR UPDATE":""))){q.setLong(1,user);q.setLong(2,user);q.setString(3,id);try(var r=q.executeQuery()){if(!r.next())throw new ApiException(404,"공유 여행방을 찾을 수 없어요.");if(!r.getBoolean("IS_ACTIVE"))throw new ApiException(401,"다시 로그인해주세요.");var state=JsonParser.parseString(r.getString("STATE_JSON")).getAsJsonObject();if(SharedTripService.closed(state))throw new ApiException(410,"종료된 공유 여행방이에요.");return new Room(id,r.getLong("OWNER_ID"),r.getString("EDIT_TOKEN"),state,r.getLong("REVISION"),r.getString("ROLE_CODE"));}}
     }
     public Room get(String id,long user)throws SQLException{try(var c=Database.open()){return read(c,id,user,false);}}
+    public List<Map<String,Object>> activeRooms(long user)throws SQLException{
+        var items=new ArrayList<Map<String,Object>>();
+        try(var c=Database.open();var q=c.prepareStatement("SELECT t.ROOM_ID,JSON_UNQUOTE(JSON_EXTRACT(t.STATE_JSON,'$.title')) AS ROOM_TITLE,JSON_EXTRACT(t.STATE_JSON,'$.dayCount') AS DAY_COUNT,t.UPDATED_AT,m.ROLE_CODE FROM SHARED_TRIP t JOIN SHARED_TRIP_MEMBER m ON m.ROOM_ID=t.ROOM_ID JOIN APP_USER u ON u.USER_ID=m.USER_ID WHERE m.USER_ID=? AND u.IS_ACTIVE=1 AND COALESCE(JSON_EXTRACT(t.STATE_JSON,'$.closed'),false)=false ORDER BY t.UPDATED_AT DESC,t.ROOM_ID")){
+            q.setLong(1,user);try(var rows=q.executeQuery()){while(rows.next()){String title=rows.getString("ROOM_TITLE");items.add(Map.of("roomId",rows.getString("ROOM_ID"),"title",title==null?"함께 떠나는 여행":title,"dayCount",rows.getInt("DAY_COUNT"),"role",rows.getString("ROLE_CODE"),"updatedAt",rows.getTimestamp("UPDATED_AT").toInstant().toString()));}}
+        }return items;
+    }
+    public void depart(String id,long user,boolean ending)throws SQLException{
+        try(var c=Database.open()){c.setAutoCommit(false);try{
+            Room r=read(c,id,user,true);SharedTripService.requireDeparture(r.role,ending);
+            if(ending){var state=r.state.deepCopy();state.addProperty("closed",true);try(var q=c.prepareStatement("UPDATE SHARED_TRIP SET STATE_JSON=?,EDIT_TOKEN=?,REVISION=REVISION+1 WHERE ROOM_ID=?")){q.setString(1,state.toString());q.setString(2,UUID.randomUUID().toString());q.setString(3,id);q.executeUpdate();}}
+            else{try(var q=c.prepareStatement("DELETE FROM SHARED_TRIP_MEMBER WHERE ROOM_ID=? AND USER_ID=?")){q.setString(1,id);q.setLong(2,user);q.executeUpdate();}try(var q=c.prepareStatement("UPDATE SHARED_TRIP SET REVISION=REVISION+1 WHERE ROOM_ID=?")){q.setString(1,id);q.executeUpdate();}}
+            c.commit();
+        }catch(SQLException|RuntimeException e){c.rollback();throw e;}}
+    }
     public String create(long user,JsonObject seed)throws SQLException{
         String id=UUID.randomUUID().toString();try(var c=Database.open()){c.setAutoCommit(false);try{
             try(var q=c.prepareStatement("SELECT IS_ACTIVE FROM APP_USER WHERE USER_ID=? FOR UPDATE")){q.setLong(1,user);try(var r=q.executeQuery()){if(!r.next()||!r.getBoolean(1))throw new ApiException(401,"다시 로그인해주세요.");}}
-            try(var q=c.prepareStatement("SELECT COUNT(*) FROM SHARED_TRIP WHERE OWNER_ID=?")){q.setLong(1,user);try(var r=q.executeQuery()){r.next();if(r.getInt(1)>=100)throw new ApiException(400,"공유 여행방은 계정당 최대 100개까지 만들 수 있어요.");}}
+            try(var q=c.prepareStatement("SELECT COUNT(*) FROM SHARED_TRIP WHERE OWNER_ID=? AND COALESCE(JSON_EXTRACT(STATE_JSON,'$.closed'),false)=false")){q.setLong(1,user);try(var r=q.executeQuery()){r.next();if(r.getInt(1)>=100)throw new ApiException(400,"공유 여행방은 계정당 최대 100개까지 만들 수 있어요.");}}
             try(var q=c.prepareStatement("INSERT INTO SHARED_TRIP(ROOM_ID,OWNER_ID,EDIT_TOKEN,STATE_JSON) VALUES(?,?,?,?)")){q.setString(1,id);q.setLong(2,user);q.setString(3,UUID.randomUUID().toString());q.setString(4,seed.toString());q.executeUpdate();}
             try(var q=c.prepareStatement("INSERT INTO SHARED_TRIP_MEMBER VALUES(?,?,'OWNER')")){q.setString(1,id);q.setLong(2,user);q.executeUpdate();}c.commit();return id;
         }catch(SQLException|RuntimeException e){c.rollback();throw e;}}

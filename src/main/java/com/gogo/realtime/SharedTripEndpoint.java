@@ -32,6 +32,7 @@ public class SharedTripEndpoint {
     private static void send(Session s,Object event){Object out=s.getUserProperties().get("outbox");if(out instanceof VolleyEndpoint.Outbox box)box.offer(Json.GSON.toJson(event),false);}
     private static void broadcast(String room,Object event,Session except){for(Session peer:ROOMS.getOrDefault(room,Set.of()))if(peer!=except&&peer.isOpen())send(peer,event);}
     public static void changed(String room,String message){broadcast(room,Map.of("type","changed","message",message),null);}
+    public static void accessEnded(String room,Long userId,String message){for(Session peer:ROOMS.getOrDefault(room,Set.of()))if(userId==null||Objects.equals(peer.getUserProperties().get("userId"),userId)){send(peer,Map.of("type","access-ended","message",message));close(peer);}}
     private static void presence(String room){var peers=new ArrayList<Map<String,Object>>();for(Session s:ROOMS.getOrDefault(room,Set.of()))if(s.getUserProperties().get("userId")!=null)peers.add(Map.of("id",s.getId(),"userId",s.getUserProperties().get("userId"),"name",s.getUserProperties().get("name")));broadcast(room,Map.of("type","presence","peers",peers),null);}
     static JsonObject panelPreview(JsonObject message,String role,long revision){
         if(!SharedTripService.editable(role))throw new ApiException(403,"편집 권한이 필요해요.");

@@ -272,6 +272,7 @@
         } finally { $('#retry-connection').disabled = false; }
     }
     function updateAccount() {
+        window.dispatchEvent(new Event('gogo-session-changed'));
         $('#profile-initial').textContent = user ? user.nickname.slice(0,1) : '손';
         $('#profile-label').textContent = user ? `${user.nickname}님` : '로그인';
         $('#profile-button').setAttribute('aria-label',user ? '내 계정' : '로그인');

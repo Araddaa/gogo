@@ -1,0 +1,18 @@
+#shared-rooms-widget{position:fixed;right:24px;bottom:24px;z-index:10050;font-family:inherit;font-size:14px;line-height:1.5;color:#20352d}
+#shared-rooms-widget[hidden],#shared-rooms-list-panel[hidden]{display:none!important}
+#shared-rooms-widget button{font:inherit;cursor:pointer}
+#shared-rooms-widget .shared-rooms-bubble{display:flex;align-items:center;gap:8px;padding:13px 19px;background:#203e32;color:#fff;border:1px solid #38594b;border-radius:24px 24px 6px 24px;box-shadow:0 5px 20px #162d3226;font-weight:700}
+#shared-rooms-list-panel{position:absolute;right:0;bottom:62px;width:min(350px,calc(100vw - 32px));max-height:65vh;display:flex;flex-direction:column;padding:16px;background:#fffef9;border:1px solid #d7dfd1;border-radius:20px;box-shadow:0 12px 40px #16312626}
+#shared-rooms-widget .shared-rooms-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#shared-rooms-widget .shared-rooms-heading button{border:0;background:none;font-size:24px;color:#607266;padding:0 7px}
+#shared-rooms-widget .shared-rooms-notice{color:#68796c;font-size:12px;margin:8px 0}
+#shared-rooms-widget .shared-rooms-list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#shared-rooms-widget .shared-rooms-card{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #e4e9df}
+#shared-rooms-widget .shared-rooms-card a{flex:1;min-width:0;color:#20352d;text-decoration:none;padding:4px;border-radius:8px}
+#shared-rooms-widget .shared-rooms-card a:hover{background:#eef3e7}
+#shared-rooms-widget .shared-rooms-card strong{display:block;overflow-wrap:anywhere}
+#shared-rooms-widget .shared-rooms-card small{display:block;font-size:12px;color:#798577;margin-top:4px}
+#shared-rooms-widget .shared-rooms-exit{flex-shrink:0;background:#fff;border:1px solid #dedfd4;border-radius:10px;color:#886151;padding:7px 9px;font-size:12px}
+#shared-rooms-widget button:disabled{opacity:.5;cursor:wait}
+#shared-rooms-widget a:focus-visible,#shared-rooms-widget button:focus-visible{outline:2px solid #3866ff;outline-offset:3px}
+@media(max-width:600px){#shared-rooms-widget{right:16px;bottom:16px}.shared-rooms-bubble{font-size:13px}}

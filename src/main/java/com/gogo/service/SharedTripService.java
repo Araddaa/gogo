@@ -45,5 +45,11 @@ public final class SharedTripService {
         }return s;
     }
     public static boolean editable(String role){return "OWNER".equals(role)||"EDITOR".equals(role);}
+    public static boolean closed(JsonObject state){return state.has("closed")&&state.get("closed").getAsBoolean();}
+    public static void requireDeparture(String role,boolean ending){
+        if(role==null)throw new ApiException(403,"이 방의 참여자가 아니에요.");
+        if(ending&&!"OWNER".equals(role))throw new ApiException(403,"방장만 방을 종료할 수 있어요.");
+        if(!ending&&"OWNER".equals(role))throw new ApiException(400,"방장은 방 종료를 사용해주세요. 모든 참여자의 공유가 종료돼요.");
+    }
     private SharedTripService(){}
 }

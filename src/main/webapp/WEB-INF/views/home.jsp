@@ -18,7 +18,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-photos" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261002-archive-pages" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261006-shared-invite" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
@@ -27,7 +27,7 @@
 <a class="skip-link" href="#main-content">본문으로 바로가기</a>
 <header class="topbar">
     <a class="brand" href="#start" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
-    <nav aria-label="주 메뉴"><a href="#games">여행 발견하기</a><a href="#archive">나의 보관함</a></nav>
+    <nav aria-label="주 메뉴"><a href="#games">여행 발견하기</a><a href="#archive">나의 보관함</a><a href="${pageContext.request.contextPath}/shared-trip">함께 여행</a></nav>
     <button class="profile" id="profile-button" aria-label="로그인"><span id="profile-initial">손</span><span class="profile-label" id="profile-label">로그인</span></button>
 </header>
 <div id="connection-error" class="connection-error" role="alert" hidden><span></span><button id="retry-connection">다시 연결</button></div>

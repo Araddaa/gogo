@@ -50,6 +50,7 @@
     <div class="rt-heading">
         <span class="eyebrow">AUTO ROUTE · 감감이 짠 동선</span>
         <h1><c:out value="${route.title}"/></h1>
+        <a class="button secondary" href="${ctx}/shared-trip?fromRoute=1">이 일정으로 함께 여행 짜기 ↗</a>
         <ul class="rt-chips">
             <li>${route.periodLabel}</li><li>${route.styleLabel}</li><li>${route.transportLabel}</li>
             <li>${route.stopCount}곳 · 이동 약 ${route.moveText} · ${route.totalKmText}</li>

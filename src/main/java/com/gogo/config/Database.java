@@ -83,6 +83,10 @@ public final class Database {
                     s.execute("ALTER TABLE APP_USER ADD COLUMN DEACTIVATED_AT DATETIME NULL");
                 }
             }
+            try(var shared=Database.class.getResourceAsStream("/db/shared-trips.sql")){
+                if(shared==null)throw new SQLException("Missing shared trip migration");
+                for(String statement:new String(shared.readAllBytes(),StandardCharsets.UTF_8).split(";"))if(!statement.isBlank())try(Statement s=c.createStatement()){s.execute(statement);}
+            }
             initialized = true;
         } catch (IOException e) { throw new SQLException("Cannot load migrations", e); }
     }

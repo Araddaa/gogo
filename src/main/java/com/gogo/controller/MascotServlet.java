@@ -8,7 +8,9 @@ import java.io.IOException;
 
 @WebServlet("/api/mascot/chat")
 public final class MascotServlet extends HttpServlet {
-    private final MascotSlmService slm=new MascotSlmService();
+    private final MascotSlmService slm;
+    public MascotServlet(){this(new MascotSlmService());}
+    public MascotServlet(MascotSlmService slm){this.slm=slm;}
     @Override protected void doPost(HttpServletRequest request,HttpServletResponse response)throws IOException{
         var session=request.getSession();long now=System.currentTimeMillis();
         synchronized(session){

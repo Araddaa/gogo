@@ -186,7 +186,7 @@
         arcade?.enter(screen);
         if (screen === 'archive') loadArchive();
         if (screen === 'mypage') loadMyPage();
-        document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
+        document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', pinball:'마블 룰렛', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
         window.GogoHeader?.reset(screen);
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
@@ -201,6 +201,15 @@
         return { ...Object.fromEntries(conditionFields.map(([name]) => [name, form.get(name) || ''])), provinceCode:form.get('provinceCode') || '', excludedProvinceCodes:form.getAll('excludeProvince') };
     }
     function payload() { return { sessionPreference: preferences(), tripCondition: condition() }; }
+    function marbleConditionSummary() {
+        const c=condition(), parts=[catalog.provinces.find(p=>p.code===c.provinceCode)?.name || '전국'];
+        for(const [key,label,options] of conditionFields) parts.push(label+': '+(options.find(([value])=>value===c[key])?.[1] || '전체'));
+        const excluded=catalog.provinces.filter(p=>(c.excludedProvinceCodes||[]).includes(p.code)).map(p=>p.name);
+        if(excluded.length)parts.push('제외: '+excluded.join(', '));
+        const tastes=themes.filter(([id])=>preferences()[id]>0).map(([,name])=>name);
+        parts.push('추천 취향: '+(tastes.join(', ')||'미선택'));
+        return parts;
+    }
     function hasTravelRegion(c) {
         const excluded = new Set(c.excludedProvinceCodes || []);
         if (c.provinceCode) return !excluded.has(c.provinceCode);
@@ -423,7 +432,7 @@
             card.append(node('h3','',`${reading.position} · ${name} ${reading.reversed ? '역방향' : '정방향'}`),node('p','',reading.text));
             return card;
         }));
-        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
+        const detail = summary.variant === 'MARBLE' ? '마블 룰렛에서 발견한 여행' : summary.variant === 'PINBALL' ? '핀볼 룰렛에서 발견한 여행' : summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
         $('#result-reason').textContent = `${detail} · 조건에 맞는 여행지 ${value.candidates.length}곳`;
         $('#result-score').textContent = top.score === null ? '새로운 여행 발견' : `추천 점수 ${top.score}/100`;
         $('#result-tags').replaceChildren();
@@ -677,7 +686,8 @@
         isLoggedIn:()=>Boolean(user),saveWinner:saveWorldcupWinner,openArchive:()=>go('archive') });
     arcade = window.createGogoArcade({
         getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,
-        recommend: requestRecommendation, spin: () => api('/roulette', { ...payload(), spinScope: 'PROVINCE' }),
+        recommend: requestRecommendation, spin: (style = 'WHEEL') => api('/roulette', { ...payload(), spinScope: 'PROVINCE', style }),
+        marbleRace: () => api('/marble-race',payload()), marbleKey: () => JSON.stringify(payload()), marbleConditionSummary,
         onResult: next => { result = next; savedResultId = null; renderResult(next); }, go
     });
     const accountNotice = sessionStorage.getItem('gogo-account-notice');

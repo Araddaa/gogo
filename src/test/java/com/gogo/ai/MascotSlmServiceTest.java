@@ -15,6 +15,36 @@ class MascotSlmServiceTest {
     static HttpSession session(Map<String,Object> stored){return (HttpSession)Proxy.newProxyInstance(HttpSession.class.getClassLoader(),new Class<?>[]{HttpSession.class},(p,m,a)->m.getName().equals("getAttribute")?stored.get(a[0]):null);}
     static JsonObject body(String message){var out=new JsonObject();out.addProperty("message",message);out.addProperty("page","tarot");return out;}
     static JsonObject output(String text){var out=new JsonObject();out.addProperty("reply",text);out.addProperty("modelVersion","gamgam-fixture");return out;}
+    @Test void sessionStateSurvivesChatFailureAndIgnoresClientState(){
+        var stored=new HashMap<String,Object>();
+        var session=(HttpSession)Proxy.newProxyInstance(HttpSession.class.getClassLoader(),new Class<?>[]{HttpSession.class},(p,m,a)->{
+            return switch(m.getName()){case "getAttribute"->stored.get(a[0]);case "setAttribute"->{stored.put((String)a[0],a[1]);yield null;}case "removeAttribute"->stored.remove(a[0]);default->null;};
+        });
+        var first=body("제주에서 가족과 사흘 여행하고 싶어");first.add("conversationState",JsonParser.parseString("{\"지역\":\"PRIVATE_CLIENT\"}"));
+        var service=new MascotSlmService(()->ENABLED,(e,input,d)->{
+            assertFalse(input.toString().contains("PRIVATE_CLIENT"));
+            if(input.get("task").getAsString().equals("chat"))throw new TimeoutException();
+            var out=new JsonObject();out.addProperty("action","CHAT");out.add("conversationState",JsonParser.parseString("{\"지역\":\"제주\",\"동행\":\"가족과\"}"));return out;
+        });
+        assertEquals("MODEL_UNAVAILABLE",service.answer(first,session).fallbackReason());
+        var next=new MascotSlmService(()->ENABLED,(e,input,d)->{
+            assertEquals("제주",input.getAsJsonObject("conversationState").get("지역").getAsString());return output("제주 가족 여행 조건이 남아 있어.");
+        });
+        next.answer(body("처음 말한 지역은?"),session);
+    }
+    @Test void failedUnderstandingKeepsPendingUserFactsButDoesNotKeepPasswords(){
+        var stored=new HashMap<String,Object>();
+        var session=(HttpSession)Proxy.newProxyInstance(HttpSession.class.getClassLoader(),new Class<?>[]{HttpSession.class},(p,m,a)->switch(m.getName()){
+            case "getAttribute"->stored.get(a[0]);case "setAttribute"->{stored.put((String)a[0],a[1]);yield null;}case "removeAttribute"->stored.remove(a[0]);default->null;});
+        var offline=new MascotSlmService(()->ENABLED,(e,i,d)->{throw new TimeoutException();});
+        offline.answer(body("춘천에서 혼자 이틀"),session);
+        offline.answer(body("비밀번호는 secret"),session);
+        var next=new MascotSlmService(()->ENABLED,(e,i,d)->{
+            assertEquals(1,i.getAsJsonArray("pendingMessages").size());assertFalse(i.toString().contains("secret"));
+            return output("조건을 다시 확인할게.");
+        });
+        next.answer(body("조건 정리해줘"),session);
+    }
     @Test void callsModelOutsideSessionLockAndSendsOnlyRevealedCards(){
         int[] order=new int[78];for(int i=0;i<78;i++)order[i]=i;var reading=new TarotReading(order);
         var stored=new HashMap<String,Object>();stored.put(TarotReading.SESSION_KEY,reading);stored.put("user","PRIVATE_ACCOUNT");stored.put("password","PRIVATE_PASSWORD");
@@ -71,6 +101,14 @@ class MascotSlmServiceTest {
         });
         var answer=service.answer(body("감감을 옮기는 방법 알려줘"),session(Map.of()));
         assertEquals("RULES",answer.generationMode());assertEquals("none",answer.modelVersion());assertEquals("UI_GUIDANCE",answer.fallbackReason());
+    }
+    @Test void conversationSummariesKeepTheirGuidanceLabel(){
+        var service=new MascotSlmService(()->ENABLED,(e,i,d)->{
+            var out=output("부산에서 혼자 이틀, 바다는 제외하고 숲을 보는 조건이야.");
+            out.addProperty("generationMode","RULES");out.addProperty("modelVersion","none");out.addProperty("fallbackReason","CONVERSATION_GUIDANCE");return out;
+        });
+        var answer=service.answer(body("방금 여행 조건을 정리해줘"),session(Map.of()));
+        assertEquals("RULES",answer.generationMode());assertEquals("CONVERSATION_GUIDANCE",answer.fallbackReason());
     }
     /** A session that keeps attributes, so the one-question-per-visitor guard is exercised. */
     static HttpSession storingSession(){

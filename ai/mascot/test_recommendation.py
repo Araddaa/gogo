@@ -3,6 +3,17 @@ import unittest
 from recommendation import parse_object,validate_plan,validate_selection,ground_plan,plan_input,selection_context
 
 class RecommendationTest(unittest.TestCase):
+    def test_followup_cannot_forget_explicit_exclusion_and_reversal_is_allowed(self):
+        history=[{'role':'user','content':'나는 전주에 가고 싶고 바닷가는 싫어.'}]
+        mistaken={**self.plan(),'region':'대전','theme':'SEA','kind':'PLACE'}
+        result=ground_plan(mistaken,'대전으로 바꿔줘',history)
+        self.assertEqual(result['excludedThemes'],['SEA'])
+        self.assertEqual(result['theme'],'')
+        reversed_plan={**mistaken,'excludedThemes':['SEA']}
+        result=ground_plan(reversed_plan,'대전에서 이제 바다도 좋아.',history)
+        self.assertEqual(result['excludedThemes'],[])
+        self.assertEqual(result['theme'],'SEA')
+
     def plan(self):return {'action':'RECOMMEND','region':'부산','theme':'FOOD','kind':'RESTAURANT','query':'','excludedThemes':[],'excludedRegions':[]}
     def test_model_conditions_must_be_consistent_and_bounded(self):
         self.assertEqual(validate_plan(self.plan())['region'],'부산')

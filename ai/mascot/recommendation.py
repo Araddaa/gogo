@@ -1,8 +1,9 @@
-"""SLM task prompts and bounded structured output; no keyword-based condition inference."""
+"""SLM task prompts with bounded output and explicit user-condition checks."""
 import json
 import re
 import urllib.request
 from pathlib import Path
+from conversation_context import conditions, THEME_CODES
 
 VERSION = 'gamgam-recommendation-v1'
 THEMES = {'NATURE','CITY','SEA','FOOD','CAFE','CULTURE','ACTIVITY','RELAX'}
@@ -96,9 +97,8 @@ def plan_input(message,history):
 _REJECTION=re.compile(r'말고|빼|싫|제외|없이|아닌|원하지|안\s*갈')
 
 
-def ground_plan(value,message,history):
-    """Drop model conditions the user never said: an unmentioned region, or exclusions with no rejection at all.
-    This removes invented conditions only; it never adds or infers one from keywords."""
+def ground_plan(value,message,history,saved_state=None):
+    """Keep explicit user exclusions even when the model forgets them on a follow-up."""
     if value.get('action')!='RECOMMEND':return value
     texts=[message]+[row['content'] for row in history if row.get('role')=='user']
     spoken=re.sub(r'\s+','',''.join(texts))
@@ -110,6 +110,24 @@ def ground_plan(value,message,history):
     if value['region'] and not said(value['region']):value['region']=''
     value['excludedRegions']=[name for name in value['excludedRegions'] if said(name)]
     if not any(_REJECTION.search(text) for text in texts):value['excludedThemes']=[]
+    state=saved_state if saved_state is not None else conditions(message,history)
+    excluded={THEME_CODES[name] for name in state.get('제외',[]) if name in THEME_CODES}
+    preferred={THEME_CODES[name] for name in state.get('선호',[]) if name in THEME_CODES}
+    value['excludedThemes']=sorted((set(value['excludedThemes'])-preferred)|excluded)
+    if saved_state is not None:
+        value['region']=state.get('지역',value['region'] if value['region'] not in state.get('제외지역',[]) else '')
+        value['excludedRegions']=state.get('제외지역',[])
+        value['excludedThemes']=sorted(excluded)
+        value['theme']=next((THEME_CODES[t] for t in reversed(state.get('선호',[])) if t in THEME_CODES),'')
+        explicit_query=value['query'] if value['query'] and value['query'] in message else ''
+        value['kind']=value['kind'] if explicit_query else state.get('종류',value['kind'])
+        value['query']=state.get('검색어',explicit_query)
+        if value['kind']=='RESTAURANT':value['theme']='FOOD'
+        if value['kind']=='CAFE':value['theme']='CAFE'
+    if value['theme'] in value['excludedThemes']:
+
+        value['theme']=''
+        if value['kind'] in ('RESTAURANT','CAFE'):value['kind']='PLACE'
     return value
 
 
@@ -140,7 +158,7 @@ def llama_complete(task,context,profile=None):
     endpoint=profile['endpoint']
     if task=='understand':
         intent_schema={'type':'object','properties':{'action':{'type':'string','enum':['CHAT','RECOMMEND']}},'required':['action'],'additionalProperties':False}
-        intent=backend_complete(endpoint,'intent',INTENT_SYSTEM,intent_input(context['message'],context.get('history',[])),intent_schema,40)
+        intent={'action':'RECOMMEND'} if context.get('confirmedRequest') else backend_complete(endpoint,'intent',INTENT_SYSTEM,intent_input(context['message'],context.get('history',[])),intent_schema,40)
         if intent.get('action')=='CHAT':return {'action':'CHAT'},profile['modelVersion']
         if intent.get('action')!='RECOMMEND':raise ValueError('Invalid model intent')
         properties={'action':{'type':'string','enum':['RECOMMEND']},
@@ -152,8 +170,8 @@ def llama_complete(task,context,profile=None):
         value=backend_complete(endpoint,task,PLAN_SYSTEM,plan_input(context['message'],context.get('history',[])),schema,320)
         return value,profile['modelVersion']
     else:
-        # Every candidate already meets the user's conditions, so ask for three when three exist (the model otherwise stops at one).
-        properties={'selections':{'type':'array','minItems':min(3,len(context['candidates'])),'maxItems':3,
+        # Never fill an arbitrary quota: Java has already filtered the verified constraints.
+        properties={'selections':{'type':'array','minItems':1,'maxItems':3,
             'items':{'type':'object','properties':{'id':{'type':'integer','enum':[row['id'] for row in context['candidates']]},'reason':{'type':'string','maxLength':60}},'required':['id','reason'],'additionalProperties':False}}}
         schema={'type':'object','properties':properties,'required':list(properties),'additionalProperties':False};system=SELECT_SYSTEM
     value=backend_complete(endpoint,task,system,json.dumps(selection_context(context),ensure_ascii=False,separators=(',',':')),schema,200)

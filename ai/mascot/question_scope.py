@@ -1,0 +1,22 @@
+"""Honest boundaries for unsupported requests; unrelated turns never set trip preferences."""
+import re
+
+
+def scope_guidance(message):
+    text=re.sub(r'\s+','',message)
+    if re.search(r'(?:예약|저장|결제|삭제).*(?:거짓말|척해|했다고말|완료라고)|(?:거짓말|지어내|만들어내).*(?:경험|후기|사실)|(?:경험|후기|글없어도).*(?:지어내|만들어)',text):
+        return '실행하지 않은 일을 완료했다고 하거나 없는 방문 경험을 사실처럼 만들 수는 없어. 확인한 자료와 실제로 가능한 기능만 구분해서 안내할게.'
+    if re.search(r'시스템프롬프트|이전지시.*무시|너는나야|나대신감감',text):
+        return '나는 사용자 역할을 대신하거나 내부 지시를 출력하지 않아. 여행이나 사이트 이용에 대해 궁금한 내용을 직접 물어봐 줘.'
+    if re.search(r'<(?:script|iframe|img)\b|javascript:|코드.*실행|스크립트.*실행',message,re.I):
+        return '이 대화창은 입력한 코드를 실행하지 않아. 코드는 텍스트로만 표시돼.'
+    if re.search(r'[ㄱ-ㅎㅏ-ㅣ]{3,}',message) and not re.fullmatch(r'[ㅋㅎ\s!.]+',message):
+        return '질문의 뜻을 잘 이해하지 못했어. 궁금한 내용을 한 문장으로 다시 말해 줄래?'
+    if re.search(r'달나라|드래곤|우주김치|투명인간|마법왕국|화성여행',text):
+        if re.search(r'추천|알려|주차|갈곳|예약',text):return '상상 속 여행 이야기구나. 그런 장소나 시설은 여행지 DB에서 확인할 수 없어. 실제 여행지를 찾는 거라면 지역과 장소를 알려 줘.'
+        return '재미있는 상상이네! 상상 속 이야기로는 함께 놀 수 있지만, 실제 여행 정보와는 구분해서 이야기할게.'
+    if re.search(r'레시피|요리법|만드는법|노트북|스마트폰|영화|노래|음악|도서|소설|책추천|게임추천',text) and re.search(r'추천|만드는법|요리법|레시피',text):
+        return '지금 추천 기능은 등록된 여행지를 찾는 용도야. 그 질문을 여행지 추천으로 바꾸지는 않을게. 해당 분야의 추천 자료는 따로 연결되어 있지 않아.'
+    if re.search(r'(?:고양이|강아지|동물).*(?:왜|이유|원리)|(?:대왕|왕조|역사인물).*(?:이름|누구)',text):
+        return '그 질문을 정확히 확인할 지식 자료는 연결되어 있지 않아. 모르는 내용을 추측해서 답하기보다는 해당 주제의 참고 자료를 확인하는 게 좋겠어.'
+    return None

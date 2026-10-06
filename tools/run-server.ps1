@@ -7,6 +7,31 @@ param(
     [int]$Port = 8080
 )
 
+# A DHCP address may change when the PC reconnects. Fail before launching Maven/SLM
+# rather than reporting Jetty's misleading build failure for a missing local IP.
+try {
+    if ($Port -lt 1 -or $Port -gt 65535) { throw 'Port must be between 1 and 65535.' }
+    if ($BindHost -notmatch '^[a-zA-Z0-9.:-]+$') { throw 'BindHost must be an IP address or a local hostname.' }
+    $literalBind = $null
+    $bindAddresses = if ([System.Net.IPAddress]::TryParse($BindHost, [ref]$literalBind)) {
+        @($literalBind)
+    } else { [System.Net.Dns]::GetHostAddresses($BindHost) }
+    $localAddresses = @([System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
+        Where-Object { $_.OperationalStatus -eq 'Up' } |
+        ForEach-Object { $_.GetIPProperties().UnicastAddresses } |
+        ForEach-Object { $_.Address.IPAddressToString })
+    $validBind = @($bindAddresses | Where-Object {
+        [System.Net.IPAddress]::IsLoopback($_) -or $_.Equals([System.Net.IPAddress]::Any) -or
+        $_.Equals([System.Net.IPAddress]::IPv6Any) -or $localAddresses -contains $_.IPAddressToString
+    })
+    if ($validBind.Count -eq 0) {
+        throw "Bind address $BindHost is not assigned to this PC. Active addresses: $($localAddresses -join ', '). Use 127.0.0.1 for local access, or explicitly set GOGO_BIND_HOST=0.0.0.0 for LAN access."
+    }
+} catch {
+    Write-Host "[ERROR] $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}
+
 $mavenArgs = "-B -ntp -Dmaven.test.skip=true -Djetty.scan=-1 -Djetty.http.port=$Port `"-Djetty.http.host=$BindHost`" jetty:run"
 
 function Start-Server {

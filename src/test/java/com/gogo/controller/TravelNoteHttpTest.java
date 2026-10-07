@@ -81,7 +81,7 @@ class TravelNoteHttpTest {
             assertEquals(path.endsWith("/missing")?404:200,response.statusCode(),path);
             assertTrue(response.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT).contains("charset=utf-8"),path);
             String html=response.body();
-            for(String text:List.of("본문으로 바로가기","감감 시작 화면","주 메뉴","여행 발견하기","나의 보관함","여행 주의노트","우연히 만나서, 오래 기억할 여행."))assertTrue(html.contains(text),path+" missing UTF-8 layout text: "+text);
+            for(String text:List.of("본문으로 바로가기","감감 시작 화면","주 메뉴","여행 발견하기","나의 보관함","여행 팁 모아보기","우연히 만나서, 오래 기억할 여행."))assertTrue(html.contains(text),path+" missing UTF-8 layout text: "+text);
             assertFalse(html.contains(new String("여행".getBytes(StandardCharsets.UTF_8),StandardCharsets.ISO_8859_1)),path);
         }
         assertTrue(get(client(),"/travel-notes/new").body().contains(">로그인</a>"));
@@ -95,7 +95,7 @@ class TravelNoteHttpTest {
     @Test void existingSessionAndCatalogRemainCompatible() throws Exception {
         var c=login(1);var session=JsonParser.parseString(get(c,"/api/session").body()).getAsJsonObject();assertEquals(1,session.getAsJsonObject("user").get("userId").getAsLong());assertEquals("test-csrf",session.get("csrfToken").getAsString());
         var search=get(c,"/api/travel-notes?action=PLACES&q="+URLEncoder.encode("경복궁",StandardCharsets.UTF_8));assertEquals(200,search.statusCode());assertTrue(search.body().contains("경복궁"));
-        var editor=get(c,"/travel-notes/new?placeId=100");assertEquals(200,editor.statusCode());assertTrue(editor.body().contains("경복궁"));assertTrue(editor.body().contains("max=\""+java.time.LocalDate.now(com.gogo.service.TravelNoteService.ZONE)+"\""));
+        var editor=get(c,"/travel-notes/new?placeId=100");assertEquals(200,editor.statusCode());assertTrue(editor.body().contains("경복궁"));assertTrue(editor.body().contains("id=\"tn-review-host\""));assertTrue(editor.body().contains("후기와 여행 팁"));
     }
     @Test void jspEscapesStoredHtmlAndAllViewsCompile() throws Exception {
         String attack="<script>alert(1)</script>";var body=f.draft(attack,"2026-10-01");body.addProperty("warning",attack);body.addProperty("tip","<img src=x onerror=alert(1)>");
@@ -126,8 +126,15 @@ class TravelNoteHttpTest {
         assertEquals(403,get(login(2),"/travel-notes/admin").statusCode());assertEquals(200,get(login(3),"/travel-notes/admin-view?id="+id).statusCode());
     }
     @Test void noMatchesAndPagerPreserveEncodedSearchConditions() throws Exception {
-        var c=client();var empty=get(c,"/travel-notes/?q="+URLEncoder.encode("없는검색어xyz",StandardCharsets.UTF_8));assertEquals(200,empty.statusCode());assertTrue(empty.body().contains("검색 조건에 맞는 노트가 없어요."));
+        var c=client();var empty=get(c,"/travel-notes/?q="+URLEncoder.encode("없는검색어xyz",StandardCharsets.UTF_8));assertEquals(200,empty.statusCode());assertTrue(empty.body().contains("검색 조건에 맞는 팁이 없어요."));
         for(int i=0;i<11;i++)f.create("페이지 유지 & "+i,"2026-10-01");
         var page=get(c,"/travel-notes/?q="+URLEncoder.encode("페이지 유지 &",StandardCharsets.UTF_8)+"&tag=WAIT&sort=visited");assertEquals(200,page.statusCode());assertTrue(page.body().contains("tag=WAIT&amp;sort=visited&amp;page=2"));assertTrue(page.body().contains("%26"));
+    }
+    @Test void combinedFeedRendersReviewTipsAndLegacyWithoutInventedRatings()throws Exception{
+        var draft=com.gogo.service.ReviewService.draft(JsonParser.parseString("{\"placeId\":100,\"rating\":5,\"title\":\"사진 팁 HTTP\",\"content\":\"좋은 경험\",\"tip\":{\"content\":\"<script>안전한 텍스트</script>\",\"tags\":[\"PHOTO\"]}}").getAsJsonObject());
+        new com.gogo.repository.ReviewRepository(f::open).save(2,draft,List.of(),List.of(new byte[]{1},new byte[]{2}));
+        var response=get(client(),"/travel-notes/?tag=PHOTO");assertEquals(200,response.statusCode(),response.body());assertTrue(response.body().contains("후기 속 팁"));assertTrue(response.body().contains("review?placeId=100"));assertTrue(response.body().contains("&lt;script&gt;안전한 텍스트&lt;/script&gt;"));assertFalse(response.body().contains("<script>안전한 텍스트"));
+        assertEquals(200,get(client(),"/travel-notes/review?placeId=100").statusCode());
+        assertTrue(response.body().contains("/review-photos/"));assertTrue(response.body().contains("후기 사진 · 2장"));assertTrue(response.body().contains("loading=\"lazy\""));
     }
 }

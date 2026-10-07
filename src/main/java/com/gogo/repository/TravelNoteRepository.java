@@ -24,6 +24,7 @@ public final class TravelNoteRepository {
     public TravelNoteRepository(Connections connections,Clock clock,Catalog catalog) {
         this.connections=connections;this.clock=clock.withZone(TravelNoteService.ZONE);this.catalog=catalog;
     }
+    public Connections connections(){return connections;}
     private LocalDateTime now() { return LocalDateTime.now(clock); }
 
     private <T> T transaction(Work<T> work) throws SQLException {

@@ -1,6 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<c:set var="pageTitle" value="${action == 'UPDATE' ? '주의노트 수정' : '주의노트 작성'}"/>
+<c:set var="pageTitle" value="${action == 'UPDATE' ? '기존 여행 팁 수정' : '여행 팁 작성'}"/>
 <%@ include file="partials/travel-note-top.jspf" %>
 <section class="tn-heading"><span class="sticker">나의 경험이 누군가의 여행 팁으로</span><h1><c:out value="${pageTitle}"/></h1><p>구체적으로 겪은 불편과 해결 방법을 적어주세요. 개인정보와 광고는 올리지 말아주세요.</p></section>
 <form class="tn-form" id="tn-editor" method="post" action="${ctx}/travel-notes/action">

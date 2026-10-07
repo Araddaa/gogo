@@ -23,7 +23,7 @@ public class TravelNoteServlet extends HttpServlet {
         var session=req.getSession();
         if(session.getAttribute("csrfToken")==null)session.setAttribute("csrfToken",UUID.randomUUID().toString());
         req.setAttribute("csrfToken",session.getAttribute("csrfToken"));req.setAttribute("viewer",TravelNoteApiServlet.user(req));
-        req.setAttribute("tags",TravelNoteService.TAGS);req.setAttribute("reasons",TravelNoteService.REPORT_REASONS);
+        req.setAttribute("tags",com.gogo.service.ReviewService.TIP_TAGS);req.setAttribute("reasons",TravelNoteService.REPORT_REASONS);
         req.setAttribute("today",service.today().toString());req.setAttribute("fields",Map.of());
         // Keep valid navigation conditions even when authentication/CSRF fails before rendering.
         var query=TravelNoteService.query(null,null,null,null);
@@ -45,7 +45,7 @@ public class TravelNoteServlet extends HttpServlet {
         req.setAttribute("admin",notes.isAdmin(viewer));
         switch(page) {
             case "/","" -> {
-                var result=notes.list(query,viewer);req.setAttribute("result",result);
+                var result=new com.gogo.repository.TravelTipRepository(notes.connections()).list(query,viewer);req.setAttribute("result",result);
                 int current=(Integer)result.get("page");req.setAttribute("prevQuery",query.parameters(current-1));req.setAttribute("nextQuery",query.parameters(current+1));
                 forward(req,resp,"list");
             }
@@ -58,9 +58,14 @@ public class TravelNoteServlet extends HttpServlet {
                 if(req.getParameter("placeId")!=null) {
                     var place=notes.place(TravelNoteService.id(req.getParameter("placeId")));values.putAll(place);values.put("placeLabel",place.get("name")+" · "+place.get("region"));
                 }
-                req.setAttribute("values",values);req.setAttribute("action","CREATE");forward(req,resp,"form");
+                req.setAttribute("values",values);req.setAttribute("compose",true);forward(req,resp,"review");
+            }
+            case "/review" -> {
+                var values=new HashMap<String,Object>();if(req.getParameter("placeId")!=null){var place=notes.place(TravelNoteService.id(req.getParameter("placeId")));values.putAll(place);values.put("placeLabel",place.get("name")+" · "+place.get("region"));}
+                req.setAttribute("values",values);req.setAttribute("compose",false);forward(req,resp,"review");
             }
             case "/edit" -> {
+                req.setAttribute("tags",TravelNoteService.TAGS);
                 var note=notes.detail(TravelNoteService.id(req.getParameter("id")),viewer,false);
                 if(!Boolean.TRUE.equals(note.get("mine")))throw new ApiException(403,"작성자만 수정할 수 있어요.");
                 var values=new HashMap<>(note);values.put("tags",((List<?>)note.get("tags")).stream().map(t->((Map<?,?>)t).get("code")).toList());
@@ -91,6 +96,7 @@ public class TravelNoteServlet extends HttpServlet {
         var tags=new JsonArray();var selected=req.getParameterValues("tags");if(selected!=null)for(String tag:selected)tags.add(tag);body.add("tags",tags);return body;
     }
     private static void formError(HttpServletRequest req,HttpServletResponse resp,int status,String message,Map<String,String> errors) throws ServletException,IOException {
+        req.setAttribute("tags",TravelNoteService.TAGS);
         var values=new HashMap<String,Object>();
         for(String key:List.of("placeId","postId","placeLabel","title","visitDate","warning","tip"))values.put(key,Objects.toString(req.getParameter(key),""));
         values.put("tags",req.getParameterValues("tags")==null?List.of():Arrays.asList(req.getParameterValues("tags")));

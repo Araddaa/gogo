@@ -20,7 +20,7 @@ public class ReviewServlet extends HttpServlet {
         int page;try{page=Integer.parseInt(req.getParameter("page")==null?"0":req.getParameter("page"));if(page<0||page>10000)throw new NumberFormatException();}catch(NumberFormatException e){throw new ApiException(400,"후기 페이지를 확인해주세요.");}
         long placeId=id(req.getParameter("placeId"));String sort=req.getParameter("sort")==null?"latest":req.getParameter("sort");ReviewService.order(sort);
         var session=req.getSession(false);User user=session==null?null:(User)session.getAttribute("user");
-        try{Database.initialize();resp.getWriter().write(Json.GSON.toJson(reviews.list(placeId,user==null?null:user.userId(),sort,page)));}catch(SQLException e){ApiFilter.databaseError(resp,e);}
+        try{Database.initialize();resp.getWriter().write(Json.GSON.toJson(reviews.list(placeId,user==null?null:user.userId(),sort,page,"tips".equals(req.getParameter("filter")))));}catch(SQLException e){ApiFilter.databaseError(resp,e);}
     }
     @Override protected void doPost(HttpServletRequest req,HttpServletResponse resp)throws IOException{
         var session=req.getSession(false);User user=session==null?null:(User)session.getAttribute("user");if(user==null)throw new ApiException(401,"로그인 후 후기를 작성해주세요.");
@@ -28,8 +28,8 @@ public class ReviewServlet extends HttpServlet {
         com.google.gson.JsonObject body;var uploads=new java.util.ArrayList<byte[]>();java.util.List<Long> keep=null;
         if(multipart){
             try{
-                var part=req.getPart("body");if(part==null||part.getSize()>8192)throw new ApiException(400,"후기 내용을 확인해주세요.");
-                try(var in=part.getInputStream()){body=com.google.gson.JsonParser.parseString(new String(in.readNBytes(8193),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
+                var part=req.getPart("body");if(part==null||part.getSize()>16384)throw new ApiException(400,"후기 내용을 확인해주세요.");
+                try(var in=part.getInputStream()){body=com.google.gson.JsonParser.parseString(new String(in.readNBytes(16385),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
                 keep=new java.util.ArrayList<>();if(!body.has("keepPhotoIds")||!body.get("keepPhotoIds").isJsonArray()||body.getAsJsonArray("keepPhotoIds").size()>3)throw new ApiException(400,"사진 선택을 확인해주세요.");
                 for(var id:body.getAsJsonArray("keepPhotoIds")){var holder=new com.google.gson.JsonObject();holder.add("id",id);keep.add(Json.positiveId(holder,"id"));}
                 for(var photo:req.getParts())if(photo.getName().equals("photos")&&photo.getSize()>0){if(keep.size()+uploads.size()>=3)throw new ApiException(400,"사진은 최대 3장까지 첨부할 수 있어요.");try(var in=photo.getInputStream()){uploads.add(com.gogo.service.ReviewPhotos.normalize(in.readNBytes(2097153)));}}

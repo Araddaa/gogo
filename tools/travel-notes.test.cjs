@@ -7,6 +7,7 @@ const source = fs.readFileSync('src/main/webapp/assets/js/travel-notes.js', 'utf
 class Element {
   constructor(name = '') { this.name = name; this.value = ''; this.textContent = ''; this.dataset = {}; this.attributes = {}; this.listeners = {}; this.children = []; this.disabled = false; }
   setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
   hasAttribute(name) { return name in this.attributes; }
   addEventListener(name, callback) { this.listeners[name] = callback; }
   focus() { this.focused = true; }
@@ -30,7 +31,7 @@ function setup(action = 'HELPFUL', fetch = async () => ({ok: true, json: async (
   button.querySelector = () => count;
   const place = new Element(), placeId = new Element(), search = new Element(), results = new Element(), placeError = new Element();
   const elements = {'#tn-place': place, '#tn-place-id': placeId, '#tn-place-search': search, '#tn-place-results': results, '[data-error=placeId]': placeError};
-  const document = {body: {dataset: {noteContext: '/gogo', csrf: 'token'}}, querySelectorAll: () => [form], querySelector: selector => elements[selector] || box, createElement: () => new Element()};
+  const document = {body: {dataset: {noteContext: '/gogo', csrf: 'token'}}, querySelectorAll: selector => selector === '.tn-tip-media>img' ? [] : [form], querySelector: selector => elements[selector] || box, createElement: () => new Element()};
   const calls = [], redirects = [];
   class FormData {
     constructor(form) { this.entries = Object.values(form.elements).map(input => [input.name, input.value]); }
@@ -42,6 +43,14 @@ function setup(action = 'HELPFUL', fetch = async () => ({ok: true, json: async (
   const submit = () => form.listeners.submit({preventDefault() {}});
   return {form, field, button, count, box, error, calls, redirects, place, placeId, search, results, submit};
 }
+
+test('failed tip photo switches to placeholder, including an already failed lazy image', () => {
+  for(const complete of [false,true]){
+    const image=new Element(),placeholder=new Element(),badge=new Element();image.complete=complete;image.naturalWidth=0;placeholder.setAttribute('hidden','');image.parentElement={querySelector:selector=>selector==='.tn-tip-photo-empty'?placeholder:badge};
+    const document={body:{dataset:{}},querySelectorAll:selector=>selector==='.tn-tip-media>img'?[image]:[],querySelector:()=>null};
+    vm.runInNewContext(source,{document,window:{}});if(!complete)image.listeners.error();assert.equal(image.hidden,true);assert.equal(placeholder.hasAttribute('hidden'),false);assert.equal(badge.hasAttribute('hidden'),true);
+  }
+});
 
 test('rapid helpful clicks send one desired-state request and next click cancels', async () => {
   let release;

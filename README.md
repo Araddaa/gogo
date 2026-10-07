@@ -329,6 +329,8 @@ mvn clean package
 
 `target/`는 실행·빌드 시 생깁니다. `tmp/`(자료 수집 캐시, TourAPI `tmp/tourapi/`)와 `output/`(화면 검증·그림 적재 기록)은 서버 실행에 필요하지 않습니다.
 
+`tmp/`, `output/`, Python의 `__pycache__/`·`.pytest_cache/`는 필요할 때 삭제해도 됩니다. 화면 캡처와 가져오기 기록은 다음 검증·적재 실행에서 다시 생성합니다. `target/gogo.war`는 `mvn package`로 다시 만들 수 있습니다. 실행 중인 서버가 사용하는 `target/classes/`·`target/tmp/`와 AI 모델·가상환경은 유지하세요. 버전 관리 중인 `docs/`, `doce/`, `design/`, `artifacts/`는 설계·검증 기록입니다.
+
 ## 데이터 적재 배치와 도구
 
 **배치** (`src/main/java/com/gogo/batch`, 명시적으로 실행할 때만 DB에 씀)
@@ -395,7 +397,6 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 | `src/main/java/com/gogo/realtime` | 감귤 배구 온라인(WebSocket, 서버 경기·물리) |
 | `src/main/java/com/gogo/config` | DB 연결, JSON, API·보안 헤더 필터, 세션 쿠키·세션 목록 |
 | `src/main/java/com/gogo/batch` | 장소 데이터 적재 배치 |
-| `src/main/java/com/gogo/dto`, `com/gogo/game` | 초기 설계의 자리만 있음(비어 있음, `.gitkeep`) |
 | `src/main/resources/db` | `init.sql`, 전국·큐레이션 장소 원본 |
 | `src/main/resources/mapping` | 시·군·구 지도, 시·도 목록, 타로·성향 → 테마 매핑 |
 | `src/main/webapp/WEB-INF/views` | JSP 화면: `home.jsp`, `dart.jsp`, `dart-throw.jsp`, `tarot.jsp`, `tarot-table.jsp`, `route.jsp`, `volley.jsp`, `error.jsp` |

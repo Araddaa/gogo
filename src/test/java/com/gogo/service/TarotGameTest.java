@@ -18,11 +18,11 @@ class TarotGameTest {
         assertEquals("힘", TarotDeck.byId("M08").orElseThrow().getName()); // 라이더–웨이트: 8 힘, 11 정의
         assertEquals("정의", TarotDeck.byId("M11").orElseThrow().getName());
         assertEquals("Three of Cups", TarotDeck.byId("C03").orElseThrow().getEnglish());
-        assertEquals("queen", TarotDeck.byId("P13").orElseThrow().getCourt());
+        assertEquals("Queen of Pentacles", TarotDeck.byId("P13").orElseThrow().getEnglish());
         for (TarotCard c : all) {
             for (String t : c.getThemesUp()) assertTrue(TravelRules.THEMES.contains(t), c.getId() + " " + t);
             for (String t : c.getThemesDown()) assertTrue(TravelRules.THEMES.contains(t), c.getId() + " " + t);
-            if (!c.isMajor() && c.getCourt().isEmpty()) assertEquals(c.getNumber(), c.getNumber() == 1 ? 1 : c.getPips().size(), c.getId());
+            assertEquals(Integer.parseInt(c.getId().substring(1)), c.getNumber(), c.getId());
         }
     }
 

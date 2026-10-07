@@ -1,12 +1,12 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title GOGO server - localhost:8080
 set "GOGO_EXIT_CODE=1"
 set "GOGO_MAVEN="
 set "GOGO_JAVA_VERSION="
 set "GOGO_JAVA_MAJOR="
 set "GOGO_PUSHED="
-if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=127.0.0.1"
+if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=192.168.0.13"
+title GOGO server - %GOGO_BIND_HOST%:8080
 
 rem Always run from this project's directory, even when launched elsewhere.
 pushd "%~dp0"
@@ -49,8 +49,8 @@ goto config_missing
 echo.
 echo ==================================================
 echo  GOGO server
-echo  URL  : http://localhost:8080/  [redirects to /gogo/]
-echo  Bind : %GOGO_BIND_HOST%  [set GOGO_BIND_HOST=0.0.0.0 for LAN play]
+echo  URL  : http://%GOGO_BIND_HOST%:8080/gogo/
+echo  Bind : %GOGO_BIND_HOST%
 echo  Stop : Ctrl+C, then Y if Windows asks to terminate
 echo  Enter: rebuild [compile] and restart the server
 echo ==================================================

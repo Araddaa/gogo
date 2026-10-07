@@ -141,6 +141,9 @@ public class RouteServlet extends HttpServlet {
                 req.setAttribute("routingPaused", RouteGeometryService.paused());
                 double[] view = route.getStopCount()==0&&origin!=null?new double[]{board.project(origin.lat(),origin.lng())[0]-60,board.project(origin.lat(),origin.lng())[1]-60,120,120}:routes.viewBox(route);
                 req.setAttribute("route", route);
+                var sharedSeed=SharedTripService.initial();sharedSeed.addProperty("title",route.getTitle());sharedSeed.addProperty("dayCount",Math.max(1,route.getDays().size()));var sharedStops=new com.google.gson.JsonArray();
+                for(var day:route.getDays())for(var stop:day.getStops())for(var candidate:snapshot.getAsJsonArray("candidates"))if(candidate.getAsJsonObject().get("placeId").getAsLong()==stop.getPlaceId()){var sharedPlace=candidate.getAsJsonObject().deepCopy();sharedPlace.addProperty("day",day.getNumber());sharedStops.add(sharedPlace);break;}
+                sharedSeed.add("stops",sharedStops);session.setAttribute("sharedTripSeed",sharedSeed);
                 req.setAttribute("customIds",session.getAttribute("routeCustomIds"));
                 req.setAttribute("view", view);
                 req.setAttribute("districts", board.districtsIn(new double[]{view[0], view[1], view[0] + view[2], view[1] + view[3]}));

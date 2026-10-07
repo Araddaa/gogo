@@ -11,16 +11,17 @@
     <meta name="theme-color" content="#fbfaf5">
     <title><c:out value="${empty route ? '여행 루트' : route.title}"/> · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${ctx}/assets/css/app.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261002-selection">
+    <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
+    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261007-heading">
     <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
+    <script src="${ctx}/assets/js/shared-rooms.js?v=4" defer></script>
     <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
-    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-archive">
-    <script src="${ctx}/assets/js/place-reviews.js?v=20261002-archive" data-context="${ctx}" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-photos">
+    <script src="${ctx}/assets/js/place-reviews.js?v=20261002-photos" data-context="${ctx}" defer></script>
     <script src="${ctx}/assets/js/route-detail.js?v=20261002-search" defer></script>
     <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
     <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>
@@ -30,10 +31,9 @@
 </head>
 <body>
 <a class="skip-link" href="#rt-main">본문으로 바로가기</a>
-<header class="topbar">
-    <a class="brand" href="${ctx}/" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
-    <nav aria-label="주 메뉴"><a href="${ctx}/#games">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
-</header>
+<c:set var="headerHome" value="false"/>
+<c:set var="headerSection" value="${empty savedId and empty archiveToken ? 'discover' : 'archive'}"/>
+<%@ include file="partials/header.jspf" %>
 <main id="rt-main" class="rt-page" tabindex="-1">
     <a class="text-button" href="${backUrl}">← ${empty savedId and empty archiveToken ? '추천 결과로' : '보관함으로'}</a>
     <button type="button" class="egg-trigger egg-route" data-egg="route" aria-label="작은 산책 발자국" title="지도 밖으로 한 걸음">↝</button>
@@ -48,12 +48,15 @@
 </c:when>
 <c:otherwise>
     <div class="rt-heading">
+        <div class="rt-heading-info">
         <span class="eyebrow">AUTO ROUTE · 감감이 짠 동선</span>
         <h1><c:out value="${route.title}"/></h1>
         <ul class="rt-chips">
             <li>${route.periodLabel}</li><li>${route.styleLabel}</li><li>${route.transportLabel}</li>
             <li>${route.stopCount}곳 · 이동 약 ${route.moveText} · ${route.totalKmText}</li>
         </ul>
+        </div>
+        <a class="rt-share-action" href="${ctx}/shared-trip?fromRoute=1"><span class="rt-share-label">친구와 이 일정 함께 짜기</span><span class="rt-share-arrow" aria-hidden="true">↗</span></a>
     </div>
 
     <section class="rt-journey-bar" aria-label="여행 출발지">

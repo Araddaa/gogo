@@ -54,7 +54,8 @@ public final class DartBoard {
 
     public record Hit(Kind kind, District district, String country, double x, double y, double latitude, double longitude) {}
 
-    private static final double NEIGHBOR_GAP = 8; // SVG 단위. 맞닿은 경계는 이 안이고, 한 구를 건너뛰지는 않는다.
+    // 양쪽 경계의 단순화 오차만 허용한다. 넓은 간격은 중간 구를 건너뛰어 이웃으로 묶는다.
+    private static final double NEIGHBOR_GAP = 2 * TOLERANCE;
     private static final double COAST_FALLBACK_KM = 4;
     private final List<District> districts;
     private final List<Outline> foreign;

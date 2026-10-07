@@ -4,6 +4,20 @@
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
     const context = document.body.dataset.context;
+    const invitationReturn = sharedInvitationReturn(location.hash, context);
+    let invitationLoginShown = false;
+    function sharedInvitationReturn(hash, contextPath) {
+        if (!hash.startsWith('#shared-login=')) return null;
+        try {
+            const target = new URL(decodeURIComponent(hash.slice('#shared-login='.length)), location.origin);
+            const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+            const token = new URLSearchParams(target.hash.slice(1)).get('edit');
+            if (target.origin !== location.origin || target.pathname !== contextPath + '/shared-trip'
+                || !uuid.test(target.searchParams.get('room') || '') || (token !== null && !uuid.test(token))) return null;
+            return target.pathname + '?room=' + encodeURIComponent(target.searchParams.get('room'))
+                + (token ? '#edit=' + encodeURIComponent(token) : '');
+        } catch { return null; }
+    }
     const themes = [
         ['NATURE', '자연', '산과 숲에서 충전', '▲', 'nature'],
         ['CITY', '도시', '새로운 동네 탐험', '▥', 'city'],
@@ -169,13 +183,12 @@
         current = screen;
         if (screen === 'start') startHeroCarousel(); else stopHeroCarousel();
         $$('.screen').forEach(el => { el.hidden = el.id !== `screen-${screen}`; });
-        $$('.topbar nav a').forEach(el => el.setAttribute('aria-current', el.hash === `#${screen}` ? 'page' : 'false'));
         arcade?.enter(screen);
         if (screen === 'archive') loadArchive();
         if (screen === 'mypage') loadMyPage();
         document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
-        window.GogoHeader?.reset();
+        window.GogoHeader?.reset(screen);
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
     }
     function preferences() { return Object.fromEntries(themes.map(([id]) => [id, $(`input[name="preference"][value="${id}"]`).checked ? 2 : 0])); }
@@ -238,6 +251,14 @@
         try {
             const session = await api('/session'); csrf = session.csrfToken; user = session.user;
             restoreForm(session); updateAccount();
+            if (invitationReturn) {
+                if (user) { location.replace(invitationReturn); return; }
+                if (!invitationLoginShown) {
+                    invitationLoginShown = true;
+                    openLogin(() => location.replace(invitationReturn));
+                    $('#login-title').textContent = '로그인하고 함께 여행에 참여하세요.';
+                }
+            }
             catalog = await api('/catalog'); renderCatalog(session.tripCondition || {}); restoreForm(session); updateMapAvailability();
             if (session.lastRecommendation && !result) { result = session.lastRecommendation; renderResult(result); }
             ready = true; $('#connection-error').hidden = true;
@@ -250,6 +271,7 @@
         } finally { $('#retry-connection').disabled = false; }
     }
     function updateAccount() {
+        window.dispatchEvent(new Event('gogo-session-changed'));
         $('#profile-initial').textContent = user ? user.nickname.slice(0,1) : '손';
         $('#profile-label').textContent = user ? `${user.nickname}님` : '로그인';
         $('#profile-button').setAttribute('aria-label',user ? '내 계정' : '로그인');
@@ -601,6 +623,7 @@
             const response=await api(`/auth/${isRegister?'register':'login'}`,data);
             if(!isRegister)rememberLoginId(response.user.loginId,rememberId);
             user=response.user;csrf=response.csrfToken;restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
+            if (invitationReturn) { afterLogin=null; location.replace(invitationReturn); return; }
             const callback=afterLogin;afterLogin=null;if(callback)await callback();
         }catch(error){$('#login-error').textContent=error.message;}
         finally{$('#login-submit').disabled=false;}

@@ -168,6 +168,7 @@ public final class RecommendationService {
                 tarotCards=TarotSlmService.snapshot(reading);
             }
         }else if(game.equals("TAROT")){
+            // 구형 8장 카드 API 호환. 현재 /tarot 화면은 위의 readingId 경로를 사용한다.
             String card=Json.string(payload,"cardId","");gameThemes=TravelRules.TAROT.get(card);
             if(gameThemes==null)throw new ApiException(400,"올바른 타로 카드를 선택해 주세요.");
             summary.put("cardId",card);summary.put("cardName",TravelRules.CARDS.get(card));

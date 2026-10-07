@@ -76,6 +76,8 @@ public final class RouteService {
         List<String> notes = new ArrayList<>();
         double totalKm = 0; int totalMove = 0, index = 0, globalOrder = 1, tooFar = 0;
         Spot previous = origin==null?null:new Spot(-1,origin.name(),"출발지","","",List.of(),origin.lat(),origin.lng(),-1);
+        Map<Integer, Lodge> lodges = lodges(snapshot);
+        String morningLodge = null;   // 오늘 아침 출발지가 된 전날 숙소 이름
         for (int d = 0; d < dayCount && index < order.size(); d++) {
             // Fill today's available hours, reserving at least one stop for each remaining day.
             int size = Math.min(perDay, Math.max(1,order.size()-index-(dayCount-d-1)));
@@ -125,7 +127,22 @@ public final class RouteService {
             if (stops.isEmpty()) break;
             totalKm += dayKm; totalMove += dayMove;
             String dayUrl = transit || (morningFrom == null && stops.size() < 2) ? null : dayUrl(morningFrom, stops);
-            var day=new RouteDay(d + 1, stops, dayUrl, legUrls, COLORS[d % COLORS.length], dayKm, dayMove, overnightUrl);
+            // 이 날 밤 숙소: 다음 날이 있을 때만. 마지막 방문지 → 숙소 이동을 오늘에 더하고, 내일은 숙소에서 출발한다.
+            RouteLodging lodging = null;
+            Lodge lodge = lodges.get(d + 1);
+            if (lodge != null && d < dayCount - 1 && index < order.size()) {
+                Spot at = new Spot(-100 - (d + 1), lodge.name(), lodge.address(), "", "", List.of(), lodge.lat(), lodge.lng(), -1);
+                Timing timing = timer.time(previous.lat, previous.lng, at.lat, at.lng, transit);
+                double[] xy = board.project(at.lat, at.lng);
+                lodging = new RouteLodging(d + 1, lodge.contentId(), lodge.name(), lodge.address(), lodge.tel(), at.lat, at.lng, xy[0], xy[1],
+                    time(clock + timing.minutes()), timing.km(), timing.minutes(), timing.source(), legUrl(previous, at, transit));
+                if (timing.km() > 30) notes.add((d + 1) + "일차 숙소(" + lodge.name() + ")가 마지막 방문지에서 약 " + Math.round(timing.km()) + "km 떨어져 있어요. 동선 근처 숙소도 살펴보세요.");
+                dayKm += timing.km(); dayMove += timing.minutes();
+                totalKm += timing.km(); totalMove += timing.minutes();
+                previous = at;
+            }
+            var day=new RouteDay(d + 1, stops, dayUrl, legUrls, COLORS[d % COLORS.length], dayKm, dayMove, overnightUrl).lodging(lodging).morningFrom(morningLodge);
+            morningLodge = lodging == null ? null : lodging.getName();
             if(d==0&&origin!=null)day.departureFrom(origin.getDepartureText());days.add(day);
         }
         if(days.isEmpty())throw new ApiException(422,"출발지 이동시간을 포함하면 18시까지 방문할 수 있는 장소가 없어요. 더 일찍 출발하거나 가까운 여행지를 선택해주세요.");
@@ -202,6 +219,23 @@ public final class RouteService {
         return shown;
     }
 
+    /** 세션에서 고른 숙소 (RouteLodgings가 snapshot.routeLodgings로 넣어 준다). 밤 번호 → 숙소. */
+    record Lodge(String contentId, String name, String address, String tel, double lat, double lng) {}
+    static Map<Integer, Lodge> lodges(JsonObject snapshot) {
+        Map<Integer, Lodge> out = new HashMap<>();
+        if (!snapshot.has("routeLodgings") || !snapshot.get("routeLodgings").isJsonObject()) return out;
+        for (var entry : snapshot.getAsJsonObject("routeLodgings").entrySet()) {
+            try {
+                int night = Integer.parseInt(entry.getKey());
+                JsonObject o = entry.getValue().getAsJsonObject();
+                double lat = o.get("lat").getAsDouble(), lng = o.get("lng").getAsDouble();
+                String name = text(o, "name", "").strip();
+                if (night < 1 || night > 3 || name.isEmpty() || !NationalAreas.validCoordinates(lat, lng)) continue;
+                out.put(night, new Lodge(text(o, "contentId", ""), name, text(o, "address", ""), text(o, "tel", ""), lat, lng));
+            } catch (RuntimeException ignored) { }   // 잘못된 숙소 한 건 때문에 루트 전체를 막지 않는다
+        }
+        return out;
+    }
     // ------------------------------------------------------------------ ordering
 
     static List<Spot> nearestNeighbour(List<Spot> spots, Spot start) {

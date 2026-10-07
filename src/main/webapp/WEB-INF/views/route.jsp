@@ -20,9 +20,10 @@
     <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
     <script src="${ctx}/assets/js/shared-rooms.js?v=4" defer></script>
     <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
-    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261002-photos">
+    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-menu">
+    <script src="${ctx}/assets/js/place-info.js?v=20261007-menu" data-context="${ctx}" defer></script>
     <script src="${ctx}/assets/js/place-reviews.js?v=20261002-photos" data-context="${ctx}" defer></script>
-    <script src="${ctx}/assets/js/route-detail.js?v=20261002-search" defer></script>
+    <script src="${ctx}/assets/js/route-detail.js?v=20261007-menu" defer></script>
     <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
     <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">

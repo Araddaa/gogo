@@ -399,6 +399,7 @@
             const copyright = place.imageCopyrightCode === 'Type3' ? '공공누리 제3유형' : place.imageCopyrightCode === 'Type1' ? '공공누리 제1유형' : '';
             detail.append(node('p','micro',`사진 제공: 한국관광공사${copyright ? ` · ${copyright}` : ''}`));
         }
+        window.mountPlaceFoodInfo?.(detail,place.placeId);
         window.mountPlaceReviews?.(detail,place.placeId,{openComposer,onChange:stats=>{
             let changed=false;for(const item of savedItems){if(String(item.snapshot?.candidates?.[0]?.placeId)!==String(place.placeId))continue;
                 if(item.reviewStats?.count!==stats.count||item.reviewStats?.average!==stats.average||item.reviewStats?.reviewedByMe!==stats.reviewedByMe){item.reviewStats=stats;changed=true;}}

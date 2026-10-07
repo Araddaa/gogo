@@ -9,7 +9,7 @@
     <meta name="description" content="다섯 가지 게임으로 발견하는 나만의 국내 여행. 고민은 가볍게, 여행은 감감으로.">
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261006-game-entry">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261007-merge2">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/pinball.css?v=20261006-game-entry">
     <script src="${pageContext.request.contextPath}/assets/js/pinball.js?v=20261007-variety2" defer></script>
@@ -23,7 +23,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=2">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261007-menu" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261007-menu-slot" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>

@@ -83,12 +83,40 @@ public final class Database {
                     s.execute("ALTER TABLE APP_USER ADD COLUMN DEACTIVATED_AT DATETIME NULL");
                 }
             }
-            try(var shared=Database.class.getResourceAsStream("/db/shared-trips.sql")){
-                if(shared==null)throw new SQLException("Missing shared trip migration");
-                for(String statement:new String(shared.readAllBytes(),StandardCharsets.UTF_8).split(";"))if(!statement.isBlank())try(Statement s=c.createStatement()){s.execute(statement);}
+            allowSlotSaves(c);
+            try (var shared = Database.class.getResourceAsStream("/db/shared-trips.sql")) {
+                if (shared == null) throw new SQLException("Missing shared trip migration");
+                for (String statement : new String(shared.readAllBytes(), StandardCharsets.UTF_8).split(";"))
+                    if (!statement.isBlank()) try (Statement s = c.createStatement()) { s.execute(statement); }
             }
             initialized = true;
         } catch (IOException e) { throw new SQLException("Cannot load migrations", e); }
     }
+    /** 기존 보관함 규칙은 다트·룰렛·성향·타로만 허용해서 슬롯 보관이 거절됐다. */
+    private static void allowSlotSaves(Connection c) throws SQLException {
+        String name = null;
+        boolean allowsSlot = false;
+        try (var s = c.createStatement(); var r = s.executeQuery("""
+                SELECT cc.CONSTRAINT_NAME, cc.CHECK_CLAUSE
+                FROM information_schema.CHECK_CONSTRAINTS cc
+                JOIN information_schema.TABLE_CONSTRAINTS tc
+                  ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+                WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = 'SAVED_RECOMMENDATION'
+                  AND cc.CHECK_CLAUSE LIKE '%GAME_TYPE%'
+                """)) {
+            if (r.next()) {
+                name = r.getString(1);
+                String clause = r.getString(2);
+                allowsSlot = clause != null && clause.contains("SLOT");
+            }
+        }
+        if (name == null || allowsSlot) return;
+        if (!name.matches("[A-Za-z0-9_]+")) return;
+        try (Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE SAVED_RECOMMENDATION DROP CHECK " + name);
+            s.execute("ALTER TABLE SAVED_RECOMMENDATION ADD CONSTRAINT CHK_SAVED_GAME_TYPE CHECK (GAME_TYPE IN ('DART', 'ROULETTE', 'MBTI', 'TAROT', 'SLOT'))");
+        }
+    }
+
     private Database() { }
 }

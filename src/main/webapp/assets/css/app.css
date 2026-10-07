@@ -165,7 +165,7 @@ legend small { display:block; font-size:11px; font-weight:400; color:var(--muted
 .game-card { min-width:0; border:1px solid var(--ink); border-radius:24px; padding:22px; overflow:hidden; position:relative; transition:transform .2s,box-shadow .2s; }
 .game-card:focus-visible { outline:3px solid var(--ink); outline-offset:4px; }
 .game-number { font-size:11px; font-weight:700; }
-.dart-card { background:#dce7ff; }.roulette-card { background:#fff0ca; }.mbti-card { background:#d9efe3; }.tarot-card { background:#e7dcfa; }
+.dart-card { background:#dce7ff; }.roulette-card { background:#fff0ca; }.mbti-card { background:#d9efe3; }.tarot-card { background:#e7dcfa; }.slot-card { background:#e7f6ec; }
 .game-art { height:214px; position:relative; display:grid; place-items:center; margin:0 -8px; }
 .dart-art i { width:92%; height:85px; border:1px solid #a8b9dd; border-radius:50%; transform:rotate(-23deg); background:radial-gradient(ellipse at center,var(--blue) 0 26%,transparent 27%); }
 .dart-art b { position:absolute; top:0; left:45%; font-size:110px; line-height:1; font-weight:400; transform:rotate(-16deg); color:#fa815e; text-shadow:1px 2px 0 var(--ink); }
@@ -216,6 +216,12 @@ legend small { display:block; font-size:11px; font-weight:400; color:var(--muted
 }
 @media(prefers-reduced-motion:reduce) {
     .game-card,.game-card .game-art * { transition:none; }
+}
+.slot-card .slot-art { display:grid; place-items:center; }
+.slot-drawing { width:min(100%,250px); height:200px; }
+.slot-drawing .slot-drawing-lever { transform-origin:196px 96px; transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+@media(prefers-reduced-motion:no-preference) {
+    .slot-card:is(:hover,:focus-visible) .slot-drawing-lever { transform:rotate(16deg); }
 }
 @media(max-width:760px) {
     .mini-tarot .tarot-face { padding:12px 5px 10px; }

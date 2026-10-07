@@ -7,11 +7,13 @@ import com.gogo.service.*;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.*;
 
-@WebServlet(urlPatterns={"/api/catalog","/api/preferences","/api/roulette","/api/marble-race","/api/recommendations","/api/saved-recommendations","/api/mypage"})
+@WebServlet(urlPatterns={"/api/catalog","/api/preferences","/api/roulette","/api/slot","/api/marble-race","/api/recommendations","/api/saved-recommendations","/api/mypage"})
 public class TravelServlet extends HttpServlet {
+    private final SecureRandom random=new SecureRandom();
     private final TravelRepository travel=new TravelRepository();
     private final SavedRepository saved=new SavedRepository();
     private final UserRepository users=new UserRepository();
@@ -63,6 +65,7 @@ public class TravelServlet extends HttpServlet {
                     result=Map.of("preferences",preference,"persisted",user!=null);
                 }
                 case "/api/roulette" -> result=recommendation.spin(body,session);
+                case "/api/slot" -> {var spin=SlotMachine.spin(body,random);session.setAttribute(SlotMachine.SESSION,spin);result=spin.payload();}
                 case "/api/marble-race" -> result=recommendation.marbleRace(body,session);
                 case "/api/recommendations" -> result=recommendation.recommend(body,session);
                 case "/api/saved-recommendations" -> {

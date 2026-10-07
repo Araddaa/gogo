@@ -327,7 +327,8 @@
         'dart-card': ['나침반 준비 완료! 어디에 꽂힐까?', 'curious'],
         'roulette-card': ['행운의 바람을 불어줄게요 ✦', 'happy'],
         'mbti-card': ['너만의 여행 이야기가 궁금해!', 'curious'],
-        'tarot-card': ['별 친구가 좋은 카드를 골라줄 거예요 ☾', 'happy']
+        'tarot-card': ['별 친구가 좋은 카드를 골라줄 거예요 ☾', 'happy'],
+        'slot-card': ['레버를 당기면 뜻밖의 여행이 나와요.', 'curious']
     };
     document.addEventListener('pointerover', event => {
         const card = event.target.closest?.('.game-card');
@@ -343,6 +344,7 @@
         else if (screen === 'games') say('어떤 여행 게임을 같이 해볼까요?', 'curious');
         else if (path.endsWith('/tarot')) say('별 친구와 마음을 가라앉히고, 한 장씩 ☾', 'sleep');
         else if (path.endsWith('/dart')) say('세 번의 기회! 감감이가 응원할게요.', 'happy');
+        else if (path.endsWith('/slot')) say('레버를 당겨 봐요. 멈추는 순간이 여행이에요.', 'curious');
         else if (path.endsWith('/route')) say('가방 챙겼어요! 이제 같이 떠나볼까요?', 'happy');
         else if (document.body.classList.contains('error-page')) say('길을 잃어도 괜찮아. 같이 돌아가요 ♡', 'curious');
         else if (!document.body.classList.contains('vb-body')) say('안녕, 감감이야! 오늘은 어디로 떠날까요?', 'idle');

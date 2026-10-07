@@ -12,7 +12,7 @@
     <title><c:out value="${empty route ? '여행 루트' : route.title}"/> · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
-    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261002-selection">
+    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261007-heading">
     <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -48,13 +48,15 @@
 </c:when>
 <c:otherwise>
     <div class="rt-heading">
+        <div class="rt-heading-info">
         <span class="eyebrow">AUTO ROUTE · 감감이 짠 동선</span>
         <h1><c:out value="${route.title}"/></h1>
-        <a class="button secondary" href="${ctx}/shared-trip?fromRoute=1">이 일정으로 함께 여행 짜기 ↗</a>
         <ul class="rt-chips">
             <li>${route.periodLabel}</li><li>${route.styleLabel}</li><li>${route.transportLabel}</li>
             <li>${route.stopCount}곳 · 이동 약 ${route.moveText} · ${route.totalKmText}</li>
         </ul>
+        </div>
+        <a class="rt-share-action" href="${ctx}/shared-trip?fromRoute=1"><span class="rt-share-label">친구와 이 일정 함께 짜기</span><span class="rt-share-arrow" aria-hidden="true">↗</span></a>
     </div>
 
     <section class="rt-journey-bar" aria-label="여행 출발지">

@@ -18,9 +18,9 @@
     <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=4" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261007-menu">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261007-menu-composer">
     <script src="${pageContext.request.contextPath}/assets/js/place-info.js?v=20261007-menu" data-context="${pageContext.request.contextPath}" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-photos" data-context="${pageContext.request.contextPath}" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=2">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261007-menu" defer></script>

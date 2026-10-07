@@ -1,0 +1,9 @@
+'use strict';
+(() => {
+ const picker=document.getElementById('tn-review-picker');if(!picker)return;
+ const ctx=document.body.dataset.noteContext||'',query=document.getElementById('tn-review-query'),results=document.getElementById('tn-review-results'),status=document.getElementById('tn-review-status'),host=document.getElementById('tn-review-host'),selected=document.getElementById('tn-review-selected');let version=0;
+ function choose(id,name){++version;results.replaceChildren();host.replaceChildren();document.getElementById('tn-review-place-name').textContent=name;selected.hidden=false;window.mountPlaceReviews(host,id,{openComposer:picker.dataset.compose==='true'});status.textContent='이 장소의 후기와 여행 팁을 함께 볼 수 있어요.';}
+ async function search(){const q=query.value.trim();const request=++version;results.replaceChildren();if(q.length<2){status.textContent='장소명이나 지역을 2자 이상 입력해주세요.';return;}status.textContent='여행지를 찾고 있어요…';try{const response=await fetch(ctx+'/api/travel-notes?action=PLACES&q='+encodeURIComponent(q),{credentials:'same-origin'});const data=await response.json();if(request!==version)return;if(!response.ok)throw new Error(data.message||'검색하지 못했어요.');const places=data.items||[];for(const place of places){const button=document.createElement('button');button.type='button';button.textContent=place.name+' · '+place.region;button.addEventListener('click',()=>choose(place.placeId,button.textContent));results.append(button);}status.textContent=places.length?'후기를 남기거나 확인할 장소를 선택해주세요.':'검색 결과가 없어요.';}catch(e){if(request===version)status.textContent=e.message;}}
+ document.getElementById('tn-review-search').addEventListener('click',search);query.addEventListener('input',()=>{++version;results.replaceChildren();});query.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
+ const id=Number(picker.dataset.placeId);if(Number.isSafeInteger(id)&&id>0)choose(id,query.value);
+})();

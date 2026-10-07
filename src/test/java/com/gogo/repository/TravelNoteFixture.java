@@ -21,7 +21,10 @@ public final class TravelNoteFixture implements AutoCloseable {
         execute("INSERT INTO TOURISM_REGION VALUES(10,'종로구','11',1,1),(20,'서귀포시','50',1,1)");
         execute("CREATE TABLE TOURISM_PLACE(PLACE_ID BIGINT PRIMARY KEY,REGION_ID BIGINT,PLACE_NAME VARCHAR(200),IS_ACTIVE TINYINT)");
         execute("INSERT INTO TOURISM_PLACE VALUES(100,10,'경복궁',1),(200,20,'제주 100%_길',1),(300,10,'비활성 장소',0)");
+        execute("ALTER TABLE TOURISM_PLACE ADD COLUMN IMAGE_URL VARCHAR(2048)");
         migrate();
+        String reviews=Files.readString(Path.of("src/main/resources/db/reviews.sql")).replaceAll("(?m)^--[^\\r\\n]*","").replace("ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci","");
+        for(String statement:reviews.split(";"))if(!statement.isBlank())execute(statement);
         notes=new TravelNoteRepository(this::open,clock,()->List.of(
             new Place(100,10,"종로구","11","서울특별시","경복궁","서울",37.5,127,"KTO","1",null,List.of(),"12",null,null),
             new Place(200,20,"서귀포시","50","제주특별자치도","제주 100%_길","제주",33.3,126,null,null,null,List.of(),null,null,null)));

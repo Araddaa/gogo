@@ -1,8 +1,19 @@
-# 여행 실패담·주의사항 공유 — 여행 주의노트
+# 후기와 여행 팁 모아보기
+
+## 후기 통합 (2026-10-07)
+
+- 여행 팁 모아보기 카드에는 첫 후기 사진을 우선 표시하고, 없으면 해당 여행지 IMAGE_URL을 사용한다. 후기 사진과 여행지 사진을 명확히 구분하고, 사진 없음/로딩 실패는 대체 배경으로 표시한다. 사진 BLOB은 목록에 싣지 않고 페이지의 사진 ID·URL만 일괄 조회한다.
+- 새 작성은 `/travel-notes/new`에서 장소를 찾은 뒤 기존 후기 작성기를 사용한다. 장소 상세에서도 동일한 작성기를 쓴다. 별점·후기·사진은 유지하고 접이식 선택 항목으로 여행 팁(최대 2,000자), 방문일, 태그를 추가한다. 방문일과 태그는 필수가 아니다.
+- `POST /api/place-reviews`의 SAVE에 `tip: {content, visitDate, tags}`를 전달한다. `tip:null`은 기존 팁 제거, tip 필드 생략은 기존 팁 유지(구형 클라이언트 호환)다. 사진·후기·팁을 한 트랜잭션에서 저장하고 후기 삭제 시 팁과 태그도 함께 삭제한다.
+- `GET /api/place-reviews`의 `filter=tips`는 팁이 있는 후기만 5개씩 조회한다. 응답에는 tip, tipTags, legacyTips가 추가된다. 별점 집계에 기존 노트를 넣거나 임의 별점을 만들지 않는다.
+- `/travel-notes`는 TRAVEL_NOTE와 PLACE_REVIEW_TIP를 통합한 공개 팁 목록이다. 10개 단위 페이지, 장소·지역·제목·팁 검색, 태그, 최근 수정·방문·기존 메모 도움 수 정렬을 지원한다. 새 팁은 후기 별점을, 기존 글은 별점 없는 여행자 메모 표시를 사용한다. `/travel-notes/review?placeId=...`에서 해당 장소의 후기와 팁을 읽는다.
+- 기존 글·수정·신고·관리 데이터와 URL은 보존한다. 일반 화면에서 별도 노트 작성기를 제공하지 않으며 기존 수정기는 유지한다. 장소별 후기 하단에서도 기존 메모를 최대 5개 연결한다. 숨긴 메모와 비활성 작성자의 글은 제외한다.
+- 새 `PLACE_REVIEW_TIP`, `PLACE_REVIEW_TIP_TAG` 테이블은 `src/main/resources/db/reviews.sql`의 CREATE TABLE IF NOT EXISTS로 추가한다. 서버 재시작 후 Database.initialize에서 적용하며 기존 데이터는 변경하지 않는다. 기존 TRAVEL_NOTE의 수동 마이그레이션 정책은 그대로다.
+- H2에서 통합 목록·태그·검색·구형 요청 호환·트랜잭션 롤백·권한·삭제 연쇄, 실제 JSP 렌더링과 텍스트 이스케이프, Node에서 선택형 팁·필터·사진 흐름을 검증한다. 아래는 기존 메모 관리 API에 대한 참고 문서다.
 
 ## 구조와 구현 범위
 
-기존 Java 17 / Jakarta Servlet 6 / JSP·JSTL / JDBC / MySQL 8 구조를 유지한다. `controller`는 요청·세션과 JSP 전달을, `service`는 입력 검증을, `repository`는 파라미터 바인딩과 트랜잭션을 담당한다. 기존 별점 후기(`PLACE_REVIEW`)와 성격이 다르므로 별도 게시판으로 추가했다. 로그인은 기존 `User` 세션과 `csrfToken`, 여행지는 `TravelRepository`의 관광지 카탈로그와 `RoutePlaceService` 검색을 재사용한다.
+기존 Java 17 / Jakarta Servlet 6 / JSP·JSTL / JDBC / MySQL 8 구조를 유지한다. 기존 TRAVEL_NOTE는 원본 보존을 위해 별도로 유지하되, 새 작성과 읽기 경험은 후기에 통합한다. 로그인은 기존 User 세션과 csrfToken을 재사용한다.
 
 목록·상세·작성·수정·삭제, 장소/지역/제목 검색, 7개 태그, 10개 단위 페이지, 최신 작성/최근 방문/도움 수 정렬을 제공한다. 방문 날짜는 한국 시간 기준 오늘까지이며 작성·수정 날짜와 구분한다. 장소명·지역은 요청값 대신 선택한 `TOURISM_PLACE`와 `TOURISM_REGION`에서 가져와 당시 정보로 보존한다. 기존 여행지 데이터가 있으므로 임의 장소 입력은 제공하지 않는다.
 

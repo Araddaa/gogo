@@ -51,7 +51,7 @@ public final class TravelNoteService {
     public static Query query(String q,String tag,String sort,String page) {
         q=q==null?"":q.strip();tag=tag==null?"":tag;sort=sort==null?"latest":sort;
         if(q.length()>100||q.codePoints().anyMatch(Character::isISOControl))throw new ApiException(400,"검색어는 100자 이내로 입력해 주세요.");
-        if(!tag.isEmpty()&&!TAGS.containsKey(tag))throw new ApiException(400,"주의사항 태그를 확인해 주세요.");
+        if(!tag.isEmpty()&&!ReviewService.TIP_TAGS.containsKey(tag))throw new ApiException(400,"여행 팁 태그를 확인해 주세요.");
         order(sort);int number;
         try { number=page==null?1:Integer.parseInt(page);if(number<1||number>100000)throw new NumberFormatException(); }
         catch(NumberFormatException e) { throw new ApiException(400,"페이지 번호를 확인해 주세요."); }

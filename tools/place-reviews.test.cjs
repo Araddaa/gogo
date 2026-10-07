@@ -23,14 +23,24 @@ class ReaderMock{readAsDataURL(){this.result='data:image/png;base64,preview';thi
             if(body.action==='SAVE')mine={...body,photoIds:multipart?[...body.keepPhotoIds,...options.body.getAll('photos').map((_,i)=>100+i)]:mine?.photoIds||[],reviewId:10,nickname:'나',mine:true,updatedAt:'2026-10-02T11:00:00'};
             if(body.action==='DELETE')mine=null;return {ok:true,json:async()=>({ok:true})};}
         if(paginated){const page=Number(new URL(url,'http://localhost').searchParams.get('page'));return {ok:true,json:async()=>({count:6,average:4,items:Array.from({length:page===0?5:1},(_,i)=>({...other,reviewId:page*5+i+1})),mine,hasMore:page===0,totalPages:2})};}
-        return {ok:true,json:async()=>({count:mine?2:1,average:4,items:mine?[mine,other]:[other],mine,hasMore:false})};
+        return {ok:true,json:async()=>({count:mine?2:1,average:4,items:mine?[mine,other]:[other],mine,hasMore:false,tipTags:{WAIT:'대기시간',PHOTO:'사진 명소'},legacyTips:[{postId:4,title:'기존 메모',tip:'동쪽 입구로 가세요.'}]})};
     }});
     let summary;const host=new Element('div');window.mountPlaceReviews(host,3,{openComposer:true,onChange:stats=>summary=stats});await tick();assert(find(host,n=>n.className==='review-compose').open);assert.equal(summary.count,1);
     assert(calls.some(c=>c.url==='/gogo/api/place-reviews?placeId=3&sort=latest&page=0'));
     assert(find(host,n=>n.textContent==='<script>텍스트</script>'),'user title is plain text');
     const root=host.children[0];assert(root.children.indexOf(find(host,n=>n.className==='review-list'))<root.children.indexOf(find(host,n=>n.className==='review-form-host')));
-    const form=find(host,n=>n.tag==='form');find(form,n=>n.tag==='textarea').value='다시 가고 싶어요';form.events.submit({preventDefault(){}});await tick();
+    const form=find(host,n=>n.tag==='form');
+    assert.equal(form.children[0].className,'review-rating-field','rating precedes review input');
+    assert.equal(form.children[1].className,'review-content-field');
+    assert.equal(find(form,n=>n.className==='review-tip-compose').open,false,'optional tips start collapsed');
+    const content=find(form,n=>n.tag==='textarea');content.value='다시 가고 싶어요';content.events.input();
+    assert.equal(find(form,n=>n.className==='review-character-count').textContent,'9 / 1,000');
+    assert.equal(find(form,n=>n.className==='review-photo-previews').hidden,true);
+    form.events.submit({preventDefault(){}});await tick();
     assert.equal(mine.rating,5);assert(find(host,n=>n.textContent==='내 후기 수정'));
+    const tipForm=find(host,n=>n.tag==='form'),enable=find(tipForm,n=>n.className==='review-tip-enable').children[0],tipInput=find(tipForm,n=>n['aria-label']==='여행 팁');assert.equal(tipInput.disabled,true);enable.checked=true;enable.events.change();tipInput.value='<script>아침 사진 추천</script>';find(tipForm,n=>n.type==='date').value='2026-10-01';find(tipForm,n=>n.type==='checkbox'&&n.value==='PHOTO').checked=true;tipForm.events.submit({preventDefault(){}});await tick();assert.equal(mine.tip.content,'<script>아침 사진 추천</script>');assert.equal(mine.tip.tags[0],'PHOTO');assert(find(host,n=>n.className==='review-tip-card'));assert(find(host,n=>n.textContent==='<script>아침 사진 추천</script>'));assert(find(host,n=>n.href==='/gogo/travel-notes/view?id=4'));
+    find(host,n=>n.textContent==='여행 팁 있는 후기').events.click();await tick();assert(calls.some(c=>c.url.includes('filter=tips')));find(host,n=>n.textContent==='전체 후기').events.click();await tick();
+    const off=find(host,n=>n.className==='review-tip-enable').children[0];off.checked=false;off.events.change();find(host,n=>n.tag==='form').events.submit({preventDefault(){}});await tick();assert.equal(mine.tip,null);
     const photoForm=find(host,n=>n.tag==='form'),picker=find(photoForm,n=>n.type==='file');
     picker.files=Array.from({length:4},()=>({type:'image/png',size:10}));await picker.events.change();assert.match(find(host,n=>n.className==='reviews-status').textContent,/최대 3장/);
     picker.files=[{type:'image/png',size:2*1024*1024+1}];await picker.events.change();assert.match(find(host,n=>n.className==='reviews-status').textContent,/2MB/);

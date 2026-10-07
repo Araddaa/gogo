@@ -10,7 +10,7 @@
     <nav aria-label="주 메뉴">
         <a href="${headerBase}#games" data-nav-section="discover" ${headerSection == 'discover' ? 'aria-current="page"' : ''}>여행 발견하기</a>
         <a href="${headerBase}#archive" data-nav-section="archive" ${headerSection == 'archive' ? 'aria-current="page"' : ''}>나의 보관함</a>
-        <a href="${pageContext.request.contextPath}/travel-notes" data-nav-section="notes" ${headerSection == 'notes' ? 'aria-current="page"' : ''}>여행 주의노트</a>
+        <a href="${pageContext.request.contextPath}/travel-notes" data-nav-section="notes" ${headerSection == 'notes' ? 'aria-current="page"' : ''}>여행 팁 모아보기</a>
         <a href="${pageContext.request.contextPath}/shared-trip" data-nav-section="shared" ${headerSection == 'shared' ? 'aria-current="page"' : ''}>함께 여행</a>
     </nav>
     <c:choose>

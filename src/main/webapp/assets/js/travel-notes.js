@@ -3,6 +3,10 @@
   const context = document.body.dataset.noteContext || '';
   const csrf = document.body.dataset.csrf;
   const pending = new WeakSet();
+  document.querySelectorAll('.tn-tip-media>img').forEach(image => {
+    const failed=()=>{image.hidden=true;const box=image.parentElement;box.querySelector('.tn-tip-photo-empty')?.removeAttribute('hidden');box.querySelector('.tn-tip-photo-label')?.setAttribute('hidden','');};
+    image.addEventListener('error',failed);if(image.complete&&image.naturalWidth===0)failed();
+  });
   async function request(url, options = {}) {
     const response = await fetch(url, {credentials: 'same-origin', ...options});
     let data;
@@ -35,7 +39,7 @@
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (pending.has(form)) return;
-      if (form.hasAttribute('data-delete') && !window.confirm('이 주의노트를 삭제할까요?')) return;
+      if (form.hasAttribute('data-delete') && !window.confirm('이 여행자 메모를 삭제할까요?')) return;
       if (!form.reportValidity()) return;
       pending.add(form);
       const buttons = [...form.querySelectorAll('button[type=submit]')];

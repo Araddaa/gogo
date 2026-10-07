@@ -120,7 +120,7 @@ public final class RecommendationService {
 
     public Result recommend(JsonObject body,HttpSession session)throws SQLException{
         String game=Json.string(body,"gameType","");
-        if(!Set.of("DART","ROULETTE","TAROT","MBTI").contains(game))throw new ApiException(400,"게임을 선택해 주세요.");
+        if(!Set.of("DART","ROULETTE","TAROT","MBTI","SLOT").contains(game))throw new ApiException(400,"게임을 선택해 주세요.");
         Context context=context(body,session);JsonObject payload=Json.object(body,"gamePayload");
         List<String> gameThemes=List.of();Long region=null;String selectedProvince=null;String districtCode=null;Double pointLat=null,pointLng=null,radius=null,nearLat=null,nearLng=null,nearRadius=null;
         Map<String,Object> summary=new LinkedHashMap<>();summary.put("gameType",game);
@@ -130,27 +130,30 @@ public final class RecommendationService {
             // 다트 여행 지도에서 꽂힌 시·군·구 이름 (표시용). 추천 범위는 provinceCode로 정한다.
             String landing=Json.string(payload,"landing","");
             if(!landing.isEmpty()){if(!landing.matches("[가-힣 ]{2,30}"))throw new ApiException(400,"다트 지점을 확인해 주세요.");summary.put("landing",landing);}
-            if(mode.equals("PROVINCE")){
+            switch(mode){
+            case "PROVINCE" -> {
                 selectedProvince=Json.string(payload,"provinceCode","");if(!NationalAreas.contains(selectedProvince))throw new ApiException(400,"여행 지역을 확인해 주세요.");
                 // 다트가 꽂힌 지점(선택): 같은 시·도 안에서 가까운 곳을 앞에 둔다.
                 if(payload.has("latitude")||payload.has("longitude")){
                     try{nearLat=payload.get("latitude").getAsDouble();nearLng=payload.get("longitude").getAsDouble();}catch(RuntimeException e){throw new ApiException(400,"다트 지점을 확인해 주세요.");}
                     if(!NationalAreas.validCoordinates(nearLat,nearLng))throw new ApiException(400,"다트 지점을 확인해 주세요.");
                 }
-            }
-            else if(mode.equals("DISTRICT"))region=Json.positiveId(payload,"regionId");
-            else if(mode.equals("POINT")){
-                try{pointLat=payload.get("latitude").getAsDouble();pointLng=payload.get("longitude").getAsDouble();radius=payload.get("radiusKm").getAsDouble();}
-                catch(RuntimeException e){throw new ApiException(400,"좌표와 반경을 확인해 주세요.");}
-                if(!NationalAreas.validCoordinates(pointLat,pointLng)||(radius!=5&&radius!=10))throw new ApiException(400,"국내 좌표와 5km 또는 10km 반경을 선택해 주세요.");
-                 if(payload.has("radiusKm")){
+                if(payload.has("radiusKm")){
                     try{nearRadius=payload.get("radiusKm").getAsDouble();}catch(RuntimeException e){throw new ApiException(400,"추천 반경을 확인해 주세요.");}
                     if(nearLat==null||(nearRadius!=10&&nearRadius!=20))throw new ApiException(400,"다트 지점과 10km 또는 20km 반경이 필요해요.");
                     summary.put("radiusKm",nearRadius);
                 }
+            }
+            case "DISTRICT" -> region=Json.positiveId(payload,"regionId");
+            case "POINT" -> {
+                try{pointLat=payload.get("latitude").getAsDouble();pointLng=payload.get("longitude").getAsDouble();radius=payload.get("radiusKm").getAsDouble();}
+                catch(RuntimeException e){throw new ApiException(400,"좌표와 반경을 확인해 주세요.");}
+                if(!NationalAreas.validCoordinates(pointLat,pointLng)||(radius!=5&&radius!=10))throw new ApiException(400,"국내 좌표와 5km 또는 10km 반경을 선택해 주세요.");
                 if(!travel.containsPoint(pointLat,pointLng))throw new ApiException(422,"행정 경계가 확인된 지점만 선택할 수 있어요. 지역 선택을 이용해 주세요.");
                 summary.put("latitude",pointLat);summary.put("longitude",pointLng);summary.put("radiusKm",radius);
-            }else throw new ApiException(400,"다트 모드를 확인해 주세요.");
+            }
+            default -> throw new ApiException(400,"다트 모드를 확인해 주세요.");
+            }
         }else if(game.equals("ROULETTE")){
             Object value=session.getAttribute("rouletteSpin");String token=Json.string(payload,"rouletteToken","");
             if(!(value instanceof Spin spin)||spin.expiresAt()<System.currentTimeMillis()||!spin.token().equals(token))throw new ApiException(409,"룰렛 결과가 만료됐어요. 다시 돌려 주세요.");
@@ -168,6 +171,16 @@ public final class RecommendationService {
             String card=Json.string(payload,"cardId","");gameThemes=TravelRules.TAROT.get(card);
             if(gameThemes==null)throw new ApiException(400,"올바른 타로 카드를 선택해 주세요.");
             summary.put("cardId",card);summary.put("cardName",TravelRules.CARDS.get(card));
+        }else if(game.equals("SLOT")){
+            Object value=session.getAttribute(SlotMachine.SESSION);
+            String token=Json.string(payload,"slotToken","");
+            if(!(value instanceof SlotMachine.Spin spin)||spin.expiresAt()<System.currentTimeMillis()||!spin.token().equals(token))throw new ApiException(409,"슬롯 결과가 만료됐어요. 다시 돌려 주세요.");
+            SlotMachine.Outcome outcome=spin.outcome();
+            summary.put("title",outcome.title());summary.put("blurb",outcome.blurb());summary.put("jackpot",outcome.jackpot());summary.put("wildcard",outcome.wildcard());
+            summary.put("hashtags",outcome.hashtags());
+            summary.put("reels",List.of(outcome.trip().label(),outcome.party().label(),outcome.mood().label(),outcome.region().label()));
+            gameThemes=outcome.themes();
+            if(outcome.provinceCode()!=null)selectedProvince=outcome.provinceCode();
         }else{
             if(!payload.has("answers")||!payload.get("answers").isJsonArray())throw new ApiException(400,"성향 검사 답변이 필요합니다.");
             List<String> answers=new ArrayList<>();for(JsonElement e:payload.getAsJsonArray("answers")){if(!e.isJsonPrimitive()||!e.getAsJsonPrimitive().isString())throw new ApiException(400,"답변을 확인해 주세요.");answers.add(e.getAsString());}
@@ -204,7 +217,9 @@ public final class RecommendationService {
         boolean hasPreference=context.preference().values().stream().anyMatch(v->v>0);
         List<Ranked> ranked=new ArrayList<>();
         var random=new java.util.SplittableRandom();
-        for(Place p:context.places()){
+        List<Place> pool=context.places();
+        if(game.equals("SLOT")&&selectedProvince!=null){String province=selectedProvince;pool=places().stream().filter(p->province.equals(p.provinceCode())).toList();}
+        for(Place p:pool){
             if(region!=null&&p.regionId()!=region)continue;
             if(selectedProvince!=null&&nearRadius==null&&!selectedProvince.equals(p.provinceCode()))continue;
             DartBoard.District here=null;
@@ -228,8 +243,9 @@ public final class RecommendationService {
             if(nearKm!=null)reasons.add("다트가 꽂힌 곳에서 약 "+(nearKm<1?"1km 이내":Math.round(nearKm)+"km")+" 떨어져 있어요.");
             if(slm!=null&&slm.reasons().containsKey(p.placeId()))reasons.add(0,slm.reasons().get(p.placeId()));
             if(here!=null){
-                String particle=winningDistrict.endsWith("군")?"과":"와";
-                reasons.add(here.getCode().equals(districtCode)?"당첨된 "+winningDistrict+" 안에 있어요.":"당첨된 "+winningDistrict+particle+" 인접한 "+here.wheelName()+"이에요.");
+                String won=winningDistrict==null?"":winningDistrict;
+                String particle=won.endsWith("군")?"과":"와";
+                reasons.add(here.getCode().equals(districtCode)?"당첨된 "+won+" 안에 있어요.":"당첨된 "+won+particle+" 인접한 "+here.wheelName()+"이에요.");
             }
             else if(region!=null)reasons.add("선택한 "+p.regionName()+" 안에 있어요.");
             else if(selectedProvince!=null&&selectedProvince.equals(p.provinceCode()))reasons.add("선택한 "+p.provinceName()+" 여행 지역 안에 있어요.");
@@ -242,9 +258,10 @@ public final class RecommendationService {
             ranked.add(new Ranked(candidate,rankValue,p.eatery(),random.nextDouble(),home));
         }
         String theme=Json.string(context.condition(),"theme","");
-        List<Candidate> candidates=pick(ranked,LIMIT,theme.equals("FOOD")||theme.equals("CAFE")?LIMIT:EATERY_CAP);
+        boolean feast=theme.equals("FOOD")||theme.equals("CAFE")||gameThemes.contains("FOOD")||gameThemes.contains("CAFE");
+        List<Candidate> candidates=pick(ranked,LIMIT,feast?LIMIT:EATERY_CAP);
         // Preserve the normal 12-place result; use the same filters/ranking for tournament entrants.
-        List<Candidate> worldcupCandidates=pick(ranked,32,theme.equals("FOOD")||theme.equals("CAFE")?32:EATERY_CAP);
+        List<Candidate> worldcupCandidates=pick(ranked,32,feast?32:EATERY_CAP);
         if(slm!=null){
             TarotSlmService.Outcome completed=slm;
             List<Long> displayed=candidates.stream().map(Candidate::placeId).toList();

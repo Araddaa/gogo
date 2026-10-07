@@ -5,10 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fbfaf5">
-    <meta name="description" content="네 가지 게임으로 발견하는 나만의 국내 여행. 고민은 가볍게, 여행은 감감으로.">
+    <meta name="description" content="다섯 가지 게임으로 발견하는 나만의 국내 여행. 고민은 가볍게, 여행은 감감으로.">
     <title>감감 gogo — 고민은 가볍게, 여행은 감감으로</title>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261001-modal-clean">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261006-slot-card">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261001-character-art-2" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261001-top-only" defer></script>
@@ -18,7 +18,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261002-highlight" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261002-archive-pages" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261006-slot" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>

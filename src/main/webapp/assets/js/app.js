@@ -15,7 +15,7 @@
         ['RELAX', '휴식', '아무것도 안 하기', '☁', 'relax']
     ];
     const themeNames = Object.fromEntries(themes.map(([id, label]) => [id, label]));
-    const gameNames = { DART: '다트 여행 지도', ROULETTE: '지역 룰렛', MBTI: '성향 테스트', TAROT: '여행 타로' };
+    const gameNames = { DART: '다트 여행 지도', ROULETTE: '지역 룰렛', MBTI: '성향 테스트', TAROT: '여행 타로', SLOT: '여행 슬롯' };
     // 여행 성향 검사 결과를 심리 진단이 아닌 여행 이야기로 표현한다.
     const travelCharacters = {
         ESTJ: '도시의 이야기를 읽는 여행자', ESTP: '골목 끝 바다를 찾는 여행자',
@@ -401,7 +401,7 @@
             card.append(node('h3','',`${reading.position} · ${name} ${reading.reversed ? '역방향' : '정방향'}`),node('p','',reading.text));
             return card;
         }));
-        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
+        const detail = summary.blurb ? summary.blurb : summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
         $('#result-reason').textContent = `${detail} · 조건에 맞는 여행지 ${value.candidates.length}곳`;
         $('#result-score').textContent = top.score === null ? '새로운 여행 발견' : `추천 점수 ${top.score}/100`;
         $('#result-tags').replaceChildren();
@@ -411,6 +411,7 @@
             const selected = conditionFields.find(f=>f[0]===name)?.[2].find(([v])=>v===value.tripCondition?.[name]);
             if(selected && name!=='theme') $('#result-tags').append(node('span','',`#${selected[1]}`));
         }
+        if (Array.isArray(summary.hashtags)) for (const tag of summary.hashtags) $('#result-tags').append(node('span','',tag));
         $('#result-places').replaceChildren(...value.candidates.map(p=>placeCard(p,value)));
         updateAccount();
     }

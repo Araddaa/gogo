@@ -1,0 +1,35 @@
+{
+  "responses": 46,
+  "scenarios": 25,
+  "review": {
+    "issue": 23,
+    "minor": 5,
+    "pass": 18
+  },
+  "modes": {
+    "RULES": 35,
+    "MODEL": 11
+  },
+  "fallbackReasons": {
+    "CONVERSATION_GUIDANCE": 25,
+    "none": 11,
+    "NO_MATCHING_PLACES": 1,
+    "MODEL_REPLY_REJECTED": 1,
+    "UNVERIFIED_FACT_GUIDANCE": 1,
+    "PLACE_REGION_CLARIFICATION": 2,
+    "NOTE_PLACE_REQUIRED": 1,
+    "NOTE_EVIDENCE_GUIDANCE": 2,
+    "NOTE_PLACE_NOT_FOUND": 1,
+    "PRIVACY_GUIDANCE": 1
+  },
+  "httpStatuses": {
+    "200": 46
+  },
+  "latency": {
+    "median": 0.016,
+    "p95NearestRank": 18.047,
+    "max": 23.234
+  },
+  "reviewer": "Codex qualitative review; not independent human evaluation",
+  "latencyNote": "Sequential local synthetic sample, including RULES responses; not a load test."
+}

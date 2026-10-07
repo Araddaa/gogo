@@ -70,18 +70,112 @@ test('fast marbles stay within short and tall viewports at every speed and motio
     }
 });
 
-for (const map of ['orbit','cascade']) test(map + ': 60 seeded races finish with unique ordered arrivals and finite bounded physics', () => {
+test('seeded procedural layouts reproduce independently of entrants and reject invalid seeds', () => {
+    for(const seed of [0,1,52,0xffffffff]) {
+        assert.deepEqual(engine.generateCourse(seed),engine.generateCourse(seed));
+        const a=engine.create(['가'],'random',rng(10),seed),b=engine.create(['나','다','라'],'random',rng(77),seed);
+        assert.deepEqual(a.course,b.course);assert.equal(a.course.seed,seed);
+    }
+    for(const seed of [-1,1.5,NaN,4294967296,'1'])assert.throws(()=>engine.generateCourse(seed));
+    assert.throws(()=>engine.create(['구슬'],'unknown'));
+    assert.notEqual(engine.create(['가']).course.seed,null);
+});
+
+test('200 procedural maps have diverse modules and open pin and wall passages', () => {
+    const layouts=new Set(),routes=new Set(),counts=new Set(),turnPatterns=new Set();let nearbyRooms=0,firstWithoutPins=0;
+    for(let seed=0;seed<200;seed++) {
+        const course=engine.generateCourse(seed);layouts.add(JSON.stringify(course.pins));
+        // Coarse geometry signatures check visible differences, not only tiny jitter.
+        routes.add(course.path.filter((_,i)=>i%20===0).map(p=>[Math.round((p.left+p.right)/80),Math.round((p.right-p.left)/40)]).join(';'));
+        assert.ok(course.sections.length>=6 && course.sections.length<=8);counts.add(course.sections.length);
+        assert.equal(new Set(course.sections.map(s=>s.type)).size,5);
+        const rooms=course.sections.map(s=>engine.trackAt(course,s.y));
+        const centers=rooms.map(b=>(b.left+b.right)/2);
+        turnPatterns.add(centers.slice(1).map((x,i)=>Math.sign(x-centers[i])).join(','));
+        if(centers.slice(1).some((x,i)=>Math.abs(x-centers[i])<80))nearbyRooms++;
+        if(course.sections[0].type!=='pins')firstWithoutPins++;
+        assert.ok(Math.max(...rooms.map(b=>b.left))>Math.min(...rooms.map(b=>b.right)),'no straight lane through all rooms');
+        assert.ok(course.path.some(p=>p.right-p.left<240),'connecting chutes narrower than obstacle rooms');
+        for(let i=0;i<course.path.length;i++) {
+            const p=course.path[i];assert.ok(p.left>=28 && p.right<=612 && p.right-p.left>=176);
+            if(i) {
+                const previous=course.path[i-1];assert.ok(p.y>previous.y);
+                for(const side of ['left','right'])assert.ok(Math.abs(p[side]-previous[side])/(p.y-previous.y)<2,'downhill traversable wall slope');
+            }
+        }
+        for(const pin of course.pins) {
+            const band=engine.trackAt(course,pin.y);
+            assert.ok(pin.x-pin.r-band.left>=engine.radius*2+6);
+            assert.ok(band.right-pin.x-pin.r>=engine.radius*2+6);
+            assert.ok(pin.y-pin.r>290+engine.radius,'clear initial spawn');
+            assert.ok(pin.y+pin.r<engine.finish-150);
+        }
+        for(let i=0;i<course.pins.length;i++)for(let j=i+1;j<course.pins.length;j++) {
+            const a=course.pins[i],b=course.pins[j];
+            assert.ok(Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r>=engine.radius*2+6);
+        }
+        for(const ramp of course.rails) {
+            assert.ok(ramp.by>ramp.ay,'no upward-facing dead end');
+            const band=engine.trackAt(course,ramp.by);
+            assert.ok(ramp.bx-band.left-ramp.r>engine.radius*2 && band.right-ramp.bx-ramp.r>engine.radius*2,'open exit');
+        }
+        for(const rotor of course.rotors) {
+            for(let angle=0;angle<Math.PI*2;angle+=.1) {
+                const x=rotor.x+Math.cos(angle)*rotor.length,y=rotor.y+Math.sin(angle)*rotor.length,band=engine.trackAt(course,y);
+                assert.ok(x-9-band.left>engine.radius*2 && band.right-x-9>engine.radius*2,'entire rotor sweep clears curved walls');
+            }
+            assert.ok(Math.abs(rotor.speed)>=.6);
+        }
+    }
+    assert.equal(layouts.size,200);
+    assert.ok(routes.size>180,'visibly different silhouettes across seeds');
+    assert.deepEqual([...counts].sort(),[6,7,8]);assert.ok(turnPatterns.size>40,'varied turn sequences instead of alternating sides');
+    assert.ok(nearbyRooms>100,'gentle bends and consecutive rooms on the same side');assert.ok(firstWithoutPins>100,'no fixed opening obstacle');
+});
+
+for (const map of ['random','orbit','cascade']) test(map + ': 60 seeded races finish with unique ordered arrivals and finite bounded physics', () => {
     for (let seed = 1; seed <= 60; seed++) {
-        const n = [1,17,40,64][seed % 4], race = engine.create(Array(n).fill('구슬'), map, rng(seed));
+        const n = [1,17,40,64][seed % 4], race = engine.create(Array(n).fill('구슬'), map, rng(seed),seed);
         while (!race.done) {
             engine.step(race);
-            for (const b of race.balls) {assert.ok(Number.isFinite(b.x) && Number.isFinite(b.y)); assert.ok(b.x >= 39 && b.x <= 601);}
+            for (const b of race.balls) {
+                assert.ok(Number.isFinite(b.x) && Number.isFinite(b.y));assert.ok(b.x>=39 && b.x<=601);
+                const band=engine.trackAt(race.course,b.y);
+                assert.ok(b.x>=band.left+engine.radius-1e-8 && b.x<=band.right-engine.radius+1e-8,'marble stays inside actual curved track');
+            }
         }
         assert.equal(race.timedOut, false, 'seed ' + seed); assert.equal(race.arrivals.length, n); assert.ok(race.contacts > 0);
         assert.equal(new Set(race.arrivals.map(b => b.id)).size, n);
         assert.deepEqual(race.arrivals.map(b=>b.time), race.arrivals.map(b=>b.time).sort((a,b)=>a-b));
         assert.equal(engine.winner(race,'first'), race.arrivals[0]); assert.equal(engine.winner(race,'last'), race.arrivals.at(-1));
         const snapshot = JSON.stringify(race); engine.step(race); assert.equal(JSON.stringify(race), snapshot);
+    }
+});
+
+test('marbles traverse every room and move laterally in irregular courses',()=>{
+    for(let seed=0;seed<20;seed++) {
+        const race=engine.create(['구슬'],'random',rng(seed+100),seed),visited=new Map();
+        while(!race.done) {
+            engine.step(race);const ball=race.balls[0];
+            race.course.sections.forEach((section,index)=>{
+                if(ball.y>=section.y+180 && ball.y<section.y+210)visited.set(index,ball.x);
+            });
+        }
+        assert.equal(race.timedOut,false);assert.equal(visited.size,race.course.sections.length);
+        assert.ok(Math.max(...visited.values())-Math.min(...visited.values())>60,'real lateral traversal, not only decorative bends');
+    }
+});
+
+test('sloped boundary reflects velocity along its normal after pair separation',()=>{
+    const race=engine.create(['가','나'],'random',rng(2),9);
+    race.course.pins=[];race.course.rails=[];race.course.rotors=[];
+    const point=race.course.path.find(p=>engine.trackAt(race.course,p.y).leftSlope>.5),band=engine.trackAt(race.course,point.y);
+    race.balls.forEach((b,i)=>{b.x=band.left+12+i;b.y=point.y;b.vx=-80;b.vy=300;});
+    engine.step(race);
+    for(const ball of race.balls) {
+        const wall=engine.trackAt(race.course,ball.y);
+        assert.ok(ball.x>=wall.left+engine.radius);assert.ok(ball.vx>0,'wall redirects the marble into the bend');
+        assert.ok(ball.vy>0,'downhill motion is retained');
     }
 });
 
@@ -106,7 +200,7 @@ test('fixed simulation gives identical results regardless of rendering batches',
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const ticket=()=>({marbleToken:'test-ticket',entrants:[{name:'서울',code:'11'},{name:'부산',code:'26'},{name:'제주',code:'50'}],expiresAt:Date.now()+600000});
-function setup(load=async()=>ticket(),recommend=async()=>({candidates:[{}]})) {
+function setup(load=async()=>ticket(),recommend=async()=>({candidates:[{}]}),map='random') {
     const elements = new Map(), callbacks = new Map(), documentEvents = {}, windowEvents = {}, cameras=[]; let nextId = 0, draws = 0;
     const context = new Proxy({}, {get:(_,key)=>key==='translate'?((x,y)=>cameras.push(-y)):(()=>{})});
     class Element {
@@ -118,7 +212,7 @@ function setup(load=async()=>ticket(),recommend=async()=>({candidates:[{}]})) {
         getBoundingClientRect(){return {width:640,height:480};}
     }
     const get = s => {if(!elements.has(s))elements.set(s,new Element());return elements.get(s);};
-    get('#pb-map').value='orbit'; get('#pb-rule').value='first';
+    get('#pb-map').value=map; get('#pb-rule').value='first';
     const document={querySelector:get,createElement:()=>new Element(),addEventListener:(k,fn)=>documentEvents[k]=fn};
     const window={addEventListener:(k,fn)=>windowEvents[k]=fn};
     const source=fs.readFileSync('src/main/webapp/assets/js/pinball.js','utf8');
@@ -139,6 +233,33 @@ test('automatic candidates, stable preview, double click protection, pause and n
     env.click('#pb-pause');assert.equal(env.callbacks.size,1);
     env.controller.enter(false);assert.equal(env.callbacks.size,0);env.controller.enter(true);assert.equal(env.get('#pb-pause').textContent,'계속하기 ▶');
     env.click('#pb-reset');assert.equal(env.get('#pb-launch').disabled,false);assert.equal(env.get('#pb-result').hidden,true);
+});
+
+test('preview keeps its map when starting, resetting and shuffling; explicit reroll keeps eligible regions',async()=>{
+    const env=setup();await tick();const first=env.get('#pb-map-description').textContent;
+    assert.match(first,/랜덤 맵 #[0-9A-F]{8}/);assert.equal(env.get('#pb-new-map').disabled,false);
+    env.click('#pb-shuffle');assert.equal(env.get('#pb-map-description').textContent,first);
+    env.click('#pb-launch');assert.equal(env.get('#pb-new-map').disabled,true);
+    env.click('#pb-new-map');assert.equal(env.get('#pb-map-description').textContent,first);
+    env.click('#pb-reset');assert.equal(env.get('#pb-map-description').textContent,first);
+    const requests=env.requests();env.click('#pb-new-map');
+    assert.notEqual(env.get('#pb-map-description').textContent,first);
+    assert.equal(env.requests(),requests);assert.equal(env.get('#pb-entrants').children.length,3);
+    env.get('#pb-map').value='orbit';env.get('#pb-map').listeners.change();
+    assert.equal(env.get('#pb-new-map').disabled,true);assert.match(env.get('#pb-map-description').textContent,/고정 코스/);
+});
+
+test('a completed random race can replay its map or regenerate with a fresh ticket',async()=>{
+    const env=setup();await tick();const first=env.get('#pb-map-description').textContent;
+    env.get('#pb-speed').value='4';env.get('#pb-speed').listeners.change();env.click('#pb-launch');
+    for(let i=1;i<4000&&env.callbacks.size;i++)env.advance(i*16.667);
+    assert.equal(env.get('#pb-phase').textContent,'FINISH LINE');assert.equal(env.get('#pb-new-map').disabled,false);
+    const requests=env.requests();env.click('#pb-reset');await tick();
+    assert.equal(env.get('#pb-map-description').textContent,first);assert.equal(env.requests(),requests+1);
+    env.click('#pb-launch');for(let i=1;i<4000&&env.callbacks.size;i++)env.advance(i*16.667);
+    env.click('#pb-new-map');await tick();
+    assert.notEqual(env.get('#pb-map-description').textContent,first);
+    assert.equal(env.get('#pb-phase').textContent,'READY TO ROLL');assert.equal(env.get('#pb-launch').disabled,false);
 });
 
 test('empty candidates disable launch and allow manual retry', async () => {

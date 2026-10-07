@@ -13,6 +13,15 @@ pushd "%~dp0"
 if errorlevel 1 goto finish
 set "GOGO_PUSHED=1"
 
+rem Install whatever is missing (portable JDK/Maven, .env, local SLM). See tools\setup-env.ps1.
+rem Set GOGO_SKIP_SETUP=1 to skip this step.
+if defined GOGO_SKIP_SETUP goto check_java_home
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\setup-env.ps1"
+if errorlevel 1 goto finish
+if exist ".tools\env.cmd" call ".tools\env.cmd"
+
+:check_java_home
+
 if not defined JAVA_HOME goto check_java
 if not exist "%JAVA_HOME%\bin\javac.exe" goto java_missing
 set "PATH=%JAVA_HOME%\bin;%PATH%"

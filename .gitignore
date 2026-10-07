@@ -7,6 +7,9 @@
 .classpath
 .project
 
+# Portable JDK/Maven/Python installed by tools/setup-env.ps1
+/.tools/
+
 # Local credentials
 .env
 .env.*

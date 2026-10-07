@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <section id="screen-pinball" class="screen pb-page" hidden aria-labelledby="pb-title">
     <div class="pb-top"><a class="text-button" href="#games">← 게임 라운지</a><span>GOGO PLAY CLUB / 05</span></div>
-    <header class="pb-heading"><div><span class="eyebrow">YOUR TRIP, A LONGER ADVENTURE</span><h1 id="pb-title" tabindex="-1">끝까지 모르는, <em>마블 룰렛.</em></h1><p>나의 여행 조건으로 모인 지역들. 여덟 구간의 긴 코스 끝에서 다음 여행을 만나요.</p></div><span class="pb-badge">ROLL<br>WITH IT ↘</span></header>
+    <header class="pb-heading"><div><span class="eyebrow">YOUR TRIP, A LONGER ADVENTURE</span><h1 id="pb-title" tabindex="-1">끝까지 모르는, <em>마블 룰렛.</em></h1><p>나의 여행 조건으로 모인 지역들. 매번 달라지는 굴곡과 통로, 여섯~여덟 개의 장애물 구간에서 다음 여행을 만나요.</p></div><span class="pb-badge">ROLL<br>WITH IT ↘</span></header>
     <div class="pb-layout">
         <aside class="pb-settings" aria-label="경주 설정">
             <div class="pb-section-label"><span>01 / YOUR TRIP</span><b id="pb-entries">조건 확인 중</b></div>
@@ -12,7 +12,8 @@
             <p id="pb-error" role="alert"></p>
             <div class="pb-small-actions"><button id="pb-shuffle" type="button">↻ 배치 섞기</button><button id="pb-reload" type="button">조건 다시 적용</button></div>
             <div class="pb-section-label"><span>02 / MAKE THE RULES</span></div>
-            <label for="pb-map">경주 코스</label><select id="pb-map"><option value="orbit">회전 정원 · 핀과 바람개비</option><option value="cascade">구불구불 계곡 · 지그재그 미끄럼틀</option></select>
+            <label for="pb-map">경주 코스</label><select id="pb-map"><option value="random">랜덤 탐험 · 굽이치는 새로운 맵</option><option value="orbit">회전 정원 · 핀과 바람개비</option><option value="cascade">구불구불 계곡 · 지그재그 미끄럼틀</option></select>
+            <div class="pb-small-actions"><button id="pb-new-map" type="button" disabled>새 랜덤 맵 ↻</button></div><p id="pb-map-description">핀·회전 장애물·경사로를 조합해 새로운 코스를 만들어요.</p>
             <label for="pb-rule">누가 당첨되나요?</label><select id="pb-rule"><option value="first">첫 번째로 도착한 구슬</option><option value="last">마지막으로 도착한 구슬</option></select>
             <button id="pb-launch" class="pb-launch" type="button" disabled>경주 시작 ↗</button>
             <div class="pb-small-actions"><button id="pb-pause" type="button" disabled>일시정지 Ⅱ</button><button id="pb-reset" type="button">처음으로 ↺</button></div>
@@ -20,7 +21,7 @@
         </aside>
         <div class="pb-stage">
             <div class="pb-hud"><span><i></i> <b id="pb-phase">READY TO ROLL</b></span><span id="pb-timer">0.0s</span></div>
-            <div class="pb-viewport"><canvas id="pb-board" width="640" height="720" role="img" aria-label="여행 조건에 맞는 지역 구슬이 여덟 구간의 핀, 회전 막대와 경사로를 내려가는 경주. 도착 순위는 아래 목록으로도 확인할 수 있습니다.">캔버스를 지원하는 브라우저에서 플레이해 주세요.</canvas></div>
+            <div class="pb-viewport"><canvas id="pb-board" width="640" height="720" role="img" aria-label="여행 조건에 맞는 지역 구슬이 코스마다 다른 굴곡과 장애물 구간을 내려가는 경주. 도착 순위는 아래 목록으로도 확인할 수 있습니다.">캔버스를 지원하는 브라우저에서 플레이해 주세요.</canvas></div>
             <div class="pb-stage-tools"><span id="pb-progress">후보 확인 중</span><label for="pb-speed">속도 <select id="pb-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><label><input id="pb-calm" type="checkbox">카메라 이동 줄이기</label></div>
             <p id="pb-status" role="status">여행 조건을 자동 적용하고 있어요.</p>
         </div>

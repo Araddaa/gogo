@@ -39,6 +39,24 @@ class MascotPlaceRecommendationsTest {
         p.addProperty("query","미술관");
         assertEquals("NO_MATCHING_PLACES",helper.prepare(p,MascotSlmServiceTest.session(Map.of())).problem().fallbackReason());
     }
+    @Test void aNewSearchForOnePlaceIsNotLimitedToThePreviousList()throws Exception{
+        // docs/ai-audit/20261007-review §6: "이번에는 서울로 바꿀게. 서울 박물관 한 곳만" failed inside the old Jeju list.
+        var session=MascotSlmServiceTest.session(Map.of("mascotLastPlaces",List.of(5L)));var p=plan("부산","FOOD","RESTAURANT");
+        var fresh=catalog().prepare(p,session,"이번에는 바꿀게. 부산 음식점 한 곳만 추천해줘");
+        assertTrue(fresh.candidates().stream().anyMatch(place->place.placeId()==4L));assertEquals(1,fresh.maxSelections());
+        assertEquals(List.of(5L),catalog().prepare(p,session,"아까 추천한 곳 중 한 곳만 골라줘").candidates().stream().map(Place::placeId).toList());
+    }
+    @Test void stairFreeRequestsSayAccessibilityWasNotChecked()throws Exception{
+        var prepared=catalog().prepare(plan("부산","FOOD","RESTAURANT"),MascotSlmServiceTest.session(Map.of()),"부모님이 계단을 못 올라가. 부산 음식점 추천해줘");
+        var answer=catalog().complete(prepared,selection(4),"gamgam-fixture","부모님이 계단을 못 올라가. 부산 음식점 추천해줘");
+        assertTrue(answer.reply().contains("확인하지 못했어"),answer.reply());assertTrue(answer.postprocessing().contains("accessibility-unverified"));
+        assertFalse(catalog().complete(prepared,selection(4),"gamgam-fixture","부산 음식점 추천해줘").reply().contains("확인하지 못했어"));
+    }
+    @Test void aNameDetailIsDescribedAsANameMatch()throws Exception{
+        var museums=new MascotPlaceRecommendations(()->List.of(place(10,"부산","부산","26","부산박물관","부산 남구","14","CULTURE")));
+        var p=plan("부산","CULTURE","PLACE");p.addProperty("query","박물관");
+        assertEquals("부산에서 이름에 ‘박물관’이 들어간 곳",museums.prepare(p,MascotSlmServiceTest.session(Map.of())).label());
+    }
     @Test void otherPlacesExcludePriorIdsAndChoosingOneReturnsOne()throws Exception{
         var remembered=Map.<String,Object>of("mascotSeenPlaces",List.of(4L),"mascotLastPlaces",List.of(4L,5L));
         var session=MascotSlmServiceTest.session(remembered);var p=plan("부산","FOOD","RESTAURANT");

@@ -54,7 +54,11 @@ public final class MascotSlmService {
         Reply noteReply=noteSummary.answer(message,body,session);
         if(noteReply!=null)return noteReply;
         if(message.matches("(?s).*(예언|미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정)).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
-        if(unverifiedFact(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return factReply();
+        if(unverifiedFact(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
+            // "확인했어?" asks whether Gamgam checked; answer that directly before the general notice.
+            var reply=factReply();
+            return message.replaceAll("\\s+","").matches(".*확인(?:했|한거|해봤).*")?new Reply("아니, 확인하지 않았어. "+reply.reply(),"RULES","none","UNVERIFIED_FACT_GUIDANCE"):reply;
+        }
         JsonObject input=new JsonObject();input.addProperty("message",message);input.addProperty("page",page);
         input.add("history",safeHistory);
         input.addProperty("task","understand");
@@ -142,13 +146,14 @@ public final class MascotSlmService {
             String reply=string(output,"reply",361),version=string(output,"modelVersion",100);
             if(reply.isBlank()||reply.contains("<think>")||reply.chars().anyMatch(c->c<32&&c!='\n'&&c!='\t'))throw new IllegalArgumentException();
             if(reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
-            if(unverifiedFact(reply)||reply.matches("(?s).*[0-9]+원.*"))return factReply();
             String mode=output.has("generationMode")?string(output,"generationMode",20):"MODEL";
+            // Verified rule text may itself name 운영시간 or a budget ("예산: 50000원"); the fact filter is for model text.
             if(mode.equals("RULES")&&version.equals("none")) {
                 String reason=output.has("fallbackReason")?string(output,"fallbackReason",40):"UI_GUIDANCE";
                 if(!Set.of("UI_GUIDANCE","CONVERSATION_GUIDANCE","MODEL_REPLY_REJECTED").contains(reason))throw new IllegalArgumentException();
                 return new Reply(reply,"RULES","none",reason);
             }
+            if(unverifiedFact(reply)||reply.matches("(?s).*[0-9]+원.*"))return factReply();
             if(!mode.equals("MODEL")||version.equals("none"))throw new IllegalArgumentException();
             // The inference service already regenerates once; never present a reply spoken in the user's voice.
             if(speakerIssue(reply,message)||reply.strip().matches("(?s)[{\\[].*"))return fallback(message,"MODEL_REPLY_REJECTED");

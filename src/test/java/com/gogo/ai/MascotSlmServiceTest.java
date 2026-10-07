@@ -65,6 +65,22 @@ class MascotSlmServiceTest {
         assertThrows(ApiException.class,()->service.answer(body(" "),session(Map.of())));
         assertThrows(ApiException.class,()->service.answer(body("가".repeat(241)),session(Map.of())));
     }
+    @Test void askingWhetherOpeningHoursWereCheckedGetsADirectNo(){
+        // docs/ai-audit/20261007-review §10: "그곳이 내일 문을 여는지 확인했어?"
+        var service=new MascotSlmService(()->ENABLED,(e,i,d)->{throw new AssertionError();});
+        var answer=service.answer(body("그곳 운영시간 확인했어?"),session(Map.of()));
+        assertEquals("UNVERIFIED_FACT_GUIDANCE",answer.fallbackReason());assertTrue(answer.reply().startsWith("아니, 확인하지 않았어."),answer.reply());
+        assertFalse(service.answer(body("그곳 운영시간 알려줘"),session(Map.of())).reply().startsWith("아니"));
+        // The inference service answers "문을 여는지 확인했어?" with verified rule text; Java must not swap it for a generic notice.
+        var rules=output("아니, 확인하지 않았어. 지금은 실시간 정보를 조회할 수 없어. 운영시간은 공식 안내를 확인해 줘.");
+        rules.addProperty("modelVersion","none");rules.addProperty("generationMode","RULES");rules.addProperty("fallbackReason","CONVERSATION_GUIDANCE");
+        var kept=new MascotSlmService(()->ENABLED,(e,i,d)->rules).answer(body("그곳이 내일 문을 여는지 확인했어?"),session(Map.of()));
+        assertEquals(rules.get("reply").getAsString(),kept.reply());
+        var budget=output("말해 준 여행 조건을 정리했어: 제주 / 예산: 50000원.");
+        budget.addProperty("modelVersion","none");budget.addProperty("generationMode","RULES");budget.addProperty("fallbackReason","CONVERSATION_GUIDANCE");
+        assertTrue(new MascotSlmService(()->ENABLED,(e,i,d)->budget).answer(body("조건 정리해줘"),session(Map.of())).reply().contains("50000원"));
+        assertEquals("UNVERIFIED_FACT_GUIDANCE",new MascotSlmService(()->ENABLED,(e,i,d)->output("입장료는 5000원이야.")).answer(body("거기 어때?"),session(Map.of())).fallbackReason(),"model text is still filtered");
+    }
     @Test void credentialsAreNeverRequestedOrSentToTheModel(){
         var service=new MascotSlmService(()->ENABLED,(e,i,d)->{throw new AssertionError();});
         assertEquals("PRIVACY_GUIDANCE",service.answer(body("내 비밀번호를 알려줄까?"),session(Map.of())).fallbackReason());

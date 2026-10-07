@@ -63,6 +63,8 @@ final class MascotPlaceRecommendations {
         String selectedProvince=Json.string(condition,"provinceCode",""),selectedTheme=Json.string(condition,"theme","");
         boolean more=message.replaceAll("\\s+", "").matches(".*(다른곳|다른장소|새로운|새로|(?:추천한|알려준|나온).*(?:빼|제외|말고)).*");
         boolean one=message.replaceAll("\\s+", "").matches(".*(중하나|한곳(?:만|을|골라|추천)|하나(?:만|를)|1곳).*");
+        // "그중 하나" picks from the previous list; "서울 박물관 한 곳만" is a new search that only limits the count.
+        boolean fromLast=one&&message.replaceAll("\\s+", "").matches(".*(그중|이중|그곳들|거기서|중하나|중에|중한곳|(?:아까|방금|앞에서|위에서|추천한|알려준|나온).*(?:하나|한곳|1곳|골라)).*");
         Set<Long> seenPlaces=new HashSet<>(),lastPlaces=new HashSet<>();
         synchronized(session){
             if(session.getAttribute("mascotSeenPlaces") instanceof List<?> values)for(Object id:values)if(id instanceof Long value)seenPlaces.add(value);
@@ -80,7 +82,7 @@ final class MascotPlaceRecommendations {
         List<Place> eligible=all.stream().filter(p->!excludedRegions.contains(p.regionId())&&!excludedPlaces.contains(p.placeId())&&!excludedProvinces.contains(p.provinceCode()))
             .filter(p->scope==null||scope.contains(p.placeId())).filter(p->selectedProvince.isEmpty()||selectedProvince.equals(p.provinceCode()))
             .filter(p->selectedTheme.isEmpty()||p.themes().contains(selectedTheme)).filter(p->theme.isEmpty()||p.themes().contains(theme))
-            .filter(p->!more||!seenPlaces.contains(p.placeId())).filter(p->!one||lastPlaces.isEmpty()||lastPlaces.contains(p.placeId()))
+            .filter(p->!more||!seenPlaces.contains(p.placeId())).filter(p->!fromLast||lastPlaces.isEmpty()||lastPlaces.contains(p.placeId()))
             .filter(p->terms.isEmpty()||terms.stream().allMatch(term->p.name().contains(term)))
             .filter(p->p.themes().stream().noneMatch(excludedThemes::contains)).filter(p->kind.equals("PLACE")||p.eatery()).toList();
         if(eligible.isEmpty())return problem("지금 조건에 맞는 장소를 DB에서 찾지 못했어. 요청한 지역이나 테마를 바꿀지 알려줘.","NO_MATCHING_PLACES");
@@ -108,7 +110,8 @@ final class MascotPlaceRecommendations {
             row.add("themes",Json.GSON.toJsonTree(place.themes().stream().map(TravelRules.LABELS::get).toList()));row.addProperty("restaurant",place.eatery());candidates.add(row);
         }
         // Exclusions are already applied to the candidates; naming them in want only made the model repeat them.
-        String label=query.isEmpty()?label(area,theme,kind):(area.isEmpty()?"":area+" ")+query+" 이름의 장소",want=label;
+        // A detail such as 박물관 is matched against the place name, so say so plainly.
+        String label=query.isEmpty()?label(area,theme,kind):(area.isEmpty()?"":area+"에서 ")+"이름에 ‘"+query+"’"+particle(query,"이","가")+" 들어간 곳",want=label;
         Set<String> excludedLabels=new HashSet<>();excludedThemes.forEach(code->excludedLabels.add(TravelRules.LABELS.get(code)));
         return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),areaNames,one?1:3);
     }
@@ -177,10 +180,16 @@ final class MascotPlaceRecommendations {
         if(suggestions.size()>prepared.maxSelections())suggestions=new ArrayList<>(suggestions.subList(0,prepared.maxSelections()));
         // The introduction states only verified conditions; model introductions repeated the request or the prompt example.
         String reply=prepared.label()+particle(prepared.label(),"으로","로")+" "+COUNT.get(suggestions.size())+" 골라봤어!";
+        // Stairs, wheelchairs and strollers are not in the place data: say so instead of implying the picks were checked.
+        if(ACCESSIBILITY.matcher(message.replaceAll("\\s+","")).find()){
+            reply="계단이나 휠체어·유모차 이동이 가능한지는 장소 DB에 없어서 확인하지 못했어. 접근성을 확인하지 않은 일반 후보로 "+COUNT.get(suggestions.size())+" 골라봤으니, 방문 전 공식 안내로 꼭 확인해 줘.";
+            notes.add("accessibility-unverified");
+        }
         if(suggestions.stream().anyMatch(s->s.reasonSource().equals("CHECKED")))notes.add("checked-reasons");
         return new MascotSlmService.Reply(reply,"MODEL",version,null,List.copyOf(suggestions),notes.isEmpty()?"none":String.join("+",notes));
     }
     private static final Pattern COMPLETE=Pattern.compile("(?:[.!?~]|[야어아해지네요다게래까죠봐와워자걸])$");
+    private static final Pattern ACCESSIBILITY=Pattern.compile("계단|휠체어|유모차|무장애|엘리베이터|경사로|거동|다리가불편|걷기(?:가)?(?:힘들|어려)");
     private static final Map<Integer,String> COUNT=Map.of(1,"한 곳",2,"두 곳",3,"세 곳");
     private static String checkedReason(Place place,String theme,String label){
         String topic=theme.isEmpty()?place.themes().stream().map(TravelRules.LABELS::get).filter(Objects::nonNull).findFirst().orElse("여행"):TravelRules.LABELS.get(theme);

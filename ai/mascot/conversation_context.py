@@ -7,13 +7,19 @@ VERSION='gamgam-user-context-v2'
 REGIONS=['서울','부산','대구','인천','광주','대전','울산','세종','제주','전주','강릉','춘천','수원','청주','경주','속초','여수','목포','포항','창원','천안','공주','안동','군산','순천','양양','태백','원주','경기도','강원도','충청북도','충청남도','전라북도','전라남도','경상북도','경상남도']
 THEMES={'음식점':'음식','식당':'음식','맛집':'음식','레스토랑':'음식','대나무숲':'숲','수목원':'숲','공원':'자연','해수욕장':'바다','바닷가':'바다','해변':'바다','바다':'바다','박물관':'박물관','미술관':'미술관','숲':'숲','자연':'자연','산책':'산책','도시':'도시','카페':'카페','음식':'음식','문화':'문화','활동':'활동','휴식':'휴식'}
 THEME_CODES={'바다':'SEA','박물관':'CULTURE','미술관':'CULTURE','문화':'CULTURE','숲':'NATURE','자연':'NATURE','산책':'NATURE','도시':'CITY','카페':'CAFE','음식':'FOOD','활동':'ACTIVITY','휴식':'RELAX'}
-NEGATIVE=re.compile(r'^(?:은|는|이|가|을|를|도|만)?(?:말고|빼|제외|없|싫(?!지않|어하지않)|원하지|좋아하지|안좋아|아니|안갈|안가)')
-POSITIVE=re.compile(r'^(?:은|는|이|가|을|를|도|만)?(?:좋|원해|보고싶|가고싶|갈래|가볼래|괜찮|포함|넣|싫지않|싫어하지않)')
+NEGATIVE=re.compile(r'^(?:은|는|이|가|을|를|도|만)?(?:말고|빼|제외|없|싫(?!지않|어하지않|다고(?:한|말한|했던)?(?:건|게|거)아니|은(?:건|게|거)아니)|원하지|좋아하지|안좋아|아니|안갈|안가)')
+POSITIVE=re.compile(r'^(?:은|는|이|가|을|를|도|만)?(?:다시)?(?:좋|원해|보고싶|가고싶|갈래|가볼래|괜찮|포함|넣|추가|싫지않|싫어하지않)')
+# "박물관은 취소" withdraws a preference; it is not a dislike, so the theme is not added to 제외.
+CANCEL=re.compile(r'^(?:은|는|이|가|을|를|도)?(?:취소|지워|없던걸로|안넣)')
+# "카페가 싫다고 한 건 아니야" corrects an earlier exclusion.
+NOT_DISLIKED=re.compile(r'^(?:은|는|이|가|을|를|도)?싫(?:다고(?:한|말한|했던)?|은)(?:건|게|거)아니')
+TRANSPORT=('대중교통','렌터카','자가용','자동차','기차','KTX','고속버스','시외버스','버스','비행기','택시','도보','자전거','지하철')
+ACCESS=re.compile(r'계단(?:을|은|이)?(?:피하|못|없|힘들|어려)|휠체어|유모차|무장애|거동|다리가불편|걷기(?:가)?(?:힘들|어려)')
 REGION_CONTEXT=re.compile(r'^(?:특별시|광역시)?(?:에서|에(?:가|갈|여행)|(?:으)?로(?:가|갈|여행|바꿀|바꾸|변경)|이(?:야|라고)|(?:은|는)?(?:여행|가고))')
 ROLE='너 자신이 감감이고, 사용자는 너와 이야기하는 친구야. 자신은 나, 사용자는 너로 구분하고 자연스러운 반말로 답해. 요약을 부탁한 경우를 제외하고 사용자 문장을 따라 읽지 말고 질문에 답해.'
 MENUS=('초밥','비빔밥','국밥','막국수','삼겹살','파스타','피자','해산물','회')
 DETAILS=('대나무숲','박물관','미술관','수목원','숲','공원','해수욕장')
-STATE_SCALARS=('지역','기간','동행','검색어','종류','안내주제','최근소식')
+STATE_SCALARS=('지역','기간','동행','검색어','종류','안내주제','최근소식','속상한일','예산','교통','접근성')
 STATE_LISTS=('선호','제외','제외지역')
 
 
@@ -32,7 +38,7 @@ def checked_state(value):
 
 
 def recall_question(text):
-    return bool(re.search(r'내가.*(?:했(?:어|지)[?？]|말했)|어디였|뭐였|무엇이었|무슨.*있었다|기억해',text))
+    return bool(re.search(r'내가.*(?:했(?:어|지)[?？]|말했)|어디였|뭐였|무엇이었|무슨.*있었다|기억해|내가.*(?:한|했던|말한|고른|뺀)(?:것|거)(?:은|는|이)?(?:뭐|무엇)',text))
 
 
 def conditions(message, history, initial=None):
@@ -40,7 +46,10 @@ def conditions(message, history, initial=None):
     state=checked_state(initial or {})
     for key in STATE_LISTS:state.setdefault(key,[])
     theme_pattern=re.compile('|'.join(sorted(THEMES,key=len,reverse=True)))
-    for text in [row['content'] for row in history if row.get('role')=='user']+[message]:
+    # Sentences of the current message are read separately, so a recall question ("내가 제외한 것은 뭐야?") does not
+    # discard a correction in the same message ("카페가 싫다고 한 건 아니야.").
+    sentences=[part for part in re.split(r'(?<=[.!?。])\s+',message) if part.strip()] or [message]
+    for text in [row['content'] for row in history if row.get('role')=='user']+sentences:
         compact=re.sub(r'\s+','',text)
         if scope_guidance(text):continue
         if recall_question(compact) or re.search(r'외롭|지쳤|속상|위로|다퉜|실수했|며칠|몇일|무슨뜻|영어|일본어|번역',compact):continue
@@ -52,7 +61,7 @@ def conditions(message, history, initial=None):
         for match in re.finditer(r'(?<![가-힣])([가-힣]{2,12}?)(에서|으로|로)(?=\s|여행|바꿀|변경|가|갈)',text):
             name=match.group(1)
             if match.group(2)!='에서' and not re.match(r'\s*(?:여행|바꿀|바꾸|변경|갈|가고)',text[match.end():]):continue
-            if name not in set(THEMES)|{'음식점','식당','혼자','하루','이틀','사흘','가족','친구','말','한문장','카페','기간','지역','여행지','조건'}:
+            if name not in set(THEMES)|set(TRANSPORT)|{'음식점','식당','혼자','하루','이틀','사흘','가족','친구','말','한문장','카페','기간','지역','여행지','조건','예산','교통','교통편','이동','만원','천원'}:
                 locations.append((match.start(),name,re.sub(r'\s+','',text[match.end():])))
         for match in re.finditer('|'.join(re.escape(n) for n in sorted(set(REGIONS+[state.get('지역','')]+state.get('제외지역',[]))-{''},key=len,reverse=True)),compact):
             tail=compact[match.end():]
@@ -79,7 +88,12 @@ def conditions(message, history, initial=None):
         matches=list(theme_pattern.finditer(compact));preferred=[]
         for i,match in enumerate(matches):
             theme=THEMES[match.group()];tail=compact[match.end():matches[i+1].start() if i+1<len(matches) else len(compact)]
-            if NEGATIVE.match(tail):
+            if CANCEL.match(tail):
+                if theme in state['선호']:state['선호'].remove(theme)
+                if state.get('검색어')==match.group():state.pop('검색어',None)
+            elif NOT_DISLIKED.match(tail):
+                if theme in state['제외']:state['제외'].remove(theme)
+            elif NEGATIVE.match(tail):
                 if theme not in state['제외']:state['제외'].append(theme)
                 if theme in state['선호']:state['선호'].remove(theme)
                 if state.get('검색어')==match.group():state.pop('검색어',None)
@@ -93,7 +107,8 @@ def conditions(message, history, initial=None):
                 if theme in state['제외']:state['제외'].remove(theme)
                 if theme not in state['선호']:state['선호'].append(theme)
         for detail in DETAILS:
-            if detail in compact and not NEGATIVE.match(compact.split(detail,1)[1]):state['검색어']=detail;break
+            if detail in compact and not NEGATIVE.match(compact.split(detail,1)[1]) and not CANCEL.match(compact.split(detail,1)[1]):state['검색어']=detail;break
+        travel_details(text,compact,state)
         menu=next((word for word in MENUS if word in compact and (word!='회' or '횟집' in compact)),None)
         specific_food=re.search(r'(?<![가-힣])([가-힣]{2,10}?)(?:집|전문점)(?=\s|만|을|추천|찾|알려|[.!?]|$)',text)
         if not menu and specific_food:menu=specific_food.group(1)
@@ -107,8 +122,28 @@ def conditions(message, history, initial=None):
     return {key:value[-17:] if isinstance(value,list) else value for key,value in state.items() if value}
 
 
+def travel_details(text, compact, state):
+    """Budget, transport and accessibility are trip notes; they are recorded but cannot be verified per place."""
+    budget=re.search(r'예산(?:은|는|을|이)?((?:1인당|인당|총)?[0-9][0-9,]*(?:만|천)?원)',compact)
+    if budget:state['예산']=re.sub(r'^(1인당|인당|총)',r'\1 ',budget.group(1))
+    instead=re.search('('+'|'.join(TRANSPORT)+r')(?:을|를)?대신(?:에)?('+'|'.join(TRANSPORT)+')',compact)
+    if instead:state['교통']=instead.group(2)
+    else:
+        for match in re.finditer('|'.join(TRANSPORT),compact):
+            tail=compact[match.end():]
+            if NEGATIVE.match(tail):
+                if state.get('교통')==match.group():state.pop('교통',None)
+            elif re.match(r'(?:을|를|로|으로)?(?:쓸|탈|타고|이용|갈|바꿀|바꿔|쓰|타|이야|만)',tail) or re.search(r'교통|이동',compact):
+                state['교통']=match.group()
+    access=ACCESS.search(compact)
+    if access:
+        word=access.group()
+        state['접근성']='계단 피하기' if word.startswith('계단') else '휠체어 이동' if '휠체어' in word else '유모차 이동' if '유모차' in word else '이동 편의 필요'
+
+
 def summarize(state):
     parts=[state[key] for key in ('지역','기간','동행') if state.get(key)]
+    parts+=[label+': '+state[key] for key,label in (('예산','예산'),('교통','교통'),('접근성','이동 조건')) if state.get(key)]
     if state.get('선호'):parts.append('선호: '+', '.join(state['선호']))
     if state.get('제외'):parts.append('제외: '+', '.join(state['제외']))
     if state.get('검색어') and state['검색어'] not in state.get('선호',[]):parts.append('세부 요청: '+state['검색어'])

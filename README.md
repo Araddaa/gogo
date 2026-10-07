@@ -298,7 +298,7 @@
 
 Windows에서는 프로젝트 루트의 **`run.bat`을 더블클릭**하면 개발용 Jetty 서버가 실행됩니다. 별도 Tomcat 설치나 WAR 복사는 필요하지 않습니다. 콘솔에 `Started ServerConnector`가 표시되면 **http://localhost:8080/** 으로 접속하세요.
 
-- **실행 도구 찾기**: JDK 17 이상과 DB 설정을 확인하고, `MAVEN_HOME` → `M2_HOME` → PATH → `Program Files/JetBrains`의 IntelliJ 내장 Maven 순서로 찾습니다. 다른 폴더에서 실행해도 프로젝트 위치를 기준으로 `.env`와 설정을 읽고, 서버 시작 시 테스트 컴파일·실행은 생략합니다.
+- **실행 도구 찾기**: JDK 17 이상과 DB 설정을 확인하고, `MAVEN_HOME` → `M2_HOME` → PATH → `Program Files/JetBrains`의 IntelliJ 내장 Maven → 프로젝트의 Maven Wrapper(`mvnw.cmd`) 순서로 찾습니다. 다른 폴더에서 실행해도 프로젝트 위치를 기준으로 `.env`와 설정을 읽고, 서버 시작 시 테스트 컴파일·실행은 생략합니다.
 - **같은 와이파이의 다른 기기에서 접속**: `$env:GOGO_BIND_HOST='0.0.0.0'; .\run.bat`로 켜고 `http://<이 PC의 IP>:8080/gogo/`로 접속합니다. 서버는 하나만 켜야 모든 기기가 같은 방 목록을 봅니다.
 - **`Cannot assign requested address` 오류**: `GOGO_BIND_HOST`에 지정한 IP가 현재 PC에 없는 경우입니다. 기본값은 `127.0.0.1`이며, 오래된 IP를 환경변수에 지정했다면 PowerShell에서 `$env:GOGO_BIND_HOST='127.0.0.1'; .\run.bat`로 다시 실행하세요. 실행 도우미가 현재 PC에 없는 주소를 미리 검사합니다. 실행 중인 창의 Enter는 기존 설정을 사용하므로 주소를 바꾼 뒤에는 창을 닫고 다시 실행해야 합니다.
 - **다시 빌드하고 재시작**: 서버 창에서 **Enter**를 누르면 서버를 끄고 Java를 다시 컴파일한 뒤 새로 켭니다(`tools/run-server.ps1`). Java 코드를 고친 뒤 쓰면 됩니다. 컴파일에 실패하면 오류를 보여 주고 기다리며, 고친 뒤 Enter를 누르면 다시 빌드합니다. 재시작하면 로그인·게임 진행·배구 방처럼 메모리에 있던 상태는 사라집니다.
@@ -308,6 +308,12 @@ Windows에서는 프로젝트 루트의 **`run.bat`을 더블클릭**하면 개�
 
 ```bash
 mvn jetty:run
+```
+
+Maven을 설치하지 않았다면 이 문서의 `mvn` 대신 Maven Wrapper를 쓰면 됩니다. Windows는 `mvnw.cmd`, macOS·Linux·Git Bash는 `./mvnw`이며, 처음 실행할 때 고정된 Maven 3.9.16을 `~/.m2/wrapper`에 내려받습니다.
+
+```bash
+./mvnw jetty:run
 ```
 
 - **주소 이동**: 실행 후 `http://localhost:8080/`로 접속하면 `/gogo/`로 이동합니다. 이 규칙은 `config/jetty-root-redirect.xml`에 있으며, Tomcat 배포 때는 ROOT 앱이나 앞단 웹 서버에 따로 설정해야 합니다.

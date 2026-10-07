@@ -38,11 +38,12 @@ echo(%GOGO_JAVA_MAJOR%| findstr /r "^[0-9][0-9]*$" >nul
 if errorlevel 1 goto java_missing
 if %GOGO_JAVA_MAJOR% LSS 17 goto java_missing
 
-rem Prefer configured Maven, then PATH, then IntelliJ's bundled Maven.
+rem Prefer configured Maven, then PATH, then IntelliJ's bundled Maven, then the project's Maven Wrapper.
 if defined MAVEN_HOME if exist "%MAVEN_HOME%\bin\mvn.cmd" set "GOGO_MAVEN=%MAVEN_HOME%\bin\mvn.cmd"
 if not defined GOGO_MAVEN if defined M2_HOME if exist "%M2_HOME%\bin\mvn.cmd" set "GOGO_MAVEN=%M2_HOME%\bin\mvn.cmd"
 if not defined GOGO_MAVEN for /f "delims=" %%M in ('where mvn.cmd 2^>nul') do if not defined GOGO_MAVEN set "GOGO_MAVEN=%%M"
 if not defined GOGO_MAVEN for /f "delims=" %%D in ('dir /b /ad /o-n "%ProgramFiles%\JetBrains\IntelliJ IDEA *" 2^>nul') do if not defined GOGO_MAVEN if exist "%ProgramFiles%\JetBrains\%%D\plugins\maven-plugin\lib\maven3\bin\mvn.cmd" set "GOGO_MAVEN=%ProgramFiles%\JetBrains\%%D\plugins\maven-plugin\lib\maven3\bin\mvn.cmd"
+if not defined GOGO_MAVEN if exist "%~dp0mvnw.cmd" set "GOGO_MAVEN=%~dp0mvnw.cmd"
 if not defined GOGO_MAVEN goto maven_missing
 
 if defined GOGO_DB_URL goto start_server

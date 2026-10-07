@@ -8,6 +8,27 @@ const GogoMarbleRace = (() => {
         const pixelWidth = Math.max(1, Math.round(cssWidth * dpr)), pixelHeight = Math.max(1, Math.round(cssHeight * dpr));
         return {pixelWidth, pixelHeight, scale: pixelWidth / width, height: pixelHeight / (pixelWidth / width)};
     }
+    function cameraTarget(focus, height, previous, reduced = false) {
+        const limit = Math.max(0, finish + 210 - height);
+        // Keep small bounces inside a quiet band, without snapping to pages.
+        const top = reduced ? .24 : .36, bottom = reduced ? .64 : .46;
+        return clamp(clamp(previous, focus - height * bottom, focus - height * top), 0, limit);
+    }
+    function followCamera(camera, target, seconds, height, speed = 1, reduced = false) {
+        const limit = Math.max(0, finish + 210 - height);
+        target = clamp(target, 0, limit);
+        if (seconds <= 0) return {position:clamp(camera.position,0,limit), velocity:camera.velocity};
+        // A critically damped spring preserves velocity when the tracked racer changes.
+        // Adapt the lag at high race speeds so the leading marble stays in view.
+        const response = Math.min(reduced ? .28 : .18, height / (540 * speed * 3.4));
+        const omega = 2 / response, decay = Math.exp(-omega * seconds);
+        const error = camera.position - target, momentum = camera.velocity + omega * error;
+        const raw = target + (error + momentum * seconds) * decay;
+        const maxSpeed = Math.max(height * (reduced ? 1 : 2), 600 * speed);
+        const position = clamp(camera.position + clamp(raw - camera.position,-maxSpeed*seconds,maxSpeed*seconds),0,limit);
+        const velocity = position === 0 || position === limit ? 0 : clamp((camera.velocity - omega * momentum * seconds) * decay,-maxSpeed,maxSpeed);
+        return {position,velocity};
+    }
     function shuffle(items, random = Math.random) {
         const result = [...items];
         for (let i = result.length - 1; i > 0; i--) {
@@ -49,9 +70,9 @@ const GogoMarbleRace = (() => {
         const balls = order.map((entry, i) => ({...entry, x: 80 + (i % 10) * 53, y: 50 + Math.floor((names.length - 1) / 10) * 40 - Math.floor(i / 10) * 40, vx: (random() - .5) * 65, vy: 0, done: false, time: null}));
         return {balls, course: course(map), time: 0, arrivals: [], done: false, timedOut: false, contacts: 0};
     }
-    function segments(race) {
+    function segments(race, time = race.time) {
         return [...race.course.rails, ...race.course.rotors.map(r => {
-            const a = r.phase + race.time * r.speed, dx = Math.cos(a) * r.length, dy = Math.sin(a) * r.length;
+            const a = r.phase + time * r.speed, dx = Math.cos(a) * r.length, dy = Math.sin(a) * r.length;
             return {ax: r.x - dx, ay: r.y - dy, bx: r.x + dx, by: r.y + dy, r: 9, rotor: r};
         })];
     }
@@ -110,7 +131,7 @@ const GogoMarbleRace = (() => {
         return race;
     }
     function winner(race, rule) {return rule === 'last' ? (race.done && !race.timedOut ? race.arrivals.at(-1) : null) : race.arrivals[0] || null;}
-    return {width, finish, radius, dt, viewport, shuffle, create, step, segments, winner};
+    return {width, finish, radius, dt, viewport, cameraTarget, followCamera, shuffle, create, step, segments, winner};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GogoMarbleRace;
 
@@ -118,7 +139,8 @@ if (typeof window !== 'undefined') window.createGogoPinball = function (bridge) 
     const $ = selector => document.querySelector(selector), engine = GogoMarbleRace;
     const canvas = $('#pb-board'), ctx = canvas.getContext('2d'), start = $('#pb-launch'), pause = $('#pb-pause');
     const colors = ['#f8c36b','#82dbba','#a8bcff','#ff9d99','#dec0ff','#f1df82','#7fd2e9','#ffb7db'];
-    let race = null, active = false, phase = 'idle', frame = 0, last = 0, accumulator = 0, camera = 0, speed = 1, rule = 'first', count = -1;
+    let race = null, active = false, phase = 'idle', frame = 0, last = 0, accumulator = 0, camera = {position:0,velocity:0}, cameraGoal = 0, speed = 1, rule = 'first', count = -1;
+    let previous = [], renderAlpha = 1;
     let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let ticket = null, conditionKey = '', generation = 0, connecting = false, view = engine.viewport(640,720);
     function label(ball) {return ball.name + ' · #' + (ball.id + 1);}
@@ -133,32 +155,36 @@ if (typeof window !== 'undefined') window.createGogoPinball = function (bridge) 
         pause.disabled = !locked; pause.textContent = phase === 'paused' ? '계속하기 ▶' : '일시정지 Ⅱ';
         $('#pb-phase').textContent = {idle:'READY TO ROLL',loading:'APPLYING YOUR TRIP',running:'RACE IN PROGRESS',paused:'PAUSED',finished:'FINISH LINE'}[phase];
     }
-    function board() {
+    function board(seconds = 0) {
         if (!race) return;
         const w = engine.width, h = view.height;
         ctx.setTransform(view.scale,0,0,view.scale,0,0);
         ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#142c2b'; ctx.fillRect(0, 0, w, h);
-        const unfinished = race.balls.filter(b => !b.done);
+        // Interpolate only the drawing between physics steps; rankings use actual crossings.
+        const visibleBalls = race.balls.map((b,i) => b.done ? b : {...b,
+            x:previous[i].x + (b.x-previous[i].x)*renderAlpha,
+            y:previous[i].y + (b.y-previous[i].y)*renderAlpha});
+        const unfinished = visibleBalls.filter(b => !b.done);
         const lead = unfinished.length ? Math.max(...unfinished.map(b => b.y)) : engine.finish;
-        const target = Math.max(0, Math.min(engine.finish + 210 - h, lead - h * .42));
-        camera = race.done ? target : reduced ? Math.min(engine.finish + 210 - h, Math.floor(target / (h * .5)) * h * .5) : camera + (target - camera) * .13;
-        ctx.save(); ctx.translate(0, -camera);
+        cameraGoal = race.done && !race.timedOut ? Math.max(0,engine.finish+210-h) : engine.cameraTarget(lead,h,cameraGoal,reduced);
+        camera = engine.followCamera(camera,cameraGoal,seconds,h,speed,reduced);
+        ctx.save(); ctx.translate(0, -camera.position);
         ctx.fillStyle = '#264442';
-        for (let y = Math.floor(camera / 40) * 40; y < camera + h; y += 40) for (let x = 40; x < w; x += 40) {ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();}
+        for (let y = Math.floor(camera.position / 40) * 40; y < camera.position + h; y += 40) for (let x = 40; x < w; x += 40) {ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();}
         ctx.strokeStyle = '#67938b'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(28, -60); ctx.lineTo(28, engine.finish + 70); ctx.moveTo(w - 28, -60); ctx.lineTo(w - 28, engine.finish + 70); ctx.stroke();
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#b5d0c7';
         for (const [text, y] of [['01 / THE DROP',220],['02 / SPIN & BOUNCE',740],['03 / SWITCHBACK',1120],['04 / THE GARDEN',1640],['05 / WINDING VALLEY',2230],['06 / TURNING TIDES',3650],['07 / LONG WAY HOME',5070],['08 / THE FINAL TURN',6640]]) ctx.fillText(text, 52, y);
         for (const p of race.course.pins) {ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = '#8bb8a7'; ctx.fill(); ctx.strokeStyle = '#c8e3cd'; ctx.lineWidth = 2; ctx.stroke();}
         ctx.lineCap = 'round';
-        for (const s of engine.segments(race)) {
+        for (const s of engine.segments(race, Math.max(0,race.time-engine.dt*(1-renderAlpha)))) {
             ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.lineTo(s.bx, s.by); ctx.strokeStyle = s.rotor ? '#edb47e' : '#7caaa0'; ctx.lineWidth = s.r * 2; ctx.stroke();
             if (s.rotor) {ctx.fillStyle = '#f9e7c0'; ctx.beginPath(); ctx.arc(s.rotor.x, s.rotor.y, 7, 0, Math.PI * 2); ctx.fill();}
         }
         for (let i = 0; i < 24; i++) for (let row = 0; row < 2; row++) {ctx.fillStyle = (i + row) % 2 ? '#183b35' : '#e4f0d2'; ctx.fillRect(32 + i * 24, engine.finish + row * 12, 24, 12);}
         ctx.fillStyle = '#e1efbd'; ctx.textAlign = 'center'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('FINISH', 320, engine.finish - 24);
-        for (const marble of race.balls) {
-            const rank = race.arrivals.indexOf(marble);
+        for (const marble of visibleBalls) {
+            const rank = marble.done ? race.arrivals.indexOf(marble) : -1;
             const b = marble.done ? {...marble, x: 80 + rank % 10 * 53, y: engine.finish + 58 + Math.floor(rank / 10) * 32} : marble;
             ctx.shadowColor = '#0005'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 4;
             ctx.beginPath(); ctx.arc(b.x, b.y, engine.radius, 0, Math.PI * 2); ctx.fillStyle = colors[b.id % colors.length]; ctx.fill();
@@ -176,7 +202,7 @@ if (typeof window !== 'undefined') window.createGogoPinball = function (bridge) 
         {
             ctx.fillStyle = '#091e1de6'; ctx.fillRect(554, 16, 68, 230);
             ctx.strokeStyle = '#668b7b'; ctx.lineWidth = 1; ctx.strokeRect(560, 24, 56, 210);
-            ctx.strokeStyle = '#d8e8b1'; ctx.strokeRect(560, 24 + camera / engine.finish * 210, 56, Math.min(h, engine.finish - camera) / engine.finish * 210);
+            ctx.strokeStyle = '#d8e8b1'; ctx.strokeRect(560, 24 + camera.position / engine.finish * 210, 56, Math.min(h, engine.finish - camera.position) / engine.finish * 210);
             for (const b of unfinished) {ctx.fillStyle = colors[b.id % colors.length]; ctx.beginPath(); ctx.arc(562 + b.x / w * 52, 24 + Math.max(0, b.y) / engine.finish * 210, 2.5, 0, Math.PI * 2); ctx.fill();}
         }
     }
@@ -198,20 +224,28 @@ if (typeof window !== 'undefined') window.createGogoPinball = function (bridge) 
         }
     }
     function tick(now) {
-        if (!active || phase !== 'running') return;
-        accumulator += (last ? Math.min((now - last) / 1000, .05) : 1 / 60) * speed; last = now;
-        while (accumulator >= engine.dt && !race.done) {engine.step(race); accumulator -= engine.dt;}
-        board(); standings(); $('#pb-timer').textContent = race.time.toFixed(1) + 's';
-        if (race.done) {
+        if (!active || !['running','finished'].includes(phase)) return;
+        const seconds = last ? Math.max(0,Math.min((now-last)/1000,.05)) : 1/60; last = now;
+        if (phase === 'running') {
+            accumulator += seconds * speed;
+            while (accumulator >= engine.dt && !race.done) {
+                race.balls.forEach((b,i)=>{previous[i].x=b.x;previous[i].y=b.y;});
+                engine.step(race); accumulator -= engine.dt;
+            }
+            renderAlpha = race.done ? 1 : Math.min(1,accumulator/engine.dt);
+        }
+        board(seconds); standings(); $('#pb-timer').textContent = race.time.toFixed(1) + 's';
+        if (race.done && phase !== 'finished') {
             phase = 'finished'; controls(); count = -1; standings();
             if (race.timedOut) $('#pb-status').textContent = '180초 제한에 도달했어요. 미완주 구슬은 순위에서 제외하며, 마지막 도착자 추첨은 다시 경주해 주세요.';
-            return;
         }
+        if (phase === 'finished' && Math.abs(camera.position-cameraGoal)<.25 && Math.abs(camera.velocity)<.5) return;
         frame = requestAnimationFrame(tick);
     }
     function prepare() {
         if (!ticket) return;
-        race = engine.create(ticket.entrants, $('#pb-map').value, random); camera = 0; count = -1;
+        race = engine.create(ticket.entrants, $('#pb-map').value, random); camera = {position:0,velocity:0}; cameraGoal=0; count = -1;
+        previous=race.balls.map(b=>({x:b.x,y:b.y}));renderAlpha=1;
         $('#pb-entries').textContent = ticket.entrants.length + '개 지역'; $('#pb-result').hidden = true; $('#pb-recommend').hidden = true; $('#pb-timer').textContent = '0.0s';
         $('#pb-error').textContent = ''; board(); standings();
     }
@@ -292,7 +326,7 @@ if (typeof window !== 'undefined') window.createGogoPinball = function (bridge) 
     return {refresh() {if(active && bridge.isReady() && (bridge.marbleKey()!==conditionKey || (!ticket && phase!=='loading' && !$('#pb-error').textContent)))void load();}, reset,
         enter(value) {
             if(active===value)return;active=value;
-            if(active){resize();if(!ticket||bridge.marbleKey()!==conditionKey||Date.now()>=ticket.expiresAt)void load();else {controls();board();}}
+            if(active){resize();if(!ticket||bridge.marbleKey()!==conditionKey||Date.now()>=ticket.expiresAt)void load();else {controls();board();if(phase==='finished'){last=0;frame=requestAnimationFrame(tick);}}}
             else {generation++;connecting=false;cancelAnimationFrame(frame);if(phase==='running')phase='paused';if(phase==='loading')phase='idle';controls();}
         }};
 };

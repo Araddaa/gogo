@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20261006-game-entry">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/games.css?v=20261001-character-compact-2">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/pinball.css?v=20261006-game-entry">
-    <script src="${pageContext.request.contextPath}/assets/js/pinball.js?v=20261006-marble3" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/pinball.js?v=20261006-camera1" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261006-marble3" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261006-marble3" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=2" defer></script>

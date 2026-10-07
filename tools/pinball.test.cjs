@@ -13,6 +13,63 @@ test('canvas uses one scale for both axes across mobile, desktop and high DPI', 
     assert.throws(()=>engine.create([]));assert.throws(()=>engine.create(Array(65).fill('구슬')));
 });
 
+test('camera settles consistently at 30, 60 and 144 FPS without overshoot', () => {
+    const results=[];
+    for(const fps of [30,60,144]) {
+        let camera={position:1000,velocity:0};
+        for(let i=0;i<fps;i++) {
+            camera=engine.followCamera(camera,1120,1/fps,720);
+            assert.ok(camera.position>=1000 && camera.position<=1120);
+        }
+        results.push(camera.position);
+        assert.ok(Math.abs(camera.position-1120)<.1);
+    }
+    assert.ok(Math.max(...results)-Math.min(...results)<1e-8);
+});
+
+test('camera keeps pin bounces still and no longer jumps in half-screen steps', () => {
+    for(const reduced of [false,true]) {
+        for(const focus of [686,700,714])assert.equal(engine.cameraTarget(focus,480,500,reduced),500);
+        let goal=500,previous=500;
+        for(let focus=700;focus<1400;focus++) {
+            goal=engine.cameraTarget(focus,480,goal,reduced);
+            assert.ok(goal-previous>=0 && goal-previous<=1.000001);
+            previous=goal;
+        }
+    }
+    assert.equal(engine.cameraTarget(200,8000,0),0);
+});
+
+test('a new leader and the finish line are reached by bounded continuous camera movement', () => {
+    for(const reduced of [false,true])for(const speed of [1,2,4]) {
+        let camera={position:4800,velocity:0};
+        for(const target of [2600,engine.finish+210-480]) {
+            const first=engine.followCamera(camera,target,1/60,480,speed,reduced);
+            assert.ok(Math.abs(first.position-camera.position)<30*speed,'no first-frame teleport');
+            for(let i=0;i<600;i++) {
+                const next=engine.followCamera(camera,target,1/60,480,speed,reduced);
+                assert.ok(Math.abs(next.position-camera.position)<=40*speed);
+                assert.ok(next.position>=0 && next.position<=engine.finish+210-480);
+                camera=next;
+            }
+            assert.ok(Math.abs(camera.position-target)<.01,'camera reaches the new focus');
+        }
+    }
+});
+
+test('fast marbles stay within short and tall viewports at every speed and motion setting', () => {
+    for(const reduced of [false,true])for(const height of [320,480,720])for(const speed of [1,2,4])for(const fps of [30,60,144]) {
+        let camera={position:0,velocity:0},goal=0;
+        for(let i=1;i<=fps*2.5;i++) {
+            const focus=100+540*speed*i/fps;
+            goal=engine.cameraTarget(focus,height,goal,reduced);
+            camera=engine.followCamera(camera,goal,1/fps,height,speed,reduced);
+            assert.ok(focus-camera.position<height-engine.radius-6,'leading marble remains visible');
+            assert.ok(focus-camera.position>=0);
+        }
+    }
+});
+
 for (const map of ['orbit','cascade']) test(map + ': 60 seeded races finish with unique ordered arrivals and finite bounded physics', () => {
     for (let seed = 1; seed <= 60; seed++) {
         const n = [1,17,40,64][seed % 4], race = engine.create(Array(n).fill('구슬'), map, rng(seed));
@@ -50,8 +107,8 @@ test('fixed simulation gives identical results regardless of rendering batches',
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const ticket=()=>({marbleToken:'test-ticket',entrants:[{name:'서울',code:'11'},{name:'부산',code:'26'},{name:'제주',code:'50'}],expiresAt:Date.now()+600000});
 function setup(load=async()=>ticket(),recommend=async()=>({candidates:[{}]})) {
-    const elements = new Map(), callbacks = new Map(), documentEvents = {}, windowEvents = {}; let nextId = 0, draws = 0;
-    const context = new Proxy({}, {get:()=>()=>{}});
+    const elements = new Map(), callbacks = new Map(), documentEvents = {}, windowEvents = {}, cameras=[]; let nextId = 0, draws = 0;
+    const context = new Proxy({}, {get:(_,key)=>key==='translate'?((x,y)=>cameras.push(-y)):(()=>{})});
     class Element {
         constructor(){this.listeners={};this.children=[];this.value='';this.attrs={};this.hidden=false;}
         addEventListener(name,fn){this.listeners[name]=fn;}
@@ -71,7 +128,7 @@ function setup(load=async()=>ticket(),recommend=async()=>({candidates:[{}]})) {
     const controller=window.createGogoPinball({isReady:()=>true,marbleKey:()=>key,marbleConditionSummary:()=>['전국','자연'],marbleRace:()=>{requests++;return load();},recommend,onResult:r=>result=r,go:s=>navigated=s});controller.enter(true);
     const click=s=>get(s).listeners.click();
     function advance(now){const pending=[...callbacks.values()];callbacks.clear();pending.forEach(fn=>fn(now));}
-    return {get,click,advance,controller,callbacks,document,documentEvents,draws:()=>draws,change:()=>{key+='changed';controller.refresh();},requests:()=>requests,result:()=>result,navigated:()=>navigated};
+    return {get,click,advance,controller,callbacks,cameras,document,documentEvents,draws:()=>draws,change:()=>{key+='changed';controller.refresh();},requests:()=>requests,result:()=>result,navigated:()=>navigated};
 }
 
 test('automatic candidates, stable preview, double click protection, pause and navigation', async () => {
@@ -93,6 +150,25 @@ test('empty candidates disable launch and allow manual retry', async () => {
 test('hidden tab pauses instead of advancing an unseen race', async () => {
     const env=setup();await tick();env.click('#pb-launch');env.document.hidden=true;env.documentEvents.visibilitychange();
     assert.equal(env.callbacks.size,0);assert.equal(env.get('#pb-pause').textContent,'계속하기 ▶');
+});
+
+test('paused redraws do not move the camera; completion settles without a snap or an endless loop',async()=>{
+    const env=setup();await tick();env.get('#pb-speed').value='4';env.get('#pb-speed').listeners.change();env.click('#pb-launch');
+    for(let i=1;i<=60;i++)env.advance(i*16.667);
+    const paused=env.cameras.at(-1);assert.ok(paused>0);env.click('#pb-pause');
+    env.get('#pb-calm').checked=true;env.get('#pb-calm').listeners.change();
+    env.get('#pb-calm').checked=false;env.get('#pb-calm').listeners.change();
+    assert.equal(env.cameras.at(-1),paused);env.click('#pb-pause');
+    let finishedAt=-1,doneAt=-1;
+    for(let i=61;i<4000&&env.callbacks.size;i++) {
+        const before=env.cameras.at(-1);env.advance(i*16.667);
+        assert.ok(Math.abs(env.cameras.at(-1)-before)<41,'no discontinuity when a racer finishes');
+        if(finishedAt<0&&env.get('#pb-phase').textContent==='FINISH LINE')finishedAt=i;
+        doneAt=i;
+    }
+    assert.ok(finishedAt>0);assert.ok(doneAt>finishedAt,'camera eases into the finish view');
+    assert.equal(env.callbacks.size,0);assert.ok(Math.abs(env.cameras.at(-1)-(engine.finish+210-480))<.25);
+    const time=env.get('#pb-timer').textContent;env.advance(100000);assert.equal(env.get('#pb-timer').textContent,time);
 });
 
 test('changed conditions and navigation discard stale candidate responses',async()=>{

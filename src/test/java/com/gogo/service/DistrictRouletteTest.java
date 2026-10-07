@@ -48,15 +48,24 @@ class DistrictRouletteTest {
         assertTrue(result.candidates().stream().noneMatch(c -> c.placeId() == 3 || c.provinceCode().equals("11")));
     }
 
+    @Test void busanjinDoesNotSkipDistrictsToReachGangseo() {
+        var board = DartBoard.get();
+        Set<String> near = board.neighborhood("26230");
+        assertTrue(near.containsAll(Set.of("26230", "26170", "26260", "26290", "26320", "26470", "26530")));
+        assertFalse(near.contains("26440"), "강서구까지 인접 지역으로 넓어지면 안 된다");
+        assertFalse(board.neighborhood("26440").contains("26230"), "인접 관계는 양방향으로 같아야 한다");
+    }
+
     @Test void winningDistrictIsFilledBeforeHigherScoringNeighbors() throws Exception {
         var board = DartBoard.get();
         String winner = "26230";
-        String neighbor = board.neighborhood(winner).stream().filter(code -> !code.equals(winner)).findFirst().orElseThrow();
+        String neighbor = "26470";
+        assertTrue(board.neighborhood(winner).contains(neighbor));
         double[] home = board.sample(winner);
         double[] beside = board.sample(neighbor);
         assertEquals("부산진구", board.district(winner).orElseThrow().wheelName());
         List<Place> places = new ArrayList<>();
-        places.add(place(1, home, "부산진", List.of("FOOD")));
+        places.add(place(1, home, "부산진", List.of("FOOD", "NATURE")));
         places.add(place(2, home, "부산진카페", List.of("CAFE")));
         for (int i = 0; i < 15; i++) places.add(place(100 + i, beside, "인접" + i, List.of("FOOD")));
         places.add(place(3, board.sample("26440"), "강서", List.of("FOOD")));
@@ -67,8 +76,11 @@ class DistrictRouletteTest {
         var result = service.recommend(body, session);
         var ids = result.candidates().stream().map(RecommendationService.Candidate::placeId).toList();
         assertEquals(1L, ids.get(0));
+        assertTrue(result.candidates().get(0).score() < result.candidates().get(1).score(),
+            "취향 점수가 더 낮아도 당첨 지역을 먼저 추천해야 한다");
         assertEquals("부산진구", result.candidates().get(0).regionName());
-        assertTrue(ids.stream().skip(1).allMatch(id -> id >= 100));
+        assertTrue(ids.stream().skip(1).allMatch(id -> id >= 100),
+            () -> "Unexpected candidates: " + ids + "; neighbors: " + board.neighborhood(winner));
         assertEquals(12, ids.size());
         assertFalse(ids.contains(2L));
         assertFalse(ids.contains(3L));

@@ -10,9 +10,9 @@
     <meta name="robots" content="noindex">
     <title>감귤 배구 · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${ctx}/assets/css/app.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
     <link rel="stylesheet" href="${ctx}/assets/css/volley.css">
-    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
     <script src="${ctx}/assets/js/shared-rooms.js?v=4" defer></script>
     <script src="${ctx}/assets/js/volley.js" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
@@ -20,10 +20,9 @@
     <%@ include file="partials/mascot-assets.jspf" %>
 </head>
 <body class="vb-body" data-context="${ctx}">
-<header class="topbar">
-    <a class="brand" href="${ctx}/" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
-    <nav aria-label="주 메뉴"><a href="${ctx}/#games">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
-</header>
+<c:set var="headerHome" value="false"/>
+<c:set var="headerSection" value="discover"/>
+<%@ include file="partials/header.jspf" %>
 <main class="vb-page">
     <div class="vb-heading">
         <span class="vb-secret">⚡ SECRET GAME FOUND</span>

@@ -14,9 +14,9 @@
     <meta name="description" content="다트를 직접 당겼다 놓아 전국 시·군·구 지도에 던지고, 세 장의 여행 티켓 중 하나를 골라 떠나요.">
     <title>다트 여행 지도 · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${ctx}/assets/css/app.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
     <link rel="stylesheet" href="${ctx}/assets/css/dart-board.css">
-    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
     <script src="${ctx}/assets/js/shared-rooms.js?v=4" defer></script>
     <script src="${ctx}/assets/js/dart-board.js" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
@@ -25,10 +25,9 @@
 </head>
 <body data-context="${ctx}">
 <a class="skip-link" href="#db-main">본문으로 바로가기</a>
-<header class="topbar">
-    <a class="brand" href="${ctx}/" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
-    <nav aria-label="주 메뉴"><a href="${ctx}/#games" aria-current="page">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
-</header>
+<c:set var="headerHome" value="false"/>
+<c:set var="headerSection" value="discover"/>
+<%@ include file="partials/header.jspf" %>
 <main id="db-main" class="db-page" tabindex="-1" data-dart-board data-darts-left="${round.dartsLeft}"
       data-width="${board.width}" data-height="${board.height}" data-home-x="${homeX}" data-home-y="${homeY}" data-csrf="${csrf}"
       <c:if test="${focus != null}">data-zoom="${focus.scale}" data-zoom-ox="${focus.originX}" data-zoom-oy="${focus.originY}" data-zoom-tx="${focus.translateX}" data-zoom-ty="${focus.translateY}"</c:if>>

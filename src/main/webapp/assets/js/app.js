@@ -183,13 +183,12 @@
         current = screen;
         if (screen === 'start') startHeroCarousel(); else stopHeroCarousel();
         $$('.screen').forEach(el => { el.hidden = el.id !== `screen-${screen}`; });
-        $$('.topbar nav a').forEach(el => el.setAttribute('aria-current', el.hash === `#${screen}` ? 'page' : 'false'));
         arcade?.enter(screen);
         if (screen === 'archive') loadArchive();
         if (screen === 'mypage') loadMyPage();
         document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
-        window.GogoHeader?.reset();
+        window.GogoHeader?.reset(screen);
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
     }
     function preferences() { return Object.fromEntries(themes.map(([id]) => [id, $(`input[name="preference"][value="${id}"]`).checked ? 2 : 0])); }

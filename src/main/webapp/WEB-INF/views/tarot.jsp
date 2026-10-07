@@ -11,9 +11,9 @@
     <meta name="description" content="78장 타로 덱을 직접 섞고, 떼고, 펼쳐 세 장을 뽑아 여행을 점쳐요.">
     <title>여행 타로 · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
-    <link rel="stylesheet" href="${ctx}/assets/css/app.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
     <link rel="stylesheet" href="${ctx}/assets/css/tarot.css?v=20260930-result-cue-2">
-    <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
+    <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
     <script src="${ctx}/assets/js/shared-rooms.js?v=4" defer></script>
     <script src="${ctx}/assets/js/tarot.js?v=20260930-fan-focus-1" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
@@ -22,10 +22,9 @@
 </head>
 <body class="tr-body">
 <a class="skip-link" href="#tr-main">본문으로 바로가기</a>
-<header class="topbar">
-    <a class="brand" href="${ctx}/" aria-label="감감 시작 화면"><span class="brand-symbol">ㄱㄱ</span><strong>감감</strong><small>gogo</small></a>
-    <nav aria-label="주 메뉴"><a href="${ctx}/#games" aria-current="page">여행 발견하기</a><a href="${ctx}/#archive">나의 보관함</a></nav>
-</header>
+<c:set var="headerHome" value="false"/>
+<c:set var="headerSection" value="discover"/>
+<%@ include file="partials/header.jspf" %>
 <main id="tr-main" class="tr-page" tabindex="-1" data-tarot>
 
     <%@ include file="partials/tarot-table.jspf" %>

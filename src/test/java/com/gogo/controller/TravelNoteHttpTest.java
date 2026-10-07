@@ -1,6 +1,7 @@
 package com.gogo.controller;
 
 import com.gogo.config.*;
+import com.gogo.ai.*;
 import com.gogo.model.User;
 import com.gogo.repository.TravelNoteFixture;
 import com.google.gson.*;
@@ -41,7 +42,10 @@ class TravelNoteHttpTest {
         app.addServlet(new ServletHolder(new org.eclipse.jetty.ee10.servlet.DefaultServlet()),"/");
         var pages=new ServletHolder(new TravelNoteServlet(f.notes));app.addServlet(pages,"/travel-notes/*");
         app.addServlet(new ServletHolder(new TravelNoteApiServlet(f.notes)),"/api/travel-notes");
+        var mascot=new MascotSlmService(()->Map.of(),(e,i,d)->{throw new AssertionError("No model needed for public note summaries");},new MascotNoteSummary(f.notes));
+        app.addServlet(new ServletHolder(new MascotServlet(mascot)),"/api/mascot/chat");
         app.addServlet(new ServletHolder(new AuthServlet()),"/api/session"); // GET uses the existing session/CSRF behavior only.
+        app.addServlet(new ServletHolder(new TravelServlet()),"/api/marble-race");
         app.addServlet(new ServletHolder(new HomeServlet()),"/home");
         app.addFilter(ApiFilter.class,"/api/*",EnumSet.of(DispatcherType.REQUEST));
         app.addServlet(new ServletHolder(new HttpServlet() {
@@ -96,6 +100,24 @@ class TravelNoteHttpTest {
         var c=login(1);var session=JsonParser.parseString(get(c,"/api/session").body()).getAsJsonObject();assertEquals(1,session.getAsJsonObject("user").get("userId").getAsLong());assertEquals("test-csrf",session.get("csrfToken").getAsString());
         var search=get(c,"/api/travel-notes?action=PLACES&q="+URLEncoder.encode("경복궁",StandardCharsets.UTF_8));assertEquals(200,search.statusCode());assertTrue(search.body().contains("경복궁"));
         var editor=get(c,"/travel-notes/new?placeId=100");assertEquals(200,editor.statusCode());assertTrue(editor.body().contains("경복궁"));assertTrue(editor.body().contains("max=\""+java.time.LocalDate.now(com.gogo.service.TravelNoteService.ZONE)+"\""));
+    }
+    @Test void marbleCandidatesRequireCsrfBeforeDatabaseAccess()throws Exception{
+        var c=client();get(c,"/api/session");
+        var request=HttpRequest.newBuilder(URI.create(base+"/api/marble-race")).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString("{}"));
+        assertEquals(403,c.send(request.build(),HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(403,c.send(request.header("X-CSRF-Token","wrong").build(),HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+    @Test void mascotSummaryUsesRealCsrfAndPublicEvidenceWithoutLogin()throws Exception{
+        var c=client();String token=JsonParser.parseString(get(c,"/api/session").body()).getAsJsonObject().get("csrfToken").getAsString();
+        String body="{\"message\":\"경복궁 방문 전 주의사항 알려줘\",\"action\":\"NOTE_SUMMARY\",\"placeId\":100}";
+        var request=HttpRequest.newBuilder(URI.create(base+"/api/mascot/chat")).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(body));
+        assertEquals(403,c.send(request.build(),HttpResponse.BodyHandlers.ofString()).statusCode());
+        var response=c.send(request.header("X-CSRF-Token",token).build(),HttpResponse.BodyHandlers.ofString());assertEquals(200,response.statusCode());
+        var summary=JsonParser.parseString(response.body()).getAsJsonObject();assertEquals("VERIFIED_NOTE_SUMMARY",summary.get("fallbackReason").getAsString());
+        assertTrue(summary.getAsJsonObject("noteSummary").getAsJsonArray("sources").size()>0);
+        long post=summary.getAsJsonObject("noteSummary").getAsJsonArray("sources").get(0).getAsJsonObject().get("postId").getAsLong();
+        var detail=get(c,"/travel-notes/view?id="+post);assertEquals(200,detail.statusCode());assertTrue(detail.body().contains("data-mascot-notes"));
+        assertTrue(detail.body().contains("주의사항 요약받기"));
     }
     @Test void jspEscapesStoredHtmlAndAllViewsCompile() throws Exception {
         String attack="<script>alert(1)</script>";var body=f.draft(attack,"2026-10-01");body.addProperty("warning",attack);body.addProperty("tip","<img src=x onerror=alert(1)>");

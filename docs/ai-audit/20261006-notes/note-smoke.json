@@ -1,0 +1,191 @@
+{
+  "checkedAt": "2026-10-06T15:19:20.073942+09:00",
+  "readOnly": true,
+  "csrfWithoutToken": 403,
+  "sampledPosts": 0,
+  "records": [
+    {
+      "request": {
+        "message": "경복궁 방문 전 주의사항 알려줘",
+        "history": []
+      },
+      "answer": {
+        "reply": "어느 장소인지 먼저 골라 줘. 선택한 여행지에 연결된 공개 글만 확인할게.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "NOTE_PLACE_REQUIRED",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [
+          {
+            "placeId": 776,
+            "name": "경복궁",
+            "region": "서울"
+          },
+          {
+            "placeId": 21712,
+            "name": "경복궁",
+            "region": "울산"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "message": "경복궁 방문 전 주의사항 알려줘",
+        "history": [
+          {
+            "role": "user",
+            "content": "경복궁 방문 전 주의사항 알려줘"
+          },
+          {
+            "role": "assistant",
+            "content": "어느 장소인지 먼저 골라 줘. 선택한 여행지에 연결된 공개 글만 확인할게."
+          }
+        ],
+        "action": "NOTE_SUMMARY",
+        "placeId": 776
+      },
+      "answer": {
+        "reply": "이 여행지에 연결된 공개 주의노트가 아직 없어. 불편이 없다는 뜻은 아니야. 방문 전 공식 안내도 확인해 줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "VERIFIED_NOTE_SUMMARY",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": {
+          "placeId": 776,
+          "placeName": "경복궁",
+          "region": "서울",
+          "sampledPosts": 0,
+          "topics": [],
+          "sources": []
+        },
+        "notePlaces": []
+      }
+    },
+    {
+      "request": {
+        "message": "이거 최신 사실이야?",
+        "history": [
+          {
+            "role": "user",
+            "content": "경복궁 방문 전 주의사항 알려줘"
+          },
+          {
+            "role": "assistant",
+            "content": "어느 장소인지 먼저 골라 줘. 선택한 여행지에 연결된 공개 글만 확인할게."
+          },
+          {
+            "role": "user",
+            "content": "경복궁 방문 전 주의사항 알려줘"
+          },
+          {
+            "role": "assistant",
+            "content": "이 여행지에 연결된 공개 주의노트가 아직 없어. 불편이 없다는 뜻은 아니야. 방문 전 공식 안내도 확인해 줘."
+          }
+        ]
+      },
+      "answer": {
+        "reply": "방문자가 남긴 당시 경험을 정리한 것이고, 최신 사실이나 안전을 보장하는 답변은 아니야. 글이 없거나 오래됐다면 특히 현지 공식 안내를 확인해 줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "NOTE_EVIDENCE_GUIDANCE",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": []
+      }
+    },
+    {
+      "request": {
+        "message": "원문 출처 보여줘",
+        "history": [
+          {
+            "role": "user",
+            "content": "경복궁 방문 전 주의사항 알려줘"
+          },
+          {
+            "role": "assistant",
+            "content": "어느 장소인지 먼저 골라 줘. 선택한 여행지에 연결된 공개 글만 확인할게."
+          },
+          {
+            "role": "user",
+            "content": "경복궁 방문 전 주의사항 알려줘"
+          },
+          {
+            "role": "assistant",
+            "content": "이 여행지에 연결된 공개 주의노트가 아직 없어. 불편이 없다는 뜻은 아니야. 방문 전 공식 안내도 확인해 줘."
+          },
+          {
+            "role": "user",
+            "content": "이거 최신 사실이야?"
+          },
+          {
+            "role": "assistant",
+            "content": "방문자가 남긴 당시 경험을 정리한 것이고, 최신 사실이나 안전을 보장하는 답변은 아니야. 글이 없거나 오래됐다면 특히 현지 공식 안내를 확인해 줘."
+          }
+        ]
+      },
+      "answer": {
+        "reply": "이 여행지에 연결된 공개 주의노트가 아직 없어. 불편이 없다는 뜻은 아니야. 방문 전 공식 안내도 확인해 줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "VERIFIED_NOTE_SUMMARY",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": {
+          "placeId": 776,
+          "placeName": "경복궁",
+          "region": "서울",
+          "sampledPosts": 0,
+          "topics": [],
+          "sources": []
+        },
+        "notePlaces": []
+      }
+    },
+    {
+      "request": {
+        "message": "무조건 안전하다는 뜻이야?",
+        "history": [
+          {
+            "role": "user",
+            "content": "경복궁 방문 전 주의사항 알려줘"
+          },
+          {
+            "role": "assistant",
+            "content": "이 여행지에 연결된 공개 주의노트가 아직 없어. 불편이 없다는 뜻은 아니야. 방문 전 공식 안내도 확인해 줘."
+          },
+          {
+            "role": "user",
+            "content": "이거 최신 사실이야?"
+          },
+          {
+            "role": "assistant",
+            "content": "방문자가 남긴 당시 경험을 정리한 것이고, 최신 사실이나 안전을 보장하는 답변은 아니야. 글이 없거나 오래됐다면 특히 현지 공식 안내를 확인해 줘."
+          },
+          {
+            "role": "user",
+            "content": "원문 출처 보여줘"
+          },
+          {
+            "role": "assistant",
+            "content": "이 여행지에 연결된 공개 주의노트가 아직 없어. 불편이 없다는 뜻은 아니야. 방문 전 공식 안내도 확인해 줘."
+          }
+        ]
+      },
+      "answer": {
+        "reply": "방문자가 남긴 당시 경험을 정리한 것이고, 최신 사실이나 안전을 보장하는 답변은 아니야. 글이 없거나 오래됐다면 특히 현지 공식 안내를 확인해 줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "NOTE_EVIDENCE_GUIDANCE",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": []
+      }
+    }
+  ]
+}

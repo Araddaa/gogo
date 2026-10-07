@@ -1,0 +1,1 @@
+{"id": "check-seoul-fresh.1", "scenario": "check-seoul-fresh", "category": "cause-check", "turn": 1, "message": "서울에서 박물관 한 곳만 추천해줘.", "history": [], "collectedAt": "2026-10-07T10:24:29.495569+09:00", "error": "ConnectionResetError", "seconds": 14.063}

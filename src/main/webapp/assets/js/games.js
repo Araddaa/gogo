@@ -65,6 +65,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
     let wheelPhase = 'idle', rotation = 0, wheelAreas = [];
     let answers = [], quizIndex = 0, paintedQuizIndex = -1, quizAnimation = null;
     const dialog = $('#game-reveal');
+    const pinball = window.createGogoPinball(bridge);
 
     function element(tag, className, text) {
         const el = document.createElement(tag); el.className = className;
@@ -302,10 +303,12 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         });
     }
     function refresh() {
+        pinball.refresh();
         if (wheelPhase === 'idle') renderWheel(wheelSlices()); sync();
     }
     function resetCurrent() {
         completed = null;
+        if (current === 'pinball') pinball.reset();
         if (current === 'roulette') resetWheel();
         if (current === 'mbti') { resetQuiz(); renderQuiz(); }
     }
@@ -318,6 +321,7 @@ if (typeof window !== 'undefined') window.createGogoArcade = function (bridge) {
         epoch++; lifetime.abort(); lifetime = new AbortController(); stopFrame(); locked = false; completed = null;
         quizAnimation?.cancel(); paintedQuizIndex = -1;
         if (dialog.open) dialog.close(); current = screen;
+        pinball.enter(screen === 'pinball');
         wheelPhase = 'idle';
         if (screen === 'roulette') resetWheel();
         if (screen === 'mbti') renderQuiz();

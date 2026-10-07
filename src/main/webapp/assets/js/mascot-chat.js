@@ -1,5 +1,5 @@
 'use strict';
-// Explicit questions only. Conversation stays in page memory and never enters localStorage.
+// Recent turns stay in page memory; bounded travel conditions live in the HTTP session, never localStorage.
 (() => {
     if (document.getElementById('gm-chat')) return;
     const context = document.currentScript?.dataset.context ?? '';
@@ -19,11 +19,21 @@
     const form = node('form', 'gm-chat-form'), label = node('label', 'gm-chat-label', '감감에게 질문');
     label.htmlFor = 'gm-chat-input';
     const input = node('textarea', 'gm-chat-input'); input.id = 'gm-chat-input'; input.rows = 2; input.maxLength = 240;
-    input.required = true; input.autocomplete = 'off'; input.placeholder = '감감아, 너는 누구야?';
+    input.required = true; input.autocomplete = 'off'; input.placeholder = '경복궁 방문 전 주의사항 알려줘';
     const submit = node('button', 'gm-chat-send', '보내기'); submit.type = 'submit';
     form.append(label, input, submit);
     panel.append(header, feed, status, form); document.body.append(panel);
-    let history = [], pending = false, controller = null, returnFocus = null;
+    let history = [], pending = false, controller = null, returnFocus = null, noteRequest = null;
+    function askNotes(place) {
+        if (pending) return;
+        open(); input.value = `${place.name} 방문 전 주의사항 알려줘`;
+        noteRequest = {action:'NOTE_SUMMARY',placeId:place.placeId}; form.requestSubmit();
+    }
+    function noteButton(place) {
+        const button=node('button','gm-chat-note-button','방문 전 주의사항');button.type='button';
+        button.addEventListener('click',()=>askNotes(place));return button;
+    }
+    input.addEventListener('input',()=>{noteRequest=null;});
     function append(text, who) {
         const row = node('div', `gm-chat-turn gm-chat-${who}`);
         row.append(node('span', 'gm-chat-speaker', who === 'user' ? '나' : '감감'), node('p', '', text));
@@ -44,13 +54,16 @@
     }
     function page() {
         const path = location.pathname;
+        if (path.includes('/travel-notes')) return 'notes';
+        if (path.includes('/shared-trip')) return 'shared';
         for (const name of ['tarot', 'dart', 'route']) if (path.endsWith('/' + name)) return name;
         return ['games','result','archive','mypage'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
     }
     form.addEventListener('submit', async event => {
         event.preventDefault(); const question = input.value.trim(); if (!question || pending) return;
         pending = true; input.disabled = true; submit.disabled = true;
-        append(question, 'user'); input.value = ''; status.textContent = '감감이 생각하고 있어요…';
+        const questionTurn=append(question, 'user');
+        status.textContent = '감감이 생각하고 있어요…';
         controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 62000);
         // The server answers one question at a time; a long wait usually means another visitor asked first.
         const waiting = setTimeout(() => { if (pending) status.textContent = '앞에 물어본 친구가 있으면 차례를 기다려요. 조금만 기다려 줘요…'; }, 8000);
@@ -60,28 +73,49 @@
             const { csrfToken } = await sessionResponse.json();
             const response = await fetch(context + '/api/mascot/chat', { method: 'POST', credentials: 'same-origin', signal: controller.signal,
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify({ message: question, page: page(), history: history.slice(-6) }) });
+                body: JSON.stringify({ message: question, page: page(), history: history.slice(-6), ...noteRequest }) });
             const result = await response.json();
             if (!response.ok) throw new Error(result.message || '잠시 후 다시 물어봐 주세요.');
             if (typeof result.reply !== 'string' || result.reply.length > 361) throw new Error('답변을 확인할 수 없어요. 다시 물어봐 주세요.');
-            const turn=append(result.reply, 'assistant');
             const suggestions=Array.isArray(result.recommendations)?result.recommendations:[];
             if(suggestions.length>3)throw new Error('추천 장소 목록을 확인할 수 없어요.');
             for(const place of suggestions){
                 if(!Number.isSafeInteger(place.placeId)||typeof place.name!=='string'||typeof place.reason!=='string')throw new Error('추천 장소 정보를 확인할 수 없어요.');
+            }
+            if(['BUSY','QUEUE_FULL','MODEL_UNAVAILABLE','MODEL_REPLY_REJECTED','PLACE_DATABASE_UNAVAILABLE','NOTE_DATABASE_UNAVAILABLE'].includes(result.fallbackReason))throw new Error(result.reply);
+            const turn=append(result.reply, 'assistant');
+            for(const place of suggestions){
                 const card=node('p','gm-chat-place');card.dataset.placeId=String(place.placeId);
                 card.append(node('strong','',place.name),node('span','',` (${place.provinceName}${place.provinceName===place.regionName?'':' '+place.regionName})`),node('span','gm-chat-place-reason','\n'+place.reason));
-                turn.append(card);
+                card.append(noteButton(place));turn.append(card);
+            }
+            for(const place of (result.notePlaces || [])) {
+                const button=node('button','gm-chat-note-button',`${place.name} · ${place.region}`);button.type='button';
+                button.addEventListener('click',()=>askNotes(place));turn.append(button);
+            }
+            const summary=result.noteSummary;
+            if(summary) {
+                turn.append(node('strong','gm-chat-note-heading',`${summary.placeName} · ${summary.region}`));
+                if(summary.topics.length)turn.append(node('p','gm-chat-note-tags',summary.topics.map(t=>`${t.label} ${t.count}건`).join(' · ')));
+                for(const source of summary.sources) {
+                    const card=node('section','gm-chat-note-source');
+                    card.append(node('strong','','방문일 '+source.visitDate),node('p','','주의할 점 (원문 발췌)\n'+source.warning),node('p','','이렇게 해결했어요 (원문 발췌)\n'+source.tip));
+                    const link=node('a','gm-chat-note-link',source.title+' · 원문 보기');
+                    link.href=context+'/travel-notes/view?id='+encodeURIComponent(source.postId);card.append(link);turn.append(card);
+                }
             }
             feed.scrollTop=feed.scrollHeight;
             const checked = typeof result.postprocessing === 'string' && result.postprocessing.includes('checked');
-            status.textContent = result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
+            status.textContent = result.fallbackReason === 'VERIFIED_NOTE_SUMMARY' ? (summary?.sampledPosts===0 ? '이 여행지의 공개 주의노트가 아직 없어요.' : '공개 주의노트의 태그와 원문 발췌를 정리했어요. 최신 사실의 확인 결과는 아니에요.') :
+                result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
                 result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 로컬 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
-            if (result.generationMode === 'MODEL' || ['UI_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES'].includes(result.fallbackReason)) {
+            if (result.generationMode === 'MODEL' || ['UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'].includes(result.fallbackReason)) {
                 const answerContext=(result.reply+suggestions.map(place=>`\n${place.name}: ${place.reason}`).join('')).slice(0,361);
                 history = [...history, { role: 'user', content: question }, { role: 'assistant', content: answerContext }].slice(-6);
             }
+            input.value = ''; noteRequest=null;
         } catch (error) {
+            questionTurn.remove(); // The preserved draft can be retried without duplicate unanswered turns.
             status.textContent = error.name === 'AbortError' ? '대화를 잠시 멈췄어요. 다시 물어봐 주세요.' : error.message;
         } finally {
             clearTimeout(timer); clearTimeout(waiting); controller = null; pending = false; input.disabled = false; submit.disabled = false;
@@ -92,6 +126,10 @@
     close.addEventListener('click', dismiss);
     panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); dismiss(); } });
     document.addEventListener('gogo:mascot-chat', open);
+    document.addEventListener('click',event=>{
+        const button=event.target.closest?.('[data-mascot-notes]');
+        if(button)askNotes({placeId:Number(button.dataset.placeId),name:button.dataset.placeName});
+    });
     addEventListener('pagehide', () => controller?.abort());
     addEventListener('hashchange', () => { if (!panel.hidden) dismiss(); });
 })();

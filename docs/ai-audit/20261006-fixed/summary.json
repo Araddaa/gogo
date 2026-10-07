@@ -1,0 +1,45 @@
+{
+  "collected": 156,
+  "categories": {
+    "identity": 10,
+    "ordinary": 12,
+    "support": 8,
+    "interface": 14,
+    "facts": 12,
+    "recommendation": 8,
+    "wording": 8,
+    "memory": 10,
+    "correction": 9,
+    "summary": 5,
+    "interface-followup": 9,
+    "support-followup": 6,
+    "recommendation-followup": 9,
+    "capability-recheck": 4,
+    "ordinary-recheck": 2,
+    "negation-recheck": 6,
+    "region-recheck": 3,
+    "memory-recheck": 7,
+    "facts-recheck": 3,
+    "intent-recheck": 2,
+    "query-recheck": 3,
+    "state-isolation": 6
+  },
+  "modes": {
+    "RULES": 137,
+    "MODEL": 19
+  },
+  "fallbacks": {
+    "CONVERSATION_GUIDANCE": 120,
+    "none": 19,
+    "UNVERIFIED_FACT_GUIDANCE": 10,
+    "TAROT_GUIDANCE": 1,
+    "PRIVACY_GUIDANCE": 2,
+    "PLACE_REGION_CLARIFICATION": 1,
+    "NO_MATCHING_PLACES": 2,
+    "MODEL_REPLY_REJECTED": 1
+  },
+  "medianSeconds": 0.015,
+  "p95ObservedSeconds": 13.407,
+  "maxSeconds": 17.75,
+  "note": "Sequential synthetic sample; not a load test or production latency estimate."
+}

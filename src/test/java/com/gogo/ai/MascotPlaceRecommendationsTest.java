@@ -30,6 +30,24 @@ class MascotPlaceRecommendationsTest {
         var rows=new JsonArray();for(long id:ids){var row=new JsonObject();row.addProperty("id",id);row.addProperty("reason","요청한 지역 안에 있는 음식 테마의 식당이야.");rows.add(row);}out.add("selections",rows);return out;
     }
     private MascotPlaceRecommendations catalog(){return new MascotPlaceRecommendations(()->PLACES);}
+    @Test void specificPlaceTypesCannotBeFilledWithBroadThemeMatches()throws Exception{
+        var helper=new MascotPlaceRecommendations(()->List.of(
+            place(10,"제주","제주","50","제주박물관","제주시","14","CULTURE"),
+            place(11,"제주","제주","50","제주성터","제주시","12","CULTURE")));
+        var p=plan("제주","CULTURE","PLACE");p.addProperty("query","박물관");
+        assertEquals(List.of(10L),helper.prepare(p,MascotSlmServiceTest.session(Map.of())).candidates().stream().map(Place::placeId).toList());
+        p.addProperty("query","미술관");
+        assertEquals("NO_MATCHING_PLACES",helper.prepare(p,MascotSlmServiceTest.session(Map.of())).problem().fallbackReason());
+    }
+    @Test void otherPlacesExcludePriorIdsAndChoosingOneReturnsOne()throws Exception{
+        var remembered=Map.<String,Object>of("mascotSeenPlaces",List.of(4L),"mascotLastPlaces",List.of(4L,5L));
+        var session=MascotSlmServiceTest.session(remembered);var p=plan("부산","FOOD","RESTAURANT");
+        assertEquals(List.of(5L),catalog().prepare(p,session,"앞에서 나온 곳은 빼고 다른 곳 알려줘").candidates().stream().map(Place::placeId).toList());
+        var one=catalog().prepare(p,session,"그중 하나만 골라줘");
+        assertEquals(1,catalog().complete(one,selection(5,4),"gamgam-fixture").recommendations().size());
+        var exhausted=MascotSlmServiceTest.session(Map.of("mascotSeenPlaces",List.of(4L,5L)));
+        assertEquals("NO_MATCHING_PLACES",catalog().prepare(p,exhausted,"다른 곳").problem().fallbackReason());
+    }
     private MascotSlmService service(MascotSlmService.Gateway gateway){return new MascotSlmService(()->Map.of("GOGO_MASCOT_SLM_ENABLED","true"),gateway,catalog());}
     @Test void bothUnderstandingAndSelectionUseTheModelAndItsOrderIsPreserved(){
         HttpSession session=MascotSlmServiceTest.session(Map.of("user","PRIVATE_ACCOUNT"));var calls=new ArrayList<String>();long[] deadline={0};
@@ -57,8 +75,14 @@ class MascotPlaceRecommendationsTest {
         var prepared=catalog().prepare(plan("전주","NATURE","PLACE"),MascotSlmServiceTest.session(stored));assertEquals("NO_MATCHING_PLACES",prepared.problem().fallbackReason());assertEquals(before,stored);
         var p=plan("부산","","PLACE");p.add("excludedThemes",JsonParser.parseString("[\"FOOD\"]"));prepared=catalog().prepare(p,MascotSlmServiceTest.session(Map.of()));assertEquals(List.of(6L),prepared.candidates().stream().map(Place::placeId).toList());
     }
-    @Test void modelQueryIsUsedForDatabaseRetrieval()throws Exception{
-        var p=plan("부산","FOOD","RESTAURANT");p.addProperty("query","국밥");assertEquals(5L,catalog().prepare(p,MascotSlmServiceTest.session(Map.of())).candidates().get(0).placeId());
+    @Test void unverifiedMenuIsNotProvenByRestaurantName()throws Exception{
+        for(String menu:List.of("국밥","라멘","우동")){
+            var p=plan("부산","FOOD","RESTAURANT");p.addProperty("query",menu);
+            assertEquals("UNVERIFIED_FACT_GUIDANCE",catalog().prepare(p,MascotSlmServiceTest.session(Map.of())).problem().fallbackReason());
+        }
+        var lostQuery=plan("부산","FOOD","RESTAURANT");
+        assertEquals("UNVERIFIED_FACT_GUIDANCE",catalog().prepare(lostQuery,MascotSlmServiceTest.session(Map.of()),"부산 우동 추천해줘").problem().fallbackReason());
+        assertNull(catalog().prepare(lostQuery,MascotSlmServiceTest.session(Map.of()),"부산 음식점 추천해줘").problem());
     }
     @Test void unselectedRegionsDoNotLetTheFirstProvinceCrowdOutOtherEligibleProvinces()throws Exception{
         List<Place> crowded=new ArrayList<>();

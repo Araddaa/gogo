@@ -76,6 +76,18 @@ public final class TravelNoteRepository {
         }
     }
     public Map<String,Object> place(long id) throws SQLException { try(var c=connections.open()) { return place(c,id); } }
+    /** Public evidence only; bounded by actual visit date, never by a model-provided SQL fragment. */
+    public List<Map<String,Object>> recentPublicForPlace(long placeId) throws SQLException {
+        try(var c=connections.open()) {
+            var items=new ArrayList<Map<String,Object>>();
+            try(var s=c.prepareStatement("SELECT n.*,u.NICKNAME,"+HELP_COUNT+" HELPFUL_COUNT"+VISIBLE
+                    +" AND n.PLACE_ID=? AND n.VISIT_DATE<=? ORDER BY n.VISIT_DATE DESC,n.POST_ID DESC LIMIT 5")) {
+                s.setLong(1,placeId);s.setObject(2,LocalDate.now(clock));
+                try(var r=s.executeQuery()) { while(r.next())items.add(row(r,null)); }
+            }
+            tags(c,items);return items;
+        }
+    }
     public List<Map<String,Object>> searchPlaces(String query) throws SQLException {
         // Reuse the existing catalog and its search rules without invoking automatic schema initialization.
         com.gogo.service.RoutePlaceService.search(List.of(),query);

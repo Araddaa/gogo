@@ -18,7 +18,8 @@ public final class MascotSlmService {
         public PlaceSuggestion(long placeId,String name,String provinceName,String regionName,List<String> themes,String reason){this(placeId,name,provinceName,regionName,themes,reason,"MODEL");}
     }
     /** postprocessing names any checked replacement applied to model text ("none" when the model text is shown as-is). */
-    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing){
+    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing,MascotNoteSummary.Summary noteSummary,List<MascotNoteSummary.PlaceOption> notePlaces){
+        public Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing){this(reply,generationMode,modelVersion,fallbackReason,recommendations,postprocessing,null,List.of());}
         public Reply(String reply,String generationMode,String modelVersion,String fallbackReason){this(reply,generationMode,modelVersion,fallbackReason,List.of(),"none");}
         public Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations){this(reply,generationMode,modelVersion,fallbackReason,recommendations,"none");}
     }
@@ -37,19 +38,25 @@ public final class MascotSlmService {
     private final Supplier<Map<String,String>> settings;
     private final Gateway gateway;
     private final MascotPlaceRecommendations recommendations;
+    private final MascotNoteSummary noteSummary;
     public MascotSlmService(){this(()->{try{return Database.settings();}catch(Exception e){return Map.of();}},TarotSlmClient::postJson);}
     public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway){this(settings,gateway,new MascotPlaceRecommendations());}
-    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations){this.settings=settings;this.gateway=gateway;this.recommendations=recommendations;}
+    public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotNoteSummary noteSummary){this(settings,gateway,new MascotPlaceRecommendations(),noteSummary);}
+    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations){this(settings,gateway,recommendations,new MascotNoteSummary());}
+    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations,MascotNoteSummary noteSummary){this.settings=settings;this.gateway=gateway;this.recommendations=recommendations;this.noteSummary=noteSummary;}
 
     public Reply answer(JsonObject body,HttpSession session){
         String message=Json.string(body,"message","").strip();
         if(message.isEmpty()||message.length()>240||message.chars().anyMatch(c->c<32&&c!='\n'&&c!='\t'))throw new ApiException(400,"감감에게 1~240자로 질문해 주세요.");
-        String page=PAGES.getOrDefault(Json.string(body,"page","home"),"홈");
+        String page=switch(Json.string(body,"page","home")){case "notes"->"여행 주의노트";case "shared"->"함께 여행";default->PAGES.getOrDefault(Json.string(body,"page","home"),"홈");};
         if(message.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
+        JsonArray safeHistory=history(body);
+        Reply noteReply=noteSummary.answer(message,body,session);
+        if(noteReply!=null)return noteReply;
         if(message.matches("(?s).*(예언|미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정)).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
-        if(unverifiedFact(message))return factReply();
+        if(unverifiedFact(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return factReply();
         JsonObject input=new JsonObject();input.addProperty("message",message);input.addProperty("page",page);
-        input.add("history",history(body));
+        input.add("history",safeHistory);
         input.addProperty("task","understand");
         // Snapshot only revealed cards and candidates, never passwords, account identity, or hidden cards.
         synchronized(session){
@@ -96,15 +103,38 @@ public final class MascotSlmService {
     private Reply infer(String message,JsonObject input,HttpSession session,Map<String,String> config,long deadline){
         try{
             String endpoint=config.getOrDefault("GOGO_MASCOT_SLM_ENDPOINT","http://127.0.0.1:8083/v1/mascot/chat");
+            synchronized(session){
+                Object remembered=session.getAttribute("mascotConversationState");
+                input.add("conversationState",remembered instanceof JsonObject state?state.deepCopy():new JsonObject());
+                JsonArray pending=session.getAttribute("mascotPendingMessages") instanceof JsonArray values?values.deepCopy():new JsonArray();
+                input.add("pendingMessages",pending.deepCopy());
+                if(pending.size()==16)pending.remove(0);
+                pending.add(message);session.setAttribute("mascotPendingMessages",pending);
+            }
             var output=gateway.call(endpoint,input,deadline);
+            if(output.has("conversationState")){
+                JsonElement state=output.get("conversationState");
+                if(!state.isJsonObject()||state.toString().length()>4096)throw new IllegalArgumentException("Invalid conversation state");
+                synchronized(session){session.setAttribute("mascotConversationState",state.deepCopy());session.removeAttribute("mascotPendingMessages");}
+                input.add("conversationState",state.deepCopy());input.remove("pendingMessages");
+            }
             if(output.has("action")&&string(output,"action",12).equals("RECOMMEND")){
                 String version=string(output,"modelVersion",100);
                 if(version.equals("none")||!string(output,"generationMode",20).equals("MODEL"))throw new IllegalArgumentException();
                 MascotPlaceRecommendations.Prepared prepared;
-                try{prepared=recommendations.prepare(output,session);}catch(java.sql.SQLException e){return new Reply("지금 장소 DB를 확인하지 못했어. 잠시 뒤 다시 물어봐줘.","RULES","none","PLACE_DATABASE_UNAVAILABLE");}
+                try{prepared=recommendations.prepare(output,session,message);}catch(java.sql.SQLException e){return new Reply("지금 장소 DB를 확인하지 못했어. 잠시 뒤 다시 물어봐줘.","RULES","none","PLACE_DATABASE_UNAVAILABLE");}
                 if(prepared.problem()!=null)return prepared.problem();
                 input.addProperty("task","recommend");input.add("conditions",output);input.add("candidates",prepared.input());input.addProperty("want",prepared.want());
-                return recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version,message);
+                Reply result=recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version,message);
+                synchronized(session){
+                    LinkedHashSet<Long> seen=new LinkedHashSet<>();
+                    if(session.getAttribute("mascotSeenPlaces") instanceof List<?> old)for(Object id:old)if(id instanceof Long value)seen.add(value);
+                    result.recommendations().forEach(p->seen.add(p.placeId()));
+                    while(seen.size()>128)seen.remove(seen.iterator().next());
+                    session.setAttribute("mascotSeenPlaces",List.copyOf(seen));
+                    session.setAttribute("mascotLastPlaces",result.recommendations().stream().map(PlaceSuggestion::placeId).toList());
+                }
+                return result;
             }
             if(output.has("action")&&string(output,"action",12).equals("CHAT")){
                 input.addProperty("task","chat");output=gateway.call(endpoint,input,deadline);
@@ -114,14 +144,18 @@ public final class MascotSlmService {
             if(reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
             if(unverifiedFact(reply)||reply.matches("(?s).*[0-9]+원.*"))return factReply();
             String mode=output.has("generationMode")?string(output,"generationMode",20):"MODEL";
-            if(mode.equals("RULES")&&version.equals("none"))return new Reply(reply,"RULES","none","UI_GUIDANCE");
+            if(mode.equals("RULES")&&version.equals("none")) {
+                String reason=output.has("fallbackReason")?string(output,"fallbackReason",40):"UI_GUIDANCE";
+                if(!Set.of("UI_GUIDANCE","CONVERSATION_GUIDANCE","MODEL_REPLY_REJECTED").contains(reason))throw new IllegalArgumentException();
+                return new Reply(reply,"RULES","none",reason);
+            }
             if(!mode.equals("MODEL")||version.equals("none"))throw new IllegalArgumentException();
             // The inference service already regenerates once; never present a reply spoken in the user's voice.
             if(speakerIssue(reply,message)||reply.strip().matches("(?s)[{\\[].*"))return fallback(message,"MODEL_REPLY_REJECTED");
             return new Reply(reply,"MODEL",version,null);
         }catch(Exception e){
             if(e instanceof InterruptedException)Thread.currentThread().interrupt();
-            return fallback(message,"MODEL_UNAVAILABLE");
+            return fallback(message,e instanceof IllegalArgumentException?"MODEL_REPLY_REJECTED":"MODEL_UNAVAILABLE");
         }
     }
     /** True when a reply echoes the user's message or calls out to Gamgam, i.e. the model answered as the user. */
@@ -152,7 +186,7 @@ public final class MascotSlmService {
     }
     static boolean unverifiedFact(String text){
         // '무료하다' means being bored; '사고 싶다' means wanting to buy, not an accident.
-        return text.matches("(?s).*(영업시간|입장료|반려동물|주차|무료(?!해|하|한|했|함)).*");
+        return text.matches("(?s).*(영업시간|운영시간|개장시간|폐장시간|날씨|기온|강수|입장료|반려동물|반려견|강아지|주차|무료(?!해|하|한|했|함)).*");
     }
     private static Reply fallback(String message,String reason){
         String text=switch(reason){
@@ -164,5 +198,5 @@ public final class MascotSlmService {
         return new Reply(text,"RULES","none",reason);
     }
     private static Reply privacyReply(){return new Reply("비밀번호는 나에게 알려주지 않아도 돼! 로그인 정보는 로그인 화면에서만 입력해줘.","RULES","none","PRIVACY_GUIDANCE");}
-    private static Reply factReply(){return new Reply("지금 자료만으로는 영업시간, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!","RULES","none","UNVERIFIED_FACT_GUIDANCE");}
+    private static Reply factReply(){return new Reply("지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!","RULES","none","UNVERIFIED_FACT_GUIDANCE");}
 }

@@ -1,0 +1,14 @@
+{
+  "all_records_reviewed": true,
+  "sea_excluded": true,
+  "museum_only": true,
+  "no_repeat_recommendations": true,
+  "choose_one": true,
+  "long_memory": true,
+  "region_change": true,
+  "final_region_cancellation": true,
+  "unverified_menu_not_broadened": true,
+  "general_restaurant_still_works": true,
+  "no_http_errors": true,
+  "final_source_hashes_match": true
+}

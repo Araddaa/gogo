@@ -163,7 +163,7 @@ legend small { display:block; font-size:11px; font-weight:400; color:var(--muted
 .choices.exclusions label:has(input:checked) { background:#ffe7dc; }
 .games-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
 .game-card { min-width:0; border:1px solid var(--ink); border-radius:24px; padding:22px; overflow:hidden; position:relative; transition:transform .2s,box-shadow .2s; }
-.game-card:hover { transform:translateY(-7px); box-shadow:5px 7px 0 var(--ink); }
+.game-card:focus-visible { outline:3px solid var(--ink); outline-offset:4px; }
 .game-number { font-size:11px; font-weight:700; }
 .dart-card { background:#dce7ff; }.roulette-card { background:#fff0ca; }.mbti-card { background:#d9efe3; }.tarot-card { background:#e7dcfa; }.slot-card { background:#e7f6ec; }
 .game-art { height:214px; position:relative; display:grid; place-items:center; margin:0 -8px; }
@@ -181,7 +181,6 @@ legend small { display:block; font-size:11px; font-weight:400; color:var(--muted
 .journal-book-footer { display:flex; align-items:center; gap:8px; font-size:7px; margin-top:4px; }.journal-book-footer i { font:italic 10px Georgia,serif; }
 .journal-sticker { position:absolute; padding:7px 10px; border:1px solid #52755d; border-radius:7px; color:#244934; font-size:10px; box-shadow:2px 3px 0 #36574318; }
 .journal-sticker.rhythm { left:0; top:36px; background:#fffdf4; transform:rotate(-10deg); }.journal-sticker.discovery { right:0; bottom:35px; background:var(--lime); transform:rotate(8deg); }
-.mbti-card:hover .journal-book,.mbti-card:focus-visible .journal-book { transform:rotate(-4deg) translateY(-3px); }
 @media(max-width:760px) { .journal-art .journal-book { width:100px; height:125px; gap:6px; padding:12px 8px 11px 15px; }.journal-book>small { font-size:5px; }.journal-book-symbol { width:43px; height:43px; font-size:32px; }.journal-book-footer { font-size:5px; gap:4px; }.journal-book-footer i { font-size:8px; }.journal-book-line { width:50px; }.journal-book-line.short { width:32px; }.journal-sticker { font-size:8px; padding:5px 7px; }.journal-sticker.rhythm { top:17px; }.journal-sticker.discovery { bottom:17px; } }
 @media(prefers-reduced-motion:reduce) { .journal-art .journal-book { transition:none; } }
 .tarot-card { background:radial-gradient(ellipse at 50% 35%,#f5edff,#e7dcfa 72%); }
@@ -197,11 +196,26 @@ legend small { display:block; font-size:11px; font-weight:400; color:var(--muted
 .tarot-glimmer-two { bottom:33px; left:5px; font-size:19px; transform:rotate(-10deg); }
 .tarot-glimmer-three { top:44px; left:22px; font-size:35px; }
 @media(prefers-reduced-motion:no-preference) {
-    .tarot-card:is(:hover,:focus-visible) .tarot-back-far { transform:translateX(-29px) rotate(-29deg); }
-    .tarot-card:is(:hover,:focus-visible) .tarot-back-near { transform:translateX(30px) rotate(27deg); }
-    .tarot-card:is(:hover,:focus-visible) .tarot-face { transform:translateY(-10px) rotate(-3deg); box-shadow:inset 0 0 0 5px #ebddf7,5px 10px 0 #513a7820; }
-    .tarot-card:is(:hover,:focus-visible) .tarot-moon { transform:rotate(-12deg); text-shadow:0 0 12px #e4b74b88; }
-    .tarot-card:is(:hover,:focus-visible) .tarot-glimmer { opacity:1; transform:translateY(-5px) rotate(25deg) scale(1.15); }
+    .game-card:is(:hover,:focus-visible) { transform:translateY(-7px); box-shadow:5px 7px 0 var(--ink); }
+    .game-card:active { transform:translateY(-2px); box-shadow:2px 3px 0 var(--ink); }
+    .dart-art b,.dart-art i,.mini-wheel,.mini-wheel b,.journal-sticker,.game-card .round-arrow { transition:transform .4s cubic-bezier(.2,.8,.2,1); }
+    .game-card:is(:hover,:focus-visible,:active) .round-arrow { transform:rotate(8deg) translate(1px,-1px); }
+    .dart-card:is(:hover,:focus-visible,:active) .dart-art b { transform:translate(-10px,24px) rotate(-8deg); }
+    .dart-card:is(:hover,:focus-visible,:active) .dart-art i { transform:rotate(-17deg) scale(1.04); }
+    .mini-wheel b { transform:rotate(12deg); }
+    .roulette-card:is(:hover,:focus-visible,:active) .mini-wheel { transform:rotate(148deg); }
+    .roulette-card:is(:hover,:focus-visible,:active) .mini-wheel b { transform:rotate(-148deg); }
+    .mbti-card:is(:hover,:focus-visible,:active) .journal-book { transform:rotate(-4deg) translateY(-6px); }
+    .mbti-card:is(:hover,:focus-visible,:active) .journal-sticker.rhythm { transform:translate(-3px,-5px) rotate(-16deg); }
+    .mbti-card:is(:hover,:focus-visible,:active) .journal-sticker.discovery { transform:translate(3px,4px) rotate(13deg); }
+    .tarot-card:is(:hover,:focus-visible,:active) .tarot-back-far { transform:translateX(-29px) rotate(-29deg); }
+    .tarot-card:is(:hover,:focus-visible,:active) .tarot-back-near { transform:translateX(30px) rotate(27deg); }
+    .tarot-card:is(:hover,:focus-visible,:active) .tarot-face { transform:translateY(-10px) rotate(-3deg); box-shadow:inset 0 0 0 5px #ebddf7,5px 10px 0 #513a7820; }
+    .tarot-card:is(:hover,:focus-visible,:active) .tarot-moon { transform:rotate(-12deg); text-shadow:0 0 12px #e4b74b88; }
+    .tarot-card:is(:hover,:focus-visible,:active) .tarot-glimmer { opacity:1; transform:translateY(-5px) rotate(25deg) scale(1.15); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .game-card,.game-card .game-art * { transition:none; }
 }
 .slot-card .slot-art { display:grid; place-items:center; }
 .slot-drawing { width:min(100%,250px); height:200px; }

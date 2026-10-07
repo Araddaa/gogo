@@ -1,0 +1,33 @@
+{
+  "responses": 156,
+  "scenarios": 98,
+  "review": {
+    "pass": 48,
+    "minor": 24,
+    "issue": 84
+  },
+  "modes": {
+    "RULES": 50,
+    "MODEL": 106
+  },
+  "fallbackReasons": {
+    "MODEL_UNAVAILABLE": 5,
+    "none": 106,
+    "CONVERSATION_GUIDANCE": 32,
+    "PLACE_REGION_CLARIFICATION": 2,
+    "UI_GUIDANCE": 7,
+    "UNVERIFIED_FACT_GUIDANCE": 1,
+    "TAROT_GUIDANCE": 1,
+    "PRIVACY_GUIDANCE": 2
+  },
+  "httpStatuses": {
+    "200": 156
+  },
+  "latency": {
+    "median": 3.25,
+    "p95NearestRank": 17.469,
+    "max": 19.266
+  },
+  "reviewer": "Codex qualitative review; not independent human evaluation",
+  "latencyNote": "Sequential local synthetic sample, including RULES responses; not a load test."
+}

@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-10-06T14:12:42.533572+09:00",
+  "baseUrl": "http://127.0.0.1:8080/gogo",
+  "plannedResponses": 156,
+  "scenarios": 98,
+  "syntheticQuestionsOnly": true,
+  "historyLimit": 6,
+  "automatedFlagsAreNotQualityScores": true,
+  "modelHealth": {
+    "ready": true,
+    "modelVersion": "gamgam-qwen3-1.7b-lora-v4",
+    "personaVersion": "gamgam-persona-v4",
+    "userContextVersion": "gamgam-user-context-v2",
+    "recommendationVersion": "gamgam-recommendation-v1",
+    "recommendationModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "chatBackend": "llama.cpp",
+    "chatModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "device": "cpu",
+    "quantization": "q8_0"
+  },
+  "sourceHashes": {
+    "ai\\mascot\\server.py": "bbc8c5832957578691cdc8d73e59188d36c68676aeaad45fb660a769a0d1b06b",
+    "ai\\mascot\\conversation_context.py": "cf6c1a16e8f266401193752f6fb32bf1427447e72b712295a616c38a5123db6a",
+    "ai\\mascot\\recommendation.py": "bed6e48c1cb5810de8bf5dde10e9ccd816eab88fbd0fbbc56b643dd55b75a838",
+    "src\\main\\java\\com\\gogo\\ai\\MascotSlmService.java": "2e188bfe8039eac02c3828147f5a030d41d25705431b293ff818a61532d16de8",
+    "src\\main\\java\\com\\gogo\\ai\\MascotPlaceRecommendations.java": "5b527c4875547205b0ab5a6571a1d7e3bace637e41acd7d5e8c57bb9300272a7",
+    "ai\\mascot\\verified_dialogue.py": "048523c84e4c56db40c292e9c5f27cd81897d3287dac538a7ae1b3ded25460f8",
+    "src\\main\\webapp\\assets\\js\\mascot-chat.js": "567853640ea2178d445c0f925f3e669a103f517f0c4459869304da0a7fffcaa2"
+  }
+}

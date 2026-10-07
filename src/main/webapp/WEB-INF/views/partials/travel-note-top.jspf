@@ -8,6 +8,7 @@
 <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
 <script src="${ctx}/assets/js/travel-notes.js?v=20261007-tip-photos" defer></script>
 <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-menu-composer"><script src="${ctx}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${ctx}" defer></script>
+<%@ include file="mascot-assets.jspf" %>
 </head><body class="tn-page" data-note-context="${ctx}" data-csrf="<c:out value='${csrfToken}'/>">
 <a class="skip-link" href="#tn-main">본문으로 바로가기</a>
 <c:set var="headerHome" value="false"/>

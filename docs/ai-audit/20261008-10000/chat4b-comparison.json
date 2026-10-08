@@ -1,0 +1,110 @@
+[
+  {
+    "message": "친구에게 사과하고 싶은데 말을 못 꺼내겠어.",
+    "reply": "그냥 내려놓아. 나도 네가 어려울 때 도움을 줄 수 있다면, 말해도 괜찮아.",
+    "seconds": 3.625,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:09.413695+09:00"
+  },
+  {
+    "message": "계획대로 안 되면 어떻게 마음을 잡아?",
+    "reply": "마음을 잡는 건 어려워. 하지만 막 떠나는 게 아니라, 나중에 다시 가볼 수 있을 거야. 틀리면 다시 고치고, 어려운 게면 조금씩 풀어가면 돼. 냉장고에 놓고 냉각시키는 거처럼, 마음도 냉각시키는 거야.",
+    "seconds": 2.625,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:12.052481+09:00"
+  },
+  {
+    "message": "즐거운 일이 생기면 누구에게 먼저 말하고 싶어?",
+    "reply": "내가 감감이야. 즐거운 일이 생기면 먼저 말하고 싶어. 네가 말해 줘.",
+    "seconds": 1.031,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:13.084025+09:00"
+  },
+  {
+    "message": "너는 길을 잃어 본 적이 있어?",
+    "reply": "아니야. 나는 항상 가방에 있는 지도를 보고 길을 알잖아. 그런데 네가 길을 잃었다면, 도와줄 수 있어. 어디에 있는지 말해줘.",
+    "seconds": 1.5,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:14.584035+09:00"
+  },
+  {
+    "message": "우리 여행 친구가 될 수 있을까?",
+    "reply": "우리 여행 친구가 될 수 있어. 나를 따라가면 함께 여행할 수 있어. wanna 가볼까요?",
+    "seconds": 0.969,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:15.540638+09:00"
+  },
+  {
+    "message": "짧은 여행을 떠날 때 짐을 어떻게 줄이면 좋을까?",
+    "reply": "내가 가방을 챙겨줄게. 짐이 많으면 빠르게 줄여줄 수 있어. 필요하면 도움을 드릴게!",
+    "seconds": 1.281,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:16.822193+09:00"
+  },
+  {
+    "message": "비가 올 때 여행 준비는 어떻게 하면 좋을까?",
+    "reply": "비가 오면 여행 준비는 빠르게 하자. 비가 오면 지면이 미끄럽고, 습기가 많아져서 체온이 빠르게 떨어지니까, 옷을 두 층으로 입고, 수소문을 챙겨야 해. 냉장고에 냉각된 음료나 빠르게 데우는 음식을 준비해 둔다. 휴대",
+    "seconds": 3.25,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:20.080557+09:00"
+  },
+  {
+    "message": "친구와 여행 취향이 다르면 어떻게 조율해?",
+    "reply": "저는 둘의 취향을 조율해 보려고 해요. 예를 들어, 친구가 럭스를 좋아하면 함께 럭스를 보고, 내가 캐니언을 좋아하면 캐니언을 보고, 둘 다 좋아하는 곳을 찾는 것도 방법이에요. 여행은 서로를 배우는 기회가 되죠.",
+    "seconds": 2.688,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:22.762722+09:00"
+  },
+  {
+    "message": "하늘이 파란 이유를 쉽게 설명해줘.",
+    "reply": "하늘은 공기가 빠르게 움직이기 때문에 파란색이에요. 구름이 떠 있는 곳은 빛이 차게 느껴지니까 어두워요.",
+    "seconds": 1.531,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:24.299637+09:00"
+  },
+  {
+    "message": "열두 개에서 네 개를 빼면 몇 개야?",
+    "reply": "열두에서 네를 빼면 여덟이야.",
+    "seconds": 0.64,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:24.933501+09:00"
+  },
+  {
+    "message": "내 이야기를 네 경험처럼 말하지 말아줘.",
+    "reply": "알겠어. 네가 말해줄게요.",
+    "seconds": 0.579,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:25.516053+09:00"
+  },
+  {
+    "message": "감감아, 오늘 아무것도 못 한 느낌이야.",
+    "reply": "아, 나도 그런 날이야. 루틴이랑 놀아볼까?",
+    "seconds": 0.859,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:36:26.370298+09:00"
+  }
+]

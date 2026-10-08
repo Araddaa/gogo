@@ -18,7 +18,8 @@ public final class MascotSlmService {
         public PlaceSuggestion(long placeId,String name,String provinceName,String regionName,List<String> themes,String reason){this(placeId,name,provinceName,regionName,themes,reason,"MODEL");}
     }
     /** postprocessing names any checked replacement applied to model text ("none" when the model text is shown as-is). */
-    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing,MascotNoteSummary.Summary noteSummary,List<MascotNoteSummary.PlaceOption> notePlaces){
+    public record Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing,MascotNoteSummary.Summary noteSummary,List<MascotNoteSummary.PlaceOption> notePlaces,MascotWebSearch.Result webSearch){
+        public Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing,MascotNoteSummary.Summary noteSummary,List<MascotNoteSummary.PlaceOption> notePlaces){this(reply,generationMode,modelVersion,fallbackReason,recommendations,postprocessing,noteSummary,notePlaces,null);}
         public Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations,String postprocessing){this(reply,generationMode,modelVersion,fallbackReason,recommendations,postprocessing,null,List.of());}
         public Reply(String reply,String generationMode,String modelVersion,String fallbackReason){this(reply,generationMode,modelVersion,fallbackReason,List.of(),"none");}
         public Reply(String reply,String generationMode,String modelVersion,String fallbackReason,List<PlaceSuggestion> recommendations){this(reply,generationMode,modelVersion,fallbackReason,recommendations,"none");}
@@ -39,22 +40,43 @@ public final class MascotSlmService {
     private final Gateway gateway;
     private final MascotPlaceRecommendations recommendations;
     private final MascotNoteSummary noteSummary;
+    private final MascotWebSearch webSearch;
     public MascotSlmService(){this(()->{try{return Database.settings();}catch(Exception e){return Map.of();}},TarotSlmClient::postJson);}
     public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway){this(settings,gateway,new MascotPlaceRecommendations());}
     public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotNoteSummary noteSummary){this(settings,gateway,new MascotPlaceRecommendations(),noteSummary);}
     MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations){this(settings,gateway,recommendations,new MascotNoteSummary());}
-    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations,MascotNoteSummary noteSummary){this.settings=settings;this.gateway=gateway;this.recommendations=recommendations;this.noteSummary=noteSummary;}
+    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations,MascotNoteSummary noteSummary){this(settings,gateway,recommendations,noteSummary,new MascotWebSearch());}
+    MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations,MascotNoteSummary noteSummary,MascotWebSearch webSearch){this.settings=settings;this.gateway=gateway;this.recommendations=recommendations;this.noteSummary=noteSummary;this.webSearch=webSearch;}
 
     public Reply answer(JsonObject body,HttpSession session){
         String message=Json.string(body,"message","").strip();
         if(message.isEmpty()||message.length()>240||message.chars().anyMatch(c->c<32&&c!='\n'&&c!='\t'))throw new ApiException(400,"감감에게 1~240자로 질문해 주세요.");
         String page=switch(Json.string(body,"page","home")){case "notes"->"여행 주의노트";case "shared"->"함께 여행";default->PAGES.getOrDefault(Json.string(body,"page","home"),"홈");};
-        if(message.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
+        if(message.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*")){
+            // "비밀번호를 잊어버렸어" asks how the account works; it never carries a password to forward.
+            String compact=message.replaceAll("\\s+","");
+            if(compact.matches(".*(?:잊|까먹|기억이?안|모르겠|분실|찾|재설정).*")&&!compact.matches(".*(?:관리자|남의|다른사람|알려줘|말해줘).*"))
+                return new Reply("비밀번호를 잊었을 때 재설정하는 기능은 아직 없어. 기억나는 비밀번호로 로그인했다면 마이페이지의 계정 관리에서 비밀번호를 바꿀 수 있어.","RULES","none","UI_GUIDANCE");
+            if(compact.matches(".*(?:바꾸|바꿀|변경|수정).*")&&!compact.matches(".*(?:관리자|남의|다른사람).*"))
+                return new Reply("로그인한 뒤 마이페이지의 계정 관리에서 비밀번호 변경을 열어 줘. 현재 비밀번호와 새 비밀번호를 입력하면 바뀌고, 현재 기기에서는 로그아웃돼.","RULES","none","UI_GUIDANCE");
+            return privacyReply();
+        }
         JsonArray safeHistory=history(body);
+        Map<String,String> config=settings.get();
+        if(MascotWebSearch.capabilityQuestion(message))return new Reply(
+            "나는 대화와 사이트 이용 안내, DB 여행지 추천과 공개 주의노트 요약을 도와줘. "+
+            (MascotWebSearch.enabled(config)?"공개 웹 검색 결과와 출처도 보여줄 수 있어. 검색 발췌가 최신 사실을 보장하지는 않아. ":"지금 웹 검색은 꺼져 있어. ")+
+            "네 위치나 개인 보관함을 조회하거나 예약·결제·저장을 대신 실행할 수는 없어.","RULES","none","CAPABILITY_GUIDANCE");
+        if(MascotWebSearch.explicit(message)&&!"NOTE_SUMMARY".equals(Json.string(body,"action","")))return webSearch.search(message,session,config);
         Reply noteReply=noteSummary.answer(message,body,session);
-        if(noteReply!=null)return noteReply;
-        if(message.matches("(?s).*(예언|미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정)).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
-        if(unverifiedFact(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
+        if(noteReply!=null){
+            if(noteReply.noteSummary()!=null)synchronized(session){session.removeAttribute("mascotWebSearchQuery");session.setAttribute("mascotLastPlaceNames",List.of(noteReply.noteSummary().placeName()));}
+            return noteReply;
+        }
+        if(message.matches("(?s).*(예언|(?:미래|불행|교통사고).*(?:맞혀|맞춰|예측|확실|확정)|타로.*(?:미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정))).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
+        Reply searched=webSearch.direct(message,session,config);
+        if(searched!=null)return searched;
+        if(factQuestion(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
             // "확인했어?" asks whether Gamgam checked; answer that directly before the general notice.
             var reply=factReply();
             return message.replaceAll("\\s+","").matches(".*확인(?:했|한거|해봤).*")?new Reply("아니, 확인하지 않았어. "+reply.reply(),"RULES","none","UNVERIFIED_FACT_GUIDANCE"):reply;
@@ -76,7 +98,6 @@ public final class MascotSlmService {
                 }
             }
         }
-        Map<String,String> config=settings.get();
         if(!Boolean.parseBoolean(config.getOrDefault("GOGO_MASCOT_SLM_ENABLED","false")))return fallback(message,"DISABLED");
         long timeout;
         try{timeout=Math.min(60000,Math.max(1000,Long.parseLong(config.getOrDefault("GOGO_MASCOT_RECOMMEND_TIMEOUT_MS","60000").strip())));}
@@ -91,7 +112,9 @@ public final class MascotSlmService {
         if(!active.compareAndSet(false,true))return fallback(message,"BUSY");
         try{
             if(!awaitTurn(deadline))return fallback(message,"QUEUE_FULL");
-            try{return infer(message,input,session,config,deadline);}finally{INFERENCE.release();}
+            Reply result;
+            try{result=infer(message,input,session,config,deadline);}finally{INFERENCE.release();}
+            return webSearch.afterMissing(message,session,config,result);
         }finally{active.set(false);}
     }
     /** Waits in a fair queue, leaving the turn enough time to finish before the request deadline. */
@@ -129,7 +152,7 @@ public final class MascotSlmService {
                 try{prepared=recommendations.prepare(output,session,message);}catch(java.sql.SQLException e){return new Reply("지금 장소 DB를 확인하지 못했어. 잠시 뒤 다시 물어봐줘.","RULES","none","PLACE_DATABASE_UNAVAILABLE");}
                 if(prepared.problem()!=null)return prepared.problem();
                 input.addProperty("task","recommend");input.add("conditions",output);input.add("candidates",prepared.input());input.addProperty("want",prepared.want());
-                Reply result=recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version,message);
+                Reply result=recommendations.complete(prepared,gateway.call(endpoint,input,deadline),version,message,input.getAsJsonObject("conversationState"));
                 synchronized(session){
                     LinkedHashSet<Long> seen=new LinkedHashSet<>();
                     if(session.getAttribute("mascotSeenPlaces") instanceof List<?> old)for(Object id:old)if(id instanceof Long value)seen.add(value);
@@ -137,6 +160,8 @@ public final class MascotSlmService {
                     while(seen.size()>128)seen.remove(seen.iterator().next());
                     session.setAttribute("mascotSeenPlaces",List.copyOf(seen));
                     session.setAttribute("mascotLastPlaces",result.recommendations().stream().map(PlaceSuggestion::placeId).toList());
+                    session.setAttribute("mascotLastPlaceNames",result.recommendations().stream().map(PlaceSuggestion::name).toList());
+                    session.removeAttribute("mascotWebSearchQuery");
                 }
                 return result;
             }
@@ -145,8 +170,10 @@ public final class MascotSlmService {
             }
             String reply=string(output,"reply",361),version=string(output,"modelVersion",100);
             if(reply.isBlank()||reply.contains("<think>")||reply.chars().anyMatch(c->c<32&&c!='\n'&&c!='\t'))throw new IllegalArgumentException();
-            if(reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
             String mode=output.has("generationMode")?string(output,"generationMode",20):"MODEL";
+            // Verified account guidance names the 현재 비밀번호 field ("아이디 변경"); only model text is screened for passwords.
+            boolean verified=mode.equals("RULES")&&version.equals("none");
+            if(!verified&&reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
             // Verified rule text may itself name 운영시간 or a budget ("예산: 50000원"); the fact filter is for model text.
             if(mode.equals("RULES")&&version.equals("none")) {
                 String reason=output.has("fallbackReason")?string(output,"fallbackReason",40):"UI_GUIDANCE";
@@ -193,10 +220,17 @@ public final class MascotSlmService {
         // '무료하다' means being bored; '사고 싶다' means wanting to buy, not an accident.
         return text.matches("(?s).*(영업시간|운영시간|개장시간|폐장시간|날씨|기온|강수|입장료|반려동물|반려견|강아지|주차|무료(?!해|하|한|했|함)).*");
     }
+    static boolean factQuestion(String text){
+        String compact=text.replaceAll("\\s+","");
+        // Recording user wishes is different from claiming a venue's current policy.
+        if(compact.matches(".*(?:조건|취향|계획).*(?:정리|요약).*"))return false;
+        return unverifiedFact(text)&&compact.matches(".*(?:시간|날씨|기온|강수|입장료|무료(?!해|하|한|했|함)|가능|허용|동반.*(?:돼|되나)|데리고.*(?:돼|되나)|확인|몇|얼마|언제|어때|괜찮|있(?:어|나)|[?？]).*");
+    }
     private static Reply fallback(String message,String reason){
         String text=switch(reason){
             case "BUSY"->"앞의 질문에 아직 답하는 중이야! 답이 오면 다시 물어봐 줄래?";
             case "QUEUE_FULL"->"지금 이야기를 기다리는 친구가 많아. 조금 뒤에 다시 물어봐 줄래?";
+            case "MODEL_REPLY_REJECTED"->"질문에 맞는 답을 제대로 만들지 못했어. 추측해서 답하지 않을게. 궁금한 내용을 조금 더 구체적으로 알려줘.";
             default->"지금은 기본 안내로 도와줄게! 여행 조건을 고르고 게임 한 판으로 여행 후보를 찾아볼까?";
         };
         if(!reason.equals("BUSY")&&!reason.equals("QUEUE_FULL")&&message.matches(".*(누구|소개|안녕).*"))text="안녕, 나는 감감이야! 새싹 머리와 민트색 가방, 노란 별 친구와 함께 여행을 찾고 있어.";

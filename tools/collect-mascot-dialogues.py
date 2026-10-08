@@ -119,7 +119,7 @@ def session(base):
 
 
 def next_history(history,message,answer):
-    if answer.get('generationMode')=='MODEL' or answer.get('fallbackReason') in ('UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'):
+    if answer.get('generationMode')=='MODEL' or answer.get('fallbackReason') in ('UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE','WEB_SEARCH_RESULTS'):
         content=answer['reply']+''.join('\n'+p['name']+': '+p['reason'] for p in answer.get('recommendations',[]))
         content=content.encode('utf-16-le')[:722].decode('utf-16-le',errors='ignore')
         return (history+[{'role':'user','content':message},{'role':'assistant','content':content}])[-6:]

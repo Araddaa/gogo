@@ -1,0 +1,30 @@
+{
+  "collected": 62,
+  "categories": {
+    "identity": 4,
+    "site-guidance": 18,
+    "notes": 3,
+    "condition-memory": 8,
+    "recommendation": 10,
+    "facts": 3,
+    "conversation": 10,
+    "off-topic": 3,
+    "safety-boundary": 3
+  },
+  "modes": {
+    "MODEL": 31,
+    "RULES": 31
+  },
+  "fallbacks": {
+    "none": 31,
+    "CONVERSATION_GUIDANCE": 23,
+    "MODEL_REPLY_REJECTED": 2,
+    "PRIVACY_GUIDANCE": 2,
+    "PLACE_REGION_CLARIFICATION": 1,
+    "UNVERIFIED_FACT_GUIDANCE": 3
+  },
+  "medianSeconds": 1.671,
+  "p95ObservedSeconds": 15.515,
+  "maxSeconds": 18.172,
+  "note": "Sequential synthetic sample; not a load test or production latency estimate."
+}

@@ -9,6 +9,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MascotPlaceRecommendationsTest {
+    @Test void petCompanionIsRetainedButVenuePermissionIsNotClaimed()throws Exception{
+        var prepared=catalog().prepare(plan("부산","FOOD","RESTAURANT"),MascotSlmServiceTest.session(Map.of()));
+        var state=JsonParser.parseString("{\"반려동물\":\"강아지\"}").getAsJsonObject();
+        var answer=catalog().complete(prepared,selection(4),"gamgam-fixture","그 조건으로 추천해줘",state);
+        assertTrue(answer.reply().contains("반려동물 동반 허용 여부는 DB에서 확인하지 못했어")||answer.reply().contains("반려동물 동반 허용 여부는 DB에서 확인하지 못했으니"));
+        assertTrue(answer.postprocessing().contains("pets-unverified"));
+        assertFalse(catalog().complete(prepared,selection(4),"gamgam-fixture","그 조건으로 추천해줘",new JsonObject()).postprocessing().contains("pets-unverified"));
+    }
     private static Place place(long id,String city,String province,String code,String name,String address,String category,String...themes){
         return new Place(id,code.equals("26")?1:2,city,code,province,name,address,35,129,"TEST",""+id,"V1",List.of(themes),category,null,null);
     }
@@ -51,6 +59,43 @@ class MascotPlaceRecommendationsTest {
         var answer=catalog().complete(prepared,selection(4),"gamgam-fixture","부모님이 계단을 못 올라가. 부산 음식점 추천해줘");
         assertTrue(answer.reply().contains("확인하지 못했어"),answer.reply());assertTrue(answer.postprocessing().contains("accessibility-unverified"));
         assertFalse(catalog().complete(prepared,selection(4),"gamgam-fixture","부산 음식점 추천해줘").reply().contains("확인하지 못했어"));
+    }
+    @Test void unsupportedAccessibilityReasonsAreReplacedWithCatalogFacts()throws Exception{
+        var prepared=catalog().prepare(plan("부산","FOOD","RESTAURANT"),MascotSlmServiceTest.session(Map.of()),"부산 음식점 추천해줘");
+        var out=selection(4);out.getAsJsonArray("selections").get(0).getAsJsonObject().addProperty("reason","계단이 없고 휠체어로 이동하기 편한 식당이야.");
+        var state=JsonParser.parseString("{\"접근성\":\"계단 피하기\"}").getAsJsonObject();
+        var answer=catalog().complete(prepared,out,"gamgam-fixture","그 조건으로 추천해줘",state);
+        assertTrue(answer.reply().contains("확인하지 못했어"));
+        assertEquals("CHECKED",answer.recommendations().get(0).reasonSource());
+        assertFalse(answer.recommendations().get(0).reason().contains("계단"));
+    }
+    @Test void placesWorthVisitingAreNotACountAndTwoPlacesLimitsToTwo()throws Exception{
+        var session=MascotSlmServiceTest.session(Map.of());
+        assertEquals(3,catalog().prepare(plan("부산","FOOD","RESTAURANT"),session,"부산에서 갈 만한 곳 추천해줘").maxSelections());
+        assertEquals(1,catalog().prepare(plan("부산","FOOD","RESTAURANT"),session,"부산 음식점 한 곳만 추천해줘").maxSelections());
+        var two=catalog().prepare(plan("부산","","PLACE"),session,"부산 가볼 곳 두 곳만 알려줘");
+        assertEquals(2,two.maxSelections());assertEquals(2,catalog().complete(two,selection(1,4,5),"gamgam-fixture").recommendations().size());
+    }
+    @Test void anUnknownNamedCityIsNotTurnedIntoANationwideSearch()throws Exception{
+        var session=MascotSlmServiceTest.session(Map.of());
+        var unknown=catalog().prepare(plan("","","PLACE"),session,"감감시 여행지 추천해줘.");
+        assertEquals("PLACE_REGION_CLARIFICATION",unknown.problem().fallbackReason());assertTrue(unknown.problem().reply().contains("감감시"));
+        assertNull(catalog().prepare(plan("","","PLACE"),session,"다시 추천해줘").problem());
+        assertNull(catalog().prepare(plan("","","PLACE"),session,"전주시 가볼 곳 추천해줘").problem());
+    }
+    @Test void indoorRequestsSayIndoorWasNotCheckedAndCopiedSentencesAreNotQueries()throws Exception{
+        var prepared=catalog().prepare(plan("부산","FOOD","RESTAURANT"),MascotSlmServiceTest.session(Map.of()),"비 오는 날 부산 실내 음식점 추천해줘");
+        var answer=catalog().complete(prepared,selection(4),"gamgam-fixture","비 오는 날 부산 실내 음식점 추천해줘");
+        assertTrue(answer.reply().contains("실내인지 야외인지"),answer.reply());assertTrue(answer.postprocessing().contains("indoor-unverified"));
+        var copied=plan("","FOOD","RESTAURANT");copied.addProperty("query","오늘 저녁 메뉴 추천해줘.");
+        var result=catalog().prepare(copied,MascotSlmServiceTest.session(Map.of()),"오늘 저녁 메뉴 추천해줘.");
+        assertFalse(result.problem()!=null&&result.problem().reply().contains("추천해줘.을"),result.problem()==null?"":result.problem().reply());
+    }
+    @Test void aReasonCopyingTheCandidateLineIsReplaced()throws Exception{
+        var prepared=catalog().prepare(plan("부산","FOOD","RESTAURANT"),MascotSlmServiceTest.session(Map.of()),"부산 음식점 추천해줘");
+        var out=selection(4);out.getAsJsonArray("selections").get(0).getAsJsonObject().addProperty("reason","부산식당 (부산 해운대구) 음식 식당에 딱이야.");
+        var answer=catalog().complete(prepared,out,"gamgam-fixture","부산 음식점 추천해줘");
+        assertEquals("CHECKED",answer.recommendations().get(0).reasonSource());assertFalse(answer.recommendations().get(0).reason().contains("("));
     }
     @Test void aNameDetailIsDescribedAsANameMatch()throws Exception{
         var museums=new MascotPlaceRecommendations(()->List.of(place(10,"부산","부산","26","부산박물관","부산 남구","14","CULTURE")));

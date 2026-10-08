@@ -1,0 +1,30 @@
+{
+  "message": "부산 박물관 한 곳 추천해줘",
+  "status": 200,
+  "elapsedMs": 15135,
+  "answer": {
+    "reply": "부산에서 이름에 ‘박물관’이 들어간 곳으로 한 곳 골라봤어!",
+    "generationMode": "MODEL",
+    "modelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "fallbackReason": null,
+    "recommendations": [
+      {
+        "placeId": 159,
+        "name": "해양자연사박물관",
+        "provinceName": "부산",
+        "regionName": "부산",
+        "themes": [
+          "CULTURE",
+          "NATURE",
+          "SEA"
+        ],
+        "reason": "부산 동래구 해양자연사박물관은 부산에서 ‘박물관’이 들어간 곳으로 문화·자연·바다 장소에 딱이야.",
+        "reasonSource": "MODEL"
+      }
+    ],
+    "postprocessing": "none",
+    "noteSummary": null,
+    "notePlaces": [],
+    "webSearch": null
+  }
+}

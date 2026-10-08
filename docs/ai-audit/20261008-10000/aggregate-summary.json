@@ -1,0 +1,67 @@
+{
+  "distinctQuestions": 10000,
+  "beforeResponses": 14468,
+  "comparedAfterResponses": 14468,
+  "heldoutTurns": 56,
+  "petFollowupTurns": 5,
+  "beforeModes": {
+    "RULES": 14361,
+    "MODEL": 107
+  },
+  "afterModes": {
+    "RULES": 14453,
+    "MODEL": 15
+  },
+  "contractFlaggedBefore": 1587,
+  "contractFlaggedAfter": 0,
+  "heldoutContractFailures": 0,
+  "javaSuites": [
+    {
+      "name": "com.gogo.ai.MascotNoteSummaryTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.gogo.ai.MascotPlaceRecommendationsTest",
+      "tests": "25",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.gogo.ai.MascotSlmServiceTest",
+      "tests": "18",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.gogo.ai.MascotWebSearchTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "2"
+    }
+  ],
+  "pythonTestsPassed": 82,
+  "javascriptTestsPassed": 12,
+  "viewerValidation": {
+    "passed": 7,
+    "checks": [
+      "14468 response pairs",
+      "40 rows per page",
+      "pagination",
+      "before/after search",
+      "pet summary overlay",
+      "HTML rendered as text",
+      "mobile layout and no script errors"
+    ]
+  },
+  "reviewer": "Codex; no independent human semantic grading",
+  "notAQualityAccuracyScore": true,
+  "trainingPerformed": false,
+  "activeModelChanged": false,
+  "databaseWrites": false
+}

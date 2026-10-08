@@ -13,8 +13,8 @@ from guidance import ui_guidance
 from verified_dialogue import guide, recommendation_request
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
-from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, VERSION as CONTEXT_VERSION
-from recommendation import INTENT_SYSTEM, PLAN_SYSTEM, SELECT_SYSTEM, intent_input, parse_object, validate_plan, validate_selection, ground_plan, plan_input, selection_context, llama_complete, local_profile, post_backend, VERSION as RECOMMENDATION_VERSION
+from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, normalize_typos, VERSION as CONTEXT_VERSION
+from recommendation import INTENT_SYSTEM, PLAN_SYSTEM, SELECT_SYSTEM, intent_input, parse_object, validate_plan, validate_selection, ground_plan, plan_input, selection_context, llama_complete, local_profile, post_backend, chat_lora, VERSION as RECOMMENDATION_VERSION
 
 SENTENCE_END = re.compile(r'[.!?。]+')
 CHAT_CONTEXT_CHARS = 2600  # roughly the 1,800-token budget of the transformers path
@@ -65,7 +65,9 @@ class Engine:
         if chat_backend in ('auto', 'llama'):
             profile = local_profile()
             ai_root = Path(__file__).resolve().parents[1]
-            if profile and adapter and (ai_root/profile.get('adapterSource', '')).resolve() == Path(adapter).resolve():
+            # A profile may carry a second, chat-only adapter (chatAdapterSource) next to the recommendation adapter.
+            source = profile.get('chatAdapterSource', profile.get('adapterSource', '')) if profile else ''
+            if profile and adapter and (ai_root/source).resolve() == Path(adapter).resolve():
                 self.chat_profile = profile
             elif chat_backend == 'llama':
                 raise ValueError('The llama.cpp chat backend needs a GGUF profile converted from this adapter')
@@ -91,7 +93,7 @@ class Engine:
     @property
     def chat_version(self):
         profile = getattr(self, 'chat_profile', None)
-        return profile['modelVersion'] if profile else self.model_version
+        return profile.get('chatModelVersion', profile['modelVersion']) if profile else self.model_version
 
     @property
     def chat_quantization(self):
@@ -103,6 +105,7 @@ class Engine:
             return self._reply(payload, grounded)
         message=payload.get('message')
         if not isinstance(message,str) or not 1<=len(message.strip())<=300:raise ValueError('Invalid question')
+        message=normalize_typos(message);payload={**payload,'message':message}
         history=payload.get('history',[])
         if not isinstance(history,list) or len(history)>6 or any(not isinstance(r,dict) or r.get('role') not in ('user','assistant') or not isinstance(r.get('content'),str) or len(r['content'])>361 for r in history):raise ValueError('Invalid history')
         pending=payload.get('pendingMessages',[])
@@ -180,7 +183,7 @@ class Engine:
             raise ValueError('Context too long')
         # Same sampling as the transformers path; min_p is off there, so turn off llama.cpp's default too.
         body = {'model': 'gamgam-recommendation', 'messages': messages, 'stream': False, 'temperature': .7, 'top_p': .8, 'top_k': 20,
-                'min_p': 0, 'seed': seed, 'max_tokens': 112, 'lora': [{'id': 0, 'scale': 1}], 'chat_template_kwargs': {'enable_thinking': False}}
+                'min_p': 0, 'seed': seed, 'max_tokens': 112, 'lora': [chat_lora(self.chat_profile)], 'chat_template_kwargs': {'enable_thinking': False}}
         result = post_backend(self.chat_profile['endpoint'], body)
         return clean_reply(first_sentences(result['choices'][0]['message']['content']))
 

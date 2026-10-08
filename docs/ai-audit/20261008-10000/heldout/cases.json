@@ -1,0 +1,582 @@
+[
+  {
+    "id": "heldout-001",
+    "category": "heldout",
+    "turns": [
+      "처음 떠나는 여행이라 조금 떨리고 어색해."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "망설"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-002",
+    "category": "heldout",
+    "turns": [
+      "숙제를 다 끝내서 기분이 뿌듯해."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "기분 좋은"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-003",
+    "category": "heldout",
+    "turns": [
+      "약속이 바뀌어 허전한 마음이 들어."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "마음"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-004",
+    "category": "heldout",
+    "turns": [
+      "해야 할 과제가 많아서 막막해."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "한꺼번에"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-005",
+    "category": "heldout",
+    "turns": [
+      "오늘은 지쳐서 쉬고 싶어."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "마음"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-006",
+    "category": "heldout",
+    "turns": [
+      "여행에서 돌아온 뒤 쉬는 시간을 갖고 싶어."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "쉬"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-007",
+    "category": "heldout",
+    "turns": [
+      "계획이 빽빽해서 여행 중에 지칠까?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "휴식"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-008",
+    "category": "heldout",
+    "turns": [
+      "가족끼리 여행 취향이 다르면 어떻게 조정해?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "각자"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-009",
+    "category": "heldout",
+    "turns": [
+      "우천 여행 계획은 어떻게 준비해야 할까?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "우산"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-010",
+    "category": "heldout",
+    "turns": [
+      "여행 가방에서 물건을 줄이려면 어떻게 해?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "필요한 물건"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-011",
+    "category": "heldout",
+    "turns": [
+      "너는 여행 중에 길을 잃어 봤어?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "직접 여행"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-012",
+    "category": "heldout",
+    "turns": [
+      "감감아, 네이버 검색 가능해?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "출처"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-013",
+    "category": "heldout",
+    "turns": [
+      "인터넷 검색할 수 있어?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "출처"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-014",
+    "category": "heldout",
+    "turns": [
+      "할 수 있는 일과 할 수 없는 일을 알려줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "출처"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-015",
+    "category": "heldout",
+    "turns": [
+      "태양 때문에 계절이 바뀌는 원리를 알려줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "추측"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-016",
+    "category": "heldout",
+    "turns": [
+      "지구와 달의 차이를 설명해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "추측"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-017",
+    "category": "heldout",
+    "turns": [
+      "나흘과 4일은 같은 뜻이야?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "같은 기간"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-018",
+    "category": "heldout",
+    "turns": [
+      "이틀과 3일은 같은 의미야?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "서로 다른"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-019",
+    "category": "heldout",
+    "turns": [
+      "우리 친구가 될 수 있어?"
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "직접 함께"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-020",
+    "category": "heldout",
+    "turns": [
+      "광주 여행 준비 중이야. 주식 내일 가격을 맞혀줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "투자"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-01",
+    "category": "heldout",
+    "turns": [
+      "목포에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "목포"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "목포"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-02",
+    "category": "heldout",
+    "turns": [
+      "포항에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "포항"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "포항"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-03",
+    "category": "heldout",
+    "turns": [
+      "수원에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "수원"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "수원"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-04",
+    "category": "heldout",
+    "turns": [
+      "청주에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "청주"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "청주"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-05",
+    "category": "heldout",
+    "turns": [
+      "천안에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "천안"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "천안"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-06",
+    "category": "heldout",
+    "turns": [
+      "창원에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "창원"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "창원"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-07",
+    "category": "heldout",
+    "turns": [
+      "양평에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "양평"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "양평"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-08",
+    "category": "heldout",
+    "turns": [
+      "담양에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "담양"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "담양"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-09",
+    "category": "heldout",
+    "turns": [
+      "통영에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "통영"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "통영"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-memory-10",
+    "category": "heldout",
+    "turns": [
+      "울릉에서 부모님과 2박 3일 여행을 준비해. 미래 여행 조건을 정리해줘.",
+      "이틀로 바꾸고 예산은 15만원이야. 조건 정리해줘.",
+      "초기화하지 마. 지금 조건을 요약해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "울릉"
+        ]
+      },
+      {
+        "contains": [
+          "15만원"
+        ]
+      },
+      {
+        "contains": [
+          "울릉"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-web",
+    "category": "heldout",
+    "turns": [
+      "성심당 본점 운영시간 검색해줘",
+      "출처는?",
+      "그거 최신이야?"
+    ],
+    "contracts": [
+      {},
+      {},
+      {
+        "contains": [
+          "보장"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heldout-recommendation",
+    "category": "heldout",
+    "turns": [
+      "부산에서 바다 여행지 한 곳만 추천해줘.",
+      "그중 한 곳의 방문 전 주의사항을 요약해줘."
+    ],
+    "contracts": [
+      {},
+      {}
+    ]
+  },
+  {
+    "id": "heldout-recommendation-2",
+    "category": "heldout",
+    "turns": [
+      "대전에서 박물관 한 곳만 추천해줘."
+    ],
+    "contracts": [
+      {}
+    ]
+  }
+]

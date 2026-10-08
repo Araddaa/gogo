@@ -1,0 +1,428 @@
+[
+  {
+    "id": "routing-0002",
+    "category": "routing",
+    "turns": [
+      "서울에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "서울",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0005",
+    "category": "routing",
+    "turns": [
+      "부산에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "부산",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0008",
+    "category": "routing",
+    "turns": [
+      "대전에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "대전",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0011",
+    "category": "routing",
+    "turns": [
+      "제주에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "제주",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0014",
+    "category": "routing",
+    "turns": [
+      "전주에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "전주",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0017",
+    "category": "routing",
+    "turns": [
+      "강릉에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "강릉",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0020",
+    "category": "routing",
+    "turns": [
+      "춘천에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "춘천",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0023",
+    "category": "routing",
+    "turns": [
+      "경주에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "경주",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0026",
+    "category": "routing",
+    "turns": [
+      "속초에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "속초",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0029",
+    "category": "routing",
+    "turns": [
+      "여수에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "여수",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0032",
+    "category": "routing",
+    "turns": [
+      "공주에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "공주",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0035",
+    "category": "routing",
+    "turns": [
+      "안동에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "안동",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0038",
+    "category": "routing",
+    "turns": [
+      "군산에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "군산",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0041",
+    "category": "routing",
+    "turns": [
+      "순천에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "순천",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0044",
+    "category": "routing",
+    "turns": [
+      "양양에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "양양",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0047",
+    "category": "routing",
+    "turns": [
+      "태백에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "태백",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0050",
+    "category": "routing",
+    "turns": [
+      "원주에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "원주",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0053",
+    "category": "routing",
+    "turns": [
+      "인천에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "인천",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0056",
+    "category": "routing",
+    "turns": [
+      "대구에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "대구",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "routing-0059",
+    "category": "routing",
+    "turns": [
+      "광주에서 강아지와 여행할 거야. 조건을 정리해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "광주",
+          "반려동물 동행: 강아지"
+        ],
+        "noFallback": [
+          "TAROT_GUIDANCE",
+          "UNVERIFIED_FACT_GUIDANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pet-memory",
+    "category": "pet-heldout",
+    "turns": [
+      "부산에서 부모님과 강아지와 이틀 바다 여행할 거야. 조건을 정리해줘.",
+      "사흘로 바꾸고 현재 조건을 요약해줘.",
+      "그 조건으로 바다 여행지 한 곳만 추천해줘.",
+      "강아지는 안 데려갈게. 조건을 정리해줘.",
+      "그 조건으로 바다 여행지 한 곳만 추천해줘."
+    ],
+    "contracts": [
+      {
+        "contains": [
+          "부모님",
+          "반려동물 동행: 강아지"
+        ]
+      },
+      {
+        "contains": [
+          "부모님",
+          "사흘",
+          "반려동물 동행: 강아지"
+        ]
+      },
+      {
+        "recommendationCount": 1,
+        "postprocessingContains": [
+          "pets-unverified"
+        ]
+      },
+      {
+        "contains": [
+          "부모님"
+        ],
+        "excludes": [
+          "반려동물 동행"
+        ]
+      },
+      {
+        "recommendationCount": 1,
+        "postprocessingExcludes": [
+          "pets-unverified"
+        ]
+      }
+    ]
+  }
+]

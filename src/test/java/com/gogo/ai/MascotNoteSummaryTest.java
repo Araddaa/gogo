@@ -61,6 +61,19 @@ class MascotNoteSummaryTest {
         select(100);assertEquals(100,ask("그곳 주차 후기 요약해줘").noteSummary().placeId());
         memory.put("mascotLastPlaces",List.of(200L));assertEquals(200,ask("추천한 곳 방문 전 주의사항 알려줘").noteSummary().placeId());
     }
+    @Test void conditionSummaryIsNotMistakenForAccessibilityReports(){
+        var summary=new MascotNoteSummary(f.notes);
+        assertNull(summary.answer("서울에서 혼자 당일 여행해. 계단은 피하고 싶어. 여행 조건을 요약해줘.",MascotSlmServiceTest.body(""),session));
+        assertNotNull(ask("경복궁 계단 후기 요약해줘").noteSummary());
+        assertEquals("경복궁",select(100).noteSummary().placeName());
+    }
+    @Test void oneOfTheRecommendedPlacesOverridesAnOlderNoteSummary(){
+        select(100);memory.put("mascotLastPlaces",List.of(200L));
+        for(String message:List.of("그중 한 곳의 방문 전 주의사항을 요약해줘.","방금 추천한 장소의 주의사항 알려줘."))
+            assertEquals(200,ask(message).noteSummary().placeId());
+        memory.put("mascotLastPlaces",List.of(100L,200L));
+        assertEquals("NOTE_PLACE_REQUIRED",ask("그중 한 곳의 방문 전 주의사항을 요약해줘.").fallbackReason());
+    }
     @Test void dataIsRecheckedAfterModerationOrDeletion()throws Exception{
         long id=f.create("주의","2026-10-05");assertEquals(1,select(100).noteSummary().sampledPosts());
         f.notes.moderate(3,id,"HIDE",null,"","숨김");assertEquals(0,ask("그곳 주의사항 다시 알려줘").noteSummary().sampledPosts());

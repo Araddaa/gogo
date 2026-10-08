@@ -271,6 +271,7 @@
 | `GOGO_BIND_HOST` | `run.bat` | 받을 주소. 기본 `127.0.0.1`, 같은 네트워크 공개는 `0.0.0.0` |
 | `GOGO_NO_PAUSE` | `run.bat` | 시작 실패 시 창 대기를 끔 |
 | `gogo.integration` | Maven 테스트(`-Dgogo.integration=true`) | 실행 중인 서버·DB가 필요한 Java 통합 테스트 켜기 |
+| `GOGO_MASCOT_WEB_SEARCH_ENABLED` | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/mascot-web-search.md) |
 | `GOGO_VOLLEY_INTEGRATION`, `GOGO_VOLLEY_WS_URL` | `tools/volley-online.test.cjs` | 온라인 대전 통합 테스트 켜기와 대상 주소 |
 
 ## 보안
@@ -414,6 +415,7 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 
 | 문서 | 내용 |
 |---|---|
+| [`docs/ai-audit/20261008-10000/README.md`](docs/ai-audit/20261008-10000/README.md) | 감감이 서로 다른 1만 질문의 실제 응답·수정 전후 비교·검증 범위 |
 | [`doce/JSP_IMPLEMENTATION.md`](doce/JSP_IMPLEMENTATION.md) | 실행 설정, API, 검증 범위 |
 | [`doce/GAME_ARCADE.md`](doce/GAME_ARCADE.md) | 게임 조작·상태·검증(다트, 룰렛, 스토리, 타로, 감귤 배구와 온라인·LAN 접속) |
 | [`doce/ROUTE_PLANNER.md`](doce/ROUTE_PLANNER.md) | 여행 루트 규칙과 상세 지도 |

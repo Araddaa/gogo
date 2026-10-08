@@ -1,0 +1,341 @@
+{
+  "checkedAt": "2026-10-08T02:51:52.925Z",
+  "base": "http://127.0.0.1:8080/gogo",
+  "readOnly": true,
+  "api": [
+    {
+      "message": "성심당 본점 영업시간 검색해줘",
+      "status": 200,
+      "elapsedMs": 2034,
+      "answer": {
+        "reply": "웹에서 찾은 자료의 발췌야. 출처와 검색 시점을 함께 확인해 줘. 지점이 다르거나 정보가 오래됐을 수 있고, 오늘의 영업 여부·메뉴·주차·접근성을 보장하는 답변은 아니야.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_RESULTS",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": {
+          "query": "성심당 본점 영업시간",
+          "provider": "네이버 공개 검색",
+          "searchedAt": "2026-10-08T02:51:54.976798200Z",
+          "cached": false,
+          "searchUrl": "https://search.naver.com/search.naver?query=%EC%84%B1%EC%8B%AC%EB%8B%B9+%EB%B3%B8%EC%A0%90+%EC%98%81%EC%97%85%EC%8B%9C%EA%B0%84",
+          "sources": [
+            {
+              "title": "성심당 본점",
+              "url": "https://map.naver.com/p/entry/place/11871325?lng=127.4273419&lat=36.3276671&placePath=%2Fhome&entry=plt&searchType=place",
+              "excerpt": "성심당 본점 베이커리 별점4.53리뷰 11.2만 중소벤처기업부 인증 백년가게 수줍은콩 내부 음식·음료 부추빵 팥빙수 튀김소보로 소금빵 외부 더보기 길찾기 거리뷰 공유"
+            },
+            {
+              "title": "빵소담; 소담 소담 빵소담 - 동네빵집 즐기는 사람들 카페 615만 인용 대전 성심당을 비롯한 대전 및 충청 지역 유명 베이커리의 생생한 시식 후기와 매장 방문 정보를 공유하는 공간 새 창 열림",
+              "url": "https://cafe.naver.com/thebbangs",
+              "excerpt": "푸드 주제 네이버 메이트 네이버 AI 생태계를 함께 만들어 나가는 크리에이터와 커뮤니티로, 매월 주제별로 업데이트 됩니다. 네이버 메이트 바로가기새 창 열림 빵소담; 소담 소담 빵소담 - 동네빵집 즐기는 사람들 카페 615만 인용 대전 성심당을 비롯한 대전 및 충청 지역 유명 베이커리의 생생한 시식 후기와 매장 방문 정보를 공유하는 공간 새 창 열림 몽몽 블로그 140만 인용 다양한 지역의 맛집과 음식점을 소개하는 블로그입니다. 새 창 열림 매아 블로그 298만 인용 매아의 very goooood luck 블로그는 여행, 맛집, 일상 생활 속 다양한 경험을 공유하는 블로그입니다. 새 창 열림 백잎클로버 블로그 40만 인용 백잎클로버의 1+2 이야기는 맛집, 여행, 일상 정보를 공유하는 블로그입니다. 새 창 열림 비비트래블 블로그 131만 인용 부산 지역을 중심으로 한 여행 정보 및 맛집 리뷰를 제공하는 블로그입니다. 새 창 열림 Ssong 블로그…"
+            },
+            {
+              "title": "새 창 열림",
+              "url": "https://m.naver.com/shorts?serviceType=MOMENT&mediaType=VOD&seedMediaId=291500A5357C9D7869E0411272A3DD611B90&recType=CLIP_PC&recId=%7B%22targetProfileId%22%3A%22tnqlstnsrl123%22%2C%22open%22%3Atrue%7D",
+              "excerpt": "새 창 열림 대전의 자랑 성심당 본점 딱 1시간 기다려 들어갔는데 너무 좁아서 빵... 새 창 열림"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "message": "출처는?",
+      "status": 200,
+      "elapsedMs": 8,
+      "answer": {
+        "reply": "웹에서 찾은 자료의 발췌야. 출처와 검색 시점을 함께 확인해 줘. 지점이 다르거나 정보가 오래됐을 수 있고, 오늘의 영업 여부·메뉴·주차·접근성을 보장하는 답변은 아니야.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_RESULTS",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": {
+          "query": "성심당 본점 영업시간",
+          "provider": "네이버 공개 검색",
+          "searchedAt": "2026-10-08T02:51:54.976798200Z",
+          "cached": true,
+          "searchUrl": "https://search.naver.com/search.naver?query=%EC%84%B1%EC%8B%AC%EB%8B%B9+%EB%B3%B8%EC%A0%90+%EC%98%81%EC%97%85%EC%8B%9C%EA%B0%84",
+          "sources": [
+            {
+              "title": "성심당 본점",
+              "url": "https://map.naver.com/p/entry/place/11871325?lng=127.4273419&lat=36.3276671&placePath=%2Fhome&entry=plt&searchType=place",
+              "excerpt": "성심당 본점 베이커리 별점4.53리뷰 11.2만 중소벤처기업부 인증 백년가게 수줍은콩 내부 음식·음료 부추빵 팥빙수 튀김소보로 소금빵 외부 더보기 길찾기 거리뷰 공유"
+            },
+            {
+              "title": "빵소담; 소담 소담 빵소담 - 동네빵집 즐기는 사람들 카페 615만 인용 대전 성심당을 비롯한 대전 및 충청 지역 유명 베이커리의 생생한 시식 후기와 매장 방문 정보를 공유하는 공간 새 창 열림",
+              "url": "https://cafe.naver.com/thebbangs",
+              "excerpt": "푸드 주제 네이버 메이트 네이버 AI 생태계를 함께 만들어 나가는 크리에이터와 커뮤니티로, 매월 주제별로 업데이트 됩니다. 네이버 메이트 바로가기새 창 열림 빵소담; 소담 소담 빵소담 - 동네빵집 즐기는 사람들 카페 615만 인용 대전 성심당을 비롯한 대전 및 충청 지역 유명 베이커리의 생생한 시식 후기와 매장 방문 정보를 공유하는 공간 새 창 열림 몽몽 블로그 140만 인용 다양한 지역의 맛집과 음식점을 소개하는 블로그입니다. 새 창 열림 매아 블로그 298만 인용 매아의 very goooood luck 블로그는 여행, 맛집, 일상 생활 속 다양한 경험을 공유하는 블로그입니다. 새 창 열림 백잎클로버 블로그 40만 인용 백잎클로버의 1+2 이야기는 맛집, 여행, 일상 정보를 공유하는 블로그입니다. 새 창 열림 비비트래블 블로그 131만 인용 부산 지역을 중심으로 한 여행 정보 및 맛집 리뷰를 제공하는 블로그입니다. 새 창 열림 Ssong 블로그…"
+            },
+            {
+              "title": "새 창 열림",
+              "url": "https://m.naver.com/shorts?serviceType=MOMENT&mediaType=VOD&seedMediaId=291500A5357C9D7869E0411272A3DD611B90&recType=CLIP_PC&recId=%7B%22targetProfileId%22%3A%22tnqlstnsrl123%22%2C%22open%22%3Atrue%7D",
+              "excerpt": "새 창 열림 대전의 자랑 성심당 본점 딱 1시간 기다려 들어갔는데 너무 좁아서 빵... 새 창 열림"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "message": "확실해?",
+      "status": 200,
+      "elapsedMs": 7,
+      "answer": {
+        "reply": "검색 결과의 발췌를 보여준 것이고, 최신 사실을 직접 확인하거나 보장한 답변은 아니야. 출처와 해당 장소의 공식 안내를 확인해 줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_EVIDENCE",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": null
+      }
+    },
+    {
+      "message": "그 가게 주차 괜찮아?",
+      "status": 200,
+      "elapsedMs": 1055,
+      "answer": {
+        "reply": "웹에서 찾은 자료의 발췌야. 출처와 검색 시점을 함께 확인해 줘. 지점이 다르거나 정보가 오래됐을 수 있고, 오늘의 영업 여부·메뉴·주차·접근성을 보장하는 답변은 아니야.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_RESULTS",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": {
+          "query": "성심당 본점 영업시간 주차 괜찮아?",
+          "provider": "네이버 공개 검색",
+          "searchedAt": "2026-10-08T02:51:56.049155600Z",
+          "cached": false,
+          "searchUrl": "https://search.naver.com/search.naver?query=%EC%84%B1%EC%8B%AC%EB%8B%B9+%EB%B3%B8%EC%A0%90+%EC%98%81%EC%97%85%EC%8B%9C%EA%B0%84+%EC%A3%BC%EC%B0%A8+%EA%B4%9C%EC%B0%AE%EC%95%84%3F",
+          "sources": [
+            {
+              "title": "새 창 열림",
+              "url": "https://in.naver.com/kangsy0203",
+              "excerpt": "새 창 열림 떵이새 창 열림 254만 인용 3주 전 Keep에 저장Keep에 바로가기새 창 열림 대전 성심당 DCC점 주차 웨이팅 빵 종류 총정리! 어디부터 가야 할까?새 창 열림 대전 성심당 DCC점 주차 웨이팅 빵 종류 총정리! 어디부터 가야 할까? 매번 본점만 가다가 처음으로 성심당 DCC점에 빵지순례 다녀왔는데요 처음 방문해 보니 은근 헷갈리는 게 많아서... 성심당 DCC점 주차부터 웨이팅, 빵 종류와 가격까지 총정리해서 전달드려볼게요 1. 위치 및 영업시간 위치 대전광역시 유성구 엑스포로 107 대전컨벤션센터 제1전시장 1층에 있는데요... 새 창 열림 새 창 열림 새 창 열림 새 창 열림 새 창 열림 새 창 열림46"
+            },
+            {
+              "title": "대전 성심당 DCC점 주차 웨이팅 빵 종류 총정리! 어디부터 가야 할까?새 창 열림",
+              "url": "https://blog.naver.com/kangsy0203/224416823504",
+              "excerpt": "대전 성심당 DCC점 주차 웨이팅 빵 종류 총정리! 어디부터 가야 할까?새 창 열림 대전 성심당 DCC점 주차 웨이팅 빵 종류 총정리! 어디부터 가야 할까? 매번 본점만 가다가 처음으로 성심당 DCC점에 빵지순례 다녀왔는데요 처음 방문해 보니 은근 헷갈리는 게 많아서... 성심당 DCC점 주차부터 웨이팅, 빵 종류와 가격까지 총정리해서 전달드려볼게요 1. 위치 및 영업시간 위치 대전광역시 유성구 엑스포로 107 대전컨벤션센터 제1전시장 1층에 있는데요... 새 창 열림"
+            },
+            {
+              "title": "리윤 blog.naver.com›leeyooning 새 창 열림",
+              "url": "https://blog.naver.com/leeyooning/224391875639",
+              "excerpt": "리윤 blog.naver.com›leeyooning 새 창 열림 Keep에 저장Keep에 바로가기새 창 열림 새 창 열림 대전 성심당 본점 주차장 2시간 무료 주차 위치 \"여기\"새 창 열림 2026.08.27.5개의 주차장 장단점까지 싹~~다 적어놨음 대전 성심당 본점 주차장 2시간 무료 주차 꿀팁 글&사진::@리윤 1. 성심당 본점 주차장 5곳 성심당 본점 무료 주차장은 ✔️ 총 5곳이 있다!... 문화원 주차장은 유인 운영이라서 안내해주는 분이 있어서 편하지만, ✔️ 밤 9시까지만 영업하고 무료 주차 지원 시간 넘기면, 1시간에 6천원!!! 주차비 은근 비싸니깐 주말 대기줄... 새 창 열림"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "message": "대전 성심당 본점 주소 알려줘",
+      "status": 200,
+      "elapsedMs": 1282,
+      "answer": {
+        "reply": "웹에서 찾은 자료의 발췌야. 출처와 검색 시점을 함께 확인해 줘. 지점이 다르거나 정보가 오래됐을 수 있고, 오늘의 영업 여부·메뉴·주차·접근성을 보장하는 답변은 아니야.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_RESULTS",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": {
+          "query": "대전 성심당 본점 주소",
+          "provider": "네이버 공개 검색",
+          "searchedAt": "2026-10-08T02:51:57.331406600Z",
+          "cached": false,
+          "searchUrl": "https://search.naver.com/search.naver?query=%EB%8C%80%EC%A0%84+%EC%84%B1%EC%8B%AC%EB%8B%B9+%EB%B3%B8%EC%A0%90+%EC%A3%BC%EC%86%8C",
+          "sources": [
+            {
+              "title": "성심당 본점 더보기",
+              "url": "https://map.naver.com/p/entry/place/11871325?lng=127.4273419&lat=36.3276671&placePath=%2F&entry=plt&searchType=place",
+              "excerpt": "성심당 본점 베이커리 별점4.53리뷰 11.2만 중소벤처기업부 인증 백년가게 수줍은콩 내부 음식·음료 부추빵 팥빙수 튀김소보로 소금빵 외부 더보기 길찾기 거리뷰 공유 주소 대전 중구 대종로480번길 15 지도 영업시간 영업 중22:00에 영업 종료22시 0분에 영업 종료10/12 휴무 펼쳐보기 - 한가족운동회로 인해 10월 12일은 휴무로 운영됩니다. 접기 전화번호 1588-8069 메뉴16 튀김소보로 1,700원 판타롱부추빵 2,000원 전설의 팥빙수 7,000원 튀소구마 1,700원 메뉴더보기 성심당 본점 더보기"
+            },
+            {
+              "title": "커닝 은행점 성심당 근처 케이크 맛집 카페중구 은행동 영업 중리뷰 449",
+              "url": "https://ader.naver.com/v1/r4HYgb1QAOpihHi5fsIcDOJ0eqrBnIefmvzSi_BkADL1DHkO_vKyy41OwE9rTn8fi4mzLoTBR4Tlql2GC7yK7DNPrdv9VLB9nnnxRih3fAgdhLw5kJ6wi76qzH6q6s4UDk-au9CS2IVQuKZGXWC2JqzihZZz9TPLevUoeVIWflPMujo2PbGsPWwsMBElG1ZBMMTshM6tgDcMW859InK1SMt-i4GNZsWyzC3EJjckdqQ=?fu=https%3A%2F%2Fmap.naver.com%2Fp%2Fentry%2Fplace%2F2046225562%3FplacePath%3D%252F%26entry%3Drbp%26searchType%3Dplace%26n_ad_group_type%3D10%26n_query%3D%25EB%258C%2580%25EC%25A0%2584%25EC%2584%25B1%25EC%258B%25AC%25EB%258B%25B9%25EB%25B3%25B8%25EC%25A0%2590%25EC%25A3%25BC%25EC%2586%258C&clid=recomm_list",
+              "excerpt": "이 장소와 비슷한 카페 섹션 내용 보기 커닝 은행점 성심당 근처 케이크 맛집 카페중구 은행동 영업 중리뷰 449 광고 성심당 케익부띠끄 베이커리중구 은행동 영업 중리뷰 5.9만 콜드버터베이크샵 본점 베이커리중구 대흥동 곧 영업 시작리뷰 6,611 커닝 대흥점 대전 최고의 디저트&커피 맛집 카페,디저트중구 대흥동 영업 중리뷰 3,120 광고 로로네베이커리 베이커리중구 대흥동 영업 중리뷰 1,105 성심당 시루케익 전문점 베이커리중구 은행동 영업 중리뷰 2,435 주디마리 대전은행점 성심당 근처 귀여운 디저트카페 카페,디저트중구 은행동 곧 영업 시작리뷰 1,383 광고 파이가든 빵한모금 2호점 베이커리중구 대흥동 영업 중리뷰 1,003 로쏘 베이커리중구 은행동 리뷰 2.6만 플레이스 플러스 디버전 카페,디저트중구 은행동 영업 중리뷰 504 광고 몽심 대흥점 베이커리중구 대흥동 영업 중리뷰 2,087 플레이스 플러스 뮤제 베이커리 베이커리중구 대흥동 …"
+            },
+            {
+              "title": "새 창 열림",
+              "url": "https://m.naver.com/shorts?serviceType=MOMENT&mediaType=VOD&seedMediaId=CA4B0037CE863DE1E6442D8832651EB5149E&recType=CLIP_PC&recId=%7B%22targetProfileId%22%3A%22F6GU3kER-3KBAC0FXpvN%22%2C%22open%22%3Atrue%7D",
+              "excerpt": "새 창 열림 정보 ○ 주소 - 대전광역시 중구... 15 #성심당본점#대전빵집맛집... 새 창 열림"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "message": "대전 감감없는가게zz830741 검색해줘",
+      "status": 200,
+      "elapsedMs": 542,
+      "answer": {
+        "reply": "질문과 관련된 검색 자료를 확인하지 못했어. 가게 이름과 지역을 더 정확히 알려주거나 아래 검색 링크를 열어줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_EMPTY",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": {
+          "query": "대전 감감없는가게zz830741",
+          "provider": "네이버 공개 검색",
+          "searchedAt": "2026-10-08T02:51:57.869198100Z",
+          "cached": false,
+          "searchUrl": "https://search.naver.com/search.naver?query=%EB%8C%80%EC%A0%84+%EA%B0%90%EA%B0%90%EC%97%86%EB%8A%94%EA%B0%80%EA%B2%8Czz830741",
+          "sources": []
+        }
+      }
+    },
+    {
+      "message": "private@example.invalid 인터넷 검색해줘",
+      "status": 200,
+      "elapsedMs": 5,
+      "answer": {
+        "reply": "개인정보나 비밀정보가 들어 있는 질문은 외부 검색으로 보내지 않을게. 장소 이름과 궁금한 점만 다시 알려줘.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_PRIVATE",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": null
+      }
+    },
+    {
+      "message": "성심당 영업시간 알려줘 검색하지마",
+      "status": 200,
+      "elapsedMs": 5,
+      "answer": {
+        "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+        "recommendations": [],
+        "postprocessing": "none",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": null
+      }
+    },
+    {
+      "message": "CSRF header omitted",
+      "status": 403
+    },
+    {
+      "message": "241 characters",
+      "status": 400
+    },
+    {
+      "message": "그곳 영업시간 검색해줘",
+      "status": 200,
+      "elapsedMs": 4,
+      "answer": {
+        "reply": "어느 가게나 장소인지 이름과 지역을 알려줘. 대상을 정한 뒤 검색할게.",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "WEB_SEARCH_NEEDS_PLACE",
+        "recommendations": [],
+        "postprocessing": "source-excerpts",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": null
+      }
+    },
+    {
+      "message": "부산 박물관 한 곳 추천해줘",
+      "status": 200,
+      "elapsedMs": 60011,
+      "answer": {
+        "reply": "지금은 기본 안내로 도와줄게! 여행 조건을 고르고 게임 한 판으로 여행 후보를 찾아볼까?",
+        "generationMode": "RULES",
+        "modelVersion": "none",
+        "fallbackReason": "MODEL_UNAVAILABLE",
+        "recommendations": [],
+        "postprocessing": "none",
+        "noteSummary": null,
+        "notePlaces": [],
+        "webSearch": null
+      }
+    }
+  ],
+  "browser": [
+    {
+      "name": "live API search, relevant sources and cache",
+      "passed": true,
+      "sourceCount": 3
+    },
+    {
+      "name": "follow-up question resolves previous business",
+      "passed": true,
+      "query": "성심당 본점 영업시간 주차 괜찮아?"
+    },
+    {
+      "name": "automatic business lookup without explicit search instruction",
+      "passed": true,
+      "sourceCount": 3
+    },
+    {
+      "name": "nonexistent business stays empty without invented facts",
+      "passed": true
+    },
+    {
+      "name": "sensitive input and declined search stay local",
+      "passed": true
+    },
+    {
+      "name": "real HTTP CSRF and input validation",
+      "passed": true
+    },
+    {
+      "name": "desktop real chat rendering, sources and follow-up",
+      "passed": true,
+      "sourceCount": 3,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "name": "mobile real chat rendering, sources and follow-up",
+      "passed": true,
+      "sourceCount": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "real nonexistent-result UI preserves retry draft and search fallback",
+      "passed": true
+    },
+    {
+      "name": "isolated hostile HTML and provider failure UI",
+      "passed": true
+    }
+  ],
+  "failures": [
+    {
+      "name": "local model and real DB recommendation still work",
+      "error": "Expected values to be strictly equal:\n\n'RULES' !== 'MODEL'\n"
+    }
+  ],
+  "limitations": [
+    "Home catalog API is deliberately blocked during browser checks because its GET runs DB initialization. Chat and session responses are real, without mocks.",
+    "Timeout and CAPTCHA branches are tested with isolated browser routing; live provider failure is not induced.",
+    "No login credentials, DB writes, or account mutations are used."
+  ],
+  "passed": false
+}

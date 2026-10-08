@@ -28,6 +28,9 @@ public final class MascotNoteSummary {
     }
     public MascotSlmService.Reply answer(String message,JsonObject body,HttpSession session){
         String text=compact(message);boolean explicit="NOTE_SUMMARY".equals(Json.string(body,"action",""));
+        // Accessibility wishes plus "요약" describe the user's trip, not stored
+        // visitor reports. Explicit note requests and selected-place actions keep priority.
+        if(!explicit&&text.matches(".*(?:조건|취향).*(?:정리|요약).*")&&!text.matches(".*(?:주의노트|주의사항|방문전|가기전|실패담|후기).*"))return null;
         if(!explicit&&text.matches(".*(?:주의사항|주의노트|요약).*(?:하지마|하지말|말고).*")){
             synchronized(session){session.removeAttribute(PENDING);session.removeAttribute(LAST);}return null;
         }
@@ -53,6 +56,7 @@ public final class MascotNoteSummary {
                 .split("주의사항|주의할|조심할|방문\\s*전|가기\\s*전|실패담|불편\\s*사항|주의노트|주차|계단|대기시간",2)[0].strip()
                 .replaceFirst("(?:에\\s*)?(?:가려고|갈건데|갈\\s*건데|가는데|갈때|갈\\s*때|방문할건데|방문할\\s*건데)[, ]*$","").strip()
                 .replaceFirst("(?:에서|에는|에|의|은|는)[, ]*$","").strip();
+            if(compact(query).matches("(?:그중한곳|그중한장소|방금추천한곳|방금추천한장소|아까추천한곳|아까추천한장소)"))query="추천한곳";
             if(Set.of("","여기","거기","그곳","이곳","여행","방문","방문하기","그럼","추천한곳","추천한 곳").contains(query)){
                 Object last;Object recommended;
                 synchronized(session){last=session.getAttribute(LAST);recommended=session.getAttribute("mascotLastPlaces");}
@@ -68,7 +72,8 @@ public final class MascotNoteSummary {
             }
             if(query.length()<2||query.length()>80)return choose(session,List.of());
             var found=notes.searchPlaces(query);
-            var exact=found.stream().filter(p->compact((String)p.get("name")).equals(compact(query))).toList();
+            final String lookup=query;
+            var exact=found.stream().filter(p->compact((String)p.get("name")).equals(compact(lookup))).toList();
             if(exact.size()==1)return summarize(((Number)exact.get(0).get("placeId")).longValue(),session);
             if(exact.size()>1)return choose(session,exact.stream().limit(5).map(MascotNoteSummary::option).toList());
             if(found.isEmpty()){

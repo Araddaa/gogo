@@ -26,7 +26,7 @@ CHAT: 인사, 감사, 감정, 자기소개, 게임·사이트 사용법, 캐릭�
 PLAN_SYSTEM = '''Extract conditions for this confirmed Korean travel recommendation request. Return only the complete JSON object with action RECOMMEND.
 Input has currentMessage and earlierUserMessages (oldest first). Use only these user messages. Retain earlier USER conditions for follow-ups, applying newer corrections. Never invent a region or menu.
 Missing region or theme MUST be the literal empty JSON string "", never "지역", "어디", "없음" or "none". A request without any conditions is {"action":"RECOMMEND","region":"","theme":"","kind":"PLACE","query":"","excludedThemes":[],"excludedRegions":[]}.
-Theme mapping: NATURE 자연/숲, CITY 도시, SEA 바다/바닷가/해변, FOOD 음식, CAFE 카페, CULTURE 박물관/문화, ACTIVITY 활동, RELAX 휴식.
+Theme mapping: NATURE 자연/숲, CITY 도시, SEA 바다/바닷가/해변, FOOD 음식, CAFE 카페, CULTURE 박물관/문화/역사/유적, ACTIVITY 활동, RELAX 휴식.
 음식점/식당/레스토랑/맛집/먹을 곳 means kind RESTAURANT and theme FOOD. 카페 means kind CAFE and theme CAFE. Otherwise kind PLACE.
 Disliked or removed themes MUST be listed in excludedThemes, never as the desired theme. Disliked or removed regions MUST be listed in excludedRegions. Do not omit negative preferences. A removed theme is NOT a removed region: changing 바다 to 숲 keeps the user's region and leaves excludedRegions empty unless they explicitly reject a region.
 query is empty unless the user explicitly requests a particular menu or place name. A category such as 음식점 is not a query.
@@ -119,7 +119,9 @@ def ground_plan(value,message,history,saved_state=None):
         value['excludedRegions']=state.get('제외지역',[])
         value['excludedThemes']=sorted(excluded)
         value['theme']=next((THEME_CODES[t] for t in reversed(state.get('선호',[])) if t in THEME_CODES),'')
-        explicit_query=value['query'] if value['query'] and value['query'] in message else ''
+        # A query is a short menu or place name; a copied sentence ("오늘 저녁 메뉴 추천해줘.") is not one.
+        query=value['query'].strip()
+        explicit_query=query if query and query in message and len(query)<=12 and not re.search(r'\s|추천|알려|해줘|메뉴|[.?!]',query) else ''
         value['kind']=value['kind'] if explicit_query else state.get('종류',value['kind'])
         value['query']=state.get('검색어',explicit_query)
         if value['kind']=='RESTAURANT':value['theme']='FOOD'
@@ -176,6 +178,11 @@ def llama_complete(task,context,profile=None):
         schema={'type':'object','properties':properties,'required':list(properties),'additionalProperties':False};system=SELECT_SYSTEM
     value=backend_complete(endpoint,task,system,json.dumps(selection_context(context),ensure_ascii=False,separators=(',',':')),schema,200)
     return value,profile['modelVersion']
+
+
+def chat_lora(profile):
+    """llama-server applies only the adapters named per request: chat uses the chat adapter (id 1) when the profile has one."""
+    return {'id':1 if profile.get('chatAdapter') else 0,'scale':1}
 
 
 def local_profile():

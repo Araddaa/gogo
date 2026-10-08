@@ -8,6 +8,16 @@
         if (text !== undefined) element.textContent = text;
         return element;
     }
+    function externalLink(url, text, search = false) {
+        try {
+            const parsed = new URL(url);
+            if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.port ||
+                !parsed.hostname.includes('.') || parsed.hostname.includes(':') || /^[\d.]+$/.test(parsed.hostname) || parsed.hostname.endsWith('.local') ||
+                (search && (parsed.origin !== 'https://search.naver.com' || parsed.pathname !== '/search.naver'))) return null;
+            const link = node('a', 'gm-chat-web-link', text); link.href = parsed.href;
+            link.target = '_blank'; link.rel = 'noopener noreferrer'; return link;
+        } catch { return null; }
+    }
     const panel = node('section', 'gm-chat-panel'); panel.id = 'gm-chat'; panel.hidden = true;
     panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', '감감과 여행 이야기');
     const header = node('div', 'gm-chat-header'), title = node('h2', '', '감감과 여행 이야기');
@@ -83,6 +93,7 @@
                 if(!Number.isSafeInteger(place.placeId)||typeof place.name!=='string'||typeof place.reason!=='string')throw new Error('추천 장소 정보를 확인할 수 없어요.');
             }
             if(['BUSY','QUEUE_FULL','MODEL_UNAVAILABLE','MODEL_REPLY_REJECTED','PLACE_DATABASE_UNAVAILABLE','NOTE_DATABASE_UNAVAILABLE'].includes(result.fallbackReason))throw new Error(result.reply);
+            if(['WEB_SEARCH_BUSY','WEB_SEARCH_LIMIT'].includes(result.fallbackReason))throw new Error(result.reply);
             const turn=append(result.reply, 'assistant');
             for(const place of suggestions){
                 const card=node('p','gm-chat-place');card.dataset.placeId=String(place.placeId);
@@ -104,16 +115,32 @@
                     link.href=context+'/travel-notes/view?id='+encodeURIComponent(source.postId);card.append(link);turn.append(card);
                 }
             }
+            const web=result.webSearch;
+            if(web) {
+                const date=new Date(web.searchedAt);
+                const when=Number.isNaN(date.getTime())?'시점 확인 불가':date.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+                turn.append(node('p','gm-chat-web-meta',`${web.provider} · 검색 시점 ${when} (한국 시간)${web.cached?' · 저장된 검색 결과':''}`));
+                for(const source of (Array.isArray(web.sources)?web.sources.slice(0,3):[])) {
+                    const link=externalLink(source.url,source.title);
+                    if(!link)continue;
+                    const card=node('section','gm-chat-web-source');
+                    card.append(link,node('small','gm-chat-web-domain',new URL(source.url).hostname),node('p','',source.excerpt));turn.append(card);
+                }
+                const searchLink=externalLink(web.searchUrl,'네이버에서 직접 검색하기',true);
+                if(searchLink)turn.append(searchLink);
+            }
             feed.scrollTop=feed.scrollHeight;
             const checked = typeof result.postprocessing === 'string' && result.postprocessing.includes('checked');
-            status.textContent = result.fallbackReason === 'VERIFIED_NOTE_SUMMARY' ? (summary?.sampledPosts===0 ? '이 여행지의 공개 주의노트가 아직 없어요.' : '공개 주의노트의 태그와 원문 발췌를 정리했어요. 최신 사실의 확인 결과는 아니에요.') :
+            status.textContent = result.fallbackReason?.startsWith('WEB_SEARCH_') ? (result.fallbackReason==='WEB_SEARCH_RESULTS'?'웹 검색 자료의 발췌예요. 최신 정보는 출처에서 확인해 주세요.':result.reply) :
+                result.fallbackReason === 'VERIFIED_NOTE_SUMMARY' ? (summary?.sampledPosts===0 ? '이 여행지의 공개 주의노트가 아직 없어요.' : '공개 주의노트의 태그와 원문 발췌를 정리했어요. 최신 사실의 확인 결과는 아니에요.') :
                 result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
                 result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 로컬 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
-            if (result.generationMode === 'MODEL' || ['UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'].includes(result.fallbackReason)) {
+            if (result.generationMode === 'MODEL' || ['WEB_SEARCH_RESULTS','UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'].includes(result.fallbackReason)) {
                 const answerContext=(result.reply+suggestions.map(place=>`\n${place.name}: ${place.reason}`).join('')).slice(0,361);
                 history = [...history, { role: 'user', content: question }, { role: 'assistant', content: answerContext }].slice(-6);
             }
-            input.value = ''; noteRequest=null;
+            if(!result.fallbackReason?.startsWith('WEB_SEARCH_')||result.fallbackReason==='WEB_SEARCH_RESULTS')input.value = '';
+            noteRequest=null;
         } catch (error) {
             questionTurn.remove(); // The preserved draft can be retried without duplicate unanswered turns.
             status.textContent = error.name === 'AbortError' ? '대화를 잠시 멈췄어요. 다시 물어봐 주세요.' : error.message;

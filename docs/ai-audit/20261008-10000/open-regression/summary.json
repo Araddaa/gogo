@@ -1,0 +1,24 @@
+{
+  "collected": 100,
+  "uniqueQuestions": 100,
+  "categories": {
+    "open-dialogue": 100
+  },
+  "modes": {
+    "RULES": 76,
+    "MODEL": 24
+  },
+  "fallbacks": {
+    "CONVERSATION_GUIDANCE": 76,
+    "none": 24
+  },
+  "statuses": {
+    "200": 100
+  },
+  "contractFlaggedRows": 0,
+  "flags": {},
+  "medianSeconds": 0.016,
+  "p95Seconds": 5.531,
+  "maxSeconds": 8.0,
+  "note": "Real sequential HTTP requests; synthetic inputs. Rules != model generation. Contract flags require review, not semantic grades."
+}

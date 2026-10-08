@@ -16,7 +16,7 @@ function setup(respond,pathname='/gogo/'){
   const elements=[],requests=[],events={};
   const document={body:new Element(),currentScript:{dataset:{context:'/gogo'}},getElementById:()=>null,querySelector:()=>null,
     createElement(){const element=new Element();elements.push(element);return element;},addEventListener(name,fn){events[name]=fn;},dispatchEvent(){}};
-  vm.runInNewContext(source,{document,location:{pathname,hash:''},AbortController,CustomEvent:class{},addEventListener(){},setTimeout:()=>1,clearTimeout(){},
+  vm.runInNewContext(source,{document,location:{pathname,hash:''},URL,AbortController,CustomEvent:class{},addEventListener(){},setTimeout:()=>1,clearTimeout(){},
     fetch:async(url,options)=>url.endsWith('/api/session')?{ok:true,json:async()=>({csrfToken:'test'})}:(requests.push(JSON.parse(options.body)),respond(options))});
   const find=name=>elements.find(e=>e.className===name);
   return {elements,events,input:find('gm-chat-input'),send:find('gm-chat-send'),feed:find('gm-chat-feed'),status:find('gm-chat-status'),requests,
@@ -81,4 +81,33 @@ test('note database failure preserves retry draft',async()=>{
 test('empty notes do not claim that source excerpts were summarized',async()=>{
   const env=setup(async()=>answer({generationMode:'RULES',fallbackReason:'VERIFIED_NOTE_SUMMARY',noteSummary:{placeName:'경복궁',region:'서울',sampledPosts:0,topics:[],sources:[]}}));
   env.input.value='경복궁 주의사항';await env.submit();assert.equal(env.status.textContent,'이 여행지의 공개 주의노트가 아직 없어요.');
+});
+
+const webData={provider:'네이버 공개 검색',query:'성심당',searchedAt:'2026-10-08T02:00:00Z',cached:true,
+  searchUrl:'https://search.naver.com/search.naver?query=%EC%84%B1%EC%8B%AC%EB%8B%B9',
+  sources:[{title:'<img onerror=evil()> 성심당',url:'https://example.org/place',excerpt:'<script>evil()</script> 원문 발췌'}]};
+test('web excerpts render as text with safe external links and labelled original search time',async()=>{
+  const env=setup(async()=>answer({generationMode:'RULES',fallbackReason:'WEB_SEARCH_RESULTS',webSearch:webData}));
+  env.input.value='성심당 검색해줘';await env.submit();
+  assert.ok(env.elements.some(e=>e.textContent===webData.sources[0].excerpt));
+  const link=env.elements.find(e=>e.className==='gm-chat-web-link');assert.equal(link.href,'https://example.org/place');assert.equal(link.target,'_blank');assert.equal(link.rel,'noopener noreferrer');
+  assert.ok(env.elements.some(e=>e.className==='gm-chat-web-meta'&&e.textContent.includes('한국 시간')&&e.textContent.includes('저장된 검색 결과')));
+  assert.ok(env.elements.every(e=>e.innerHTML===undefined));assert.match(env.status.textContent,/웹 검색 자료/);
+  env.input.value='거기 주차 괜찮아?';await env.submit();assert.equal(env.requests[1].history.length,2);
+});
+test('unsafe web links are excluded while an allowed search fallback remains visible',async()=>{
+  const env=setup(async()=>answer({generationMode:'RULES',fallbackReason:'WEB_SEARCH_RESULTS',webSearch:{...webData,sources:[
+    {title:'evil',url:'javascript:alert(1)',excerpt:'evil'}, {title:'private',url:'http://127.0.0.1/a',excerpt:'private'},
+    {title:'credentials',url:'https://user:secret@example.org/',excerpt:'secret'}]}}));
+  env.input.value='검색해줘';await env.submit();
+  assert.equal(env.elements.filter(e=>e.className==='gm-chat-web-source').length,0);
+  assert.equal(env.elements.filter(e=>e.className==='gm-chat-web-link').length,1);
+});
+test('blocked empty or unavailable search keeps a retry draft and direct search link without claiming success',async()=>{
+  for(const reason of ['WEB_SEARCH_BLOCKED','WEB_SEARCH_EMPTY','WEB_SEARCH_UNAVAILABLE']) {
+    const env=setup(async()=>answer({generationMode:'RULES',fallbackReason:reason,reply:'검색하지 못했어.',webSearch:{...webData,sources:[]}}));
+    env.input.value='성심당 검색해줘';await env.submit();assert.equal(env.input.value,'성심당 검색해줘');
+    assert.equal(env.elements.filter(e=>e.className==='gm-chat-web-link').length,1);assert.equal(env.status.textContent,'검색하지 못했어.');
+    await env.submit();assert.equal(env.requests[1].history.length,0);
+  }
 });

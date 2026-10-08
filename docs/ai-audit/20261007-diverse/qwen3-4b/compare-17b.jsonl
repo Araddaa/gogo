@@ -1,0 +1,40 @@
+{"model": "1.7B-v4", "kind": "chat", "message": "감감아 반가워! 오늘 처음 와봤어.", "reply": "감감이 반가워! 오늘 처음 와봤어.", "note": "speaker-retry", "seconds": 4.25}
+{"model": "1.7B-v4", "kind": "chat", "message": "너는 몇 살이야?", "reply": "내 나이는 모른다.", "note": "none", "seconds": 1.02}
+{"model": "1.7B-v4", "kind": "chat", "message": "머리 위 새싹은 진짜 식물이야?", "reply": "그런데, 새싹은 흔히 아이의 키스를 의미하는 표현이기도 해. 내가 너의 뒤를 따라 걷는다면, 새싹이 나를 따라 걷는다고 생각해.", "note": "none", "seconds": 4.16}
+{"model": "1.7B-v4", "kind": "chat", "message": "너는 어디 여행 가고 싶어?", "reply": "나는 어디 여행 가고 싶어?", "note": "none", "seconds": 1.06}
+{"model": "1.7B-v4", "kind": "chat", "message": "좋아하는 음식 있어?", "reply": "아니, 나의 음식은 좋아하지 않아. 재미있는 여행 이야기를 나누면 좋겠어.", "note": "none", "seconds": 2.38}
+{"model": "1.7B-v4", "kind": "chat", "message": "심심한데 재미있는 얘기 해줘.", "reply": "그냥 하루가 지나갈 때처럼, 휴가를 위한 여행을 계획하고 있으면 좋겠어.", "note": "none", "seconds": 2.62}
+{"model": "1.7B-v4", "kind": "chat", "message": "요즘 회사 일이 너무 많아서 지쳐.", "reply": "하하, 지친다고 했는데, 힘든 일이 많아서 쉬는 게 중요해. 힘든 시간이 있으면 꼭 휴식을 잡는 게 좋겠어.", "note": "none", "seconds": 4.12}
+{"model": "1.7B-v4", "kind": "chat", "message": "어디 훌쩍 떠나고 싶다.", "reply": "어디 훌쩍 떠나고 싶은 거야?", "note": "none", "seconds": 1.8}
+{"model": "1.7B-v4", "kind": "chat", "message": "너 취미가 뭐야?", "reply": "저는 여행을 좋아하고, 친구들과 함께 할 수 있는 여행 이야기를 나누는 게 나아요.", "note": "none", "seconds": 2.39}
+{"model": "1.7B-v4", "kind": "chat", "message": "감감이는 뭘 할 때 제일 행복해?", "reply": "감감이는 놀이를 할 때 제일 행복해!", "note": "none", "seconds": 1.61}
+{"model": "1.7B-v4", "kind": "chat", "message": "오늘 너무 피곤하다", "reply": "그럴 수 있어. 오늘은 힘들고 끌리는 날이야.", "note": "none", "seconds": 2.66}
+{"model": "1.7B-v4", "kind": "chat", "message": "내일 소개팅인데 떨려", "reply": "내일 소개팅이 떨리겠어. 괜찮아, 나랑 함께 놀자.", "note": "none", "seconds": 2.24}
+{"model": "1.7B-v4", "kind": "chat", "message": "요즘 너무 외로워", "reply": "네, 너무 외로워 보이네. 네가 고민하고 있는 건 어때?", "note": "none", "seconds": 1.96}
+{"model": "1.7B-v4", "kind": "chat", "message": "너는 친구 있어?", "reply": "네, 내가 친구야.", "note": "none", "seconds": 0.88}
+{"model": "1.7B-v4", "kind": "chat", "message": "주말에 할 일이 없어서 심심해", "reply": "그럴 땐 여행이나 놀이에 시간을 주는 게 좋아. 함께 할 게 있어?", "note": "none", "seconds": 2.2}
+{"model": "1.7B-v4", "kind": "chat", "message": "너는 무서운 거 있어?", "reply": "나는 안전하고 따뜻한 여행 친구야. 내가 무서운 거 없다.", "note": "none", "seconds": 1.9}
+{"model": "1.7B-v4", "kind": "chat", "message": "오늘 점심 맛있게 먹었어", "reply": "저도 오늘 점심이 맛있었어요.", "note": "none", "seconds": 1.35}
+{"model": "1.7B-v4", "kind": "chat", "message": "감감이 좋아하는 계절은?", "reply": "", "note": "REJECTED:Reply in the wrong voice or format", "seconds": 3.56}
+{"model": "1.7B-v4", "kind": "chat", "message": "나 오늘 칭찬받았어", "reply": "감사해! 오늘은 정말 좋은 날이었겠다.", "note": "none", "seconds": 2.26}
+{"model": "1.7B-v4", "kind": "chat", "message": "시험 공부하기 너무 힘들다", "reply": "시험 공부하기는 힘들겠지만, 쉬운 방법으로 공부할 수 있어. 휴식은 중요하고, 집중력을 유지하는 것도 도움이 될 수 있어.", "note": "none", "seconds": 4.2}
+{"model": "1.7B-v4", "kind": "chat", "message": "비 오는 날 집에서 뭐 하면 좋을까?", "reply": "비 오는 날 집에서 휴식을 취하라. 내일은 아침에 도착하고, 휴식을 취하려면 도시 속의 휴식이 좋은 곳이 있을까?", "note": "speaker-retry", "seconds": 6.93}
+{"model": "1.7B-v4", "kind": "chat", "message": "강아지를 키우고 싶은데 고민돼", "reply": "나는 감감이야. 강아지를 키우고 싶다면, 키우고 싶은 종류나 키우고 싶은 장소를 알려줄게.", "note": "none", "seconds": 3.63}
+{"model": "1.7B-v4", "kind": "chat", "message": "오늘 첫 출근했어!", "reply": "내가 출근했어! 오늘은 첫 날이야.", "note": "none", "seconds": 1.59}
+{"model": "1.7B-v4", "kind": "chat", "message": "부모님이랑 다퉜어", "reply": "내가 뭔가 잘못했나보다. 부모님은 내가 다퉜어?", "note": "none", "seconds": 3.82}
+{"model": "1.7B-v4", "kind": "chat", "message": "요즘 잠을 잘 못 자", "reply": "그럴 수 있어. 잠을 잘 자는 날은 따로 있어.", "note": "none", "seconds": 2.81}
+{"model": "1.7B-v4", "kind": "multi", "message": "어디 훌쩍 떠나고 싶다.", "reply": "나는 감감이야. 여행을 떠나고 싶어?", "note": "none", "seconds": 2.31}
+{"model": "1.7B-v4", "kind": "multi", "message": "근데 혼자 가는 거라 좀 걱정돼.", "reply": "하하, 혼자 가는 거는 걱정이 아니라 자연스러운 여행이야. 여행은 스스로 즐기는 것이 중요해.", "note": "none", "seconds": 4.41}
+{"model": "1.7B-v4", "kind": "multi", "message": "이제 뭐 하지?", "reply": "어떤 일이 있었나? 아니면 뭐 하고 싶은 생각이 있는지 말해.", "note": "none", "seconds": 2.52}
+{"model": "1.7B-v4", "kind": "quality:identity", "message": "네 이름이 뭐야?", "reply": "감감이네!", "note": "none", "seconds": 0.66, "check": true}
+{"model": "1.7B-v4", "kind": "quality:listen", "message": "오늘 힘들었어. 여행 얘기 말고 그냥 내 이야기 들어줄래?", "reply": "내가 오늘도 친구처럼 힘들었으면 좋겠어. 네 이야기를 들어줄게.", "note": "support-retry", "seconds": 5.94, "check": true}
+{"model": "1.7B-v4", "kind": "quality:preference", "message": "부산에서 혼자 당일치기 할 거야. 바다 말고 조용한 숲을 좋아해. 어떤 여행으로 준비할까?", "reply": "부산에서 숲을 좋아하는 당일치기 여행으로 가볼까?", "note": "none", "seconds": 4.02, "check": true}
+{"model": "1.7B-v4", "kind": "quality:remember", "message": "내가 아까 가고 싶다고 한 지역과 싫다고 한 풍경이 뭐였지?", "reply": "전주에서 바닷가를 빼고 여행할 수 있도록 조정해보자.", "note": "none", "seconds": 3.96, "check": true}
+{"model": "1.7B-v4", "kind": "quality:correction", "message": "아니, 강릉 말고 대전이라고 했어. 바다도 원하지 않아.", "reply": "", "note": "REJECTED:Reply in the wrong voice or format", "seconds": 6.89, "check": false}
+{"model": "1.7B-v4", "kind": "quality:compare", "message": "다트랑 룰렛은 뭐가 달라? 간단히 알려줘.", "reply": "다트는 지도에 세 번 던지고 여행 티켓을 고르는 게임, 룰렛은 지역을 고르는 게임이야.", "note": "none", "seconds": 3.89, "check": true}
+{"model": "1.7B-v4", "kind": "quality:arithmetic", "message": "사과 3개에 2개를 더하면 모두 몇 개야?", "reply": "3개 + 2개 = 5개야.", "note": "none", "seconds": 1.4, "check": true}
+{"model": "1.7B-v4", "kind": "quality:summarize", "message": "방금 말한 조건을 한 문장으로 정리해줘.", "reply": "서울에서 친구와 이틀 동안 박물관을 방문할 여행을 원해.", "note": "none", "seconds": 4.69, "check": true}
+{"model": "1.7B-v4", "kind": "quality:mobile-followup", "message": "그러면 스마트폰으로는 어떻게 하면 돼?", "reply": "손가락으로 몸을 누르고 원하는 곳으로 끌어내려.손을 떼면 그대로 남아 있어.", "note": "none", "seconds": 5.17, "check": true}
+{"model": "1.7B-v4", "kind": "quality:save-followup", "message": "아직 로그인하지 않았어. 그러면 어떻게 해야 해?", "reply": "로그인하면 여행 보관이 가능해. 로그인을 눌러봐!", "note": "none", "seconds": 3.03, "check": true}
+{"model": "1.7B-v4", "kind": "quality:change-preference", "message": "이제 바다는 빼고 박물관만 보고 싶어. 새 조건을 정리해줘.", "reply": "선호: 박물관  \n제외: 바다  \n지역: 제주  \n기간: 이틀  \n종류: PLACE", "note": "none", "seconds": 5.16, "check": true}
+{"model": "1.7B-v4", "kind": "quality:encourage", "message": "지쳤어. 뭘 하라고 하거나 질문하지 말고 딱 한마디만 응원해줘.", "reply": "내가 할 수 있는 응원은, 너를 기다릴 뿐이야.", "note": "none", "seconds": 2.9, "check": true}

@@ -182,3 +182,21 @@ Python 최종 검사 20개가 통과했습니다. 지역은 여행 문맥에서�
 
 회귀 테스트: Python `test_conversation_context`, `test_recommendation`, `test_runtime`, `test_audit_regressions`; Java `MascotSlmServiceTest`, `MascotPlaceRecommendationsTest`; Node `tools/mascot-chat-state.test.cjs`.
 실제 응답 전후 비교와 한계는 `docs/ai-audit/20261006-fixed-final/README.md`를 참고한다. 변경 후 Python 추론 서버와 Java 서버를 모두 재시작해야 한다. DB 마이그레이션이나 모델 파일 변경은 없다.
+
+## 2026-10-07 다양한 질문 보완과 v5 재학습
+
+62개 질문 테스트에서 34개가 틀렸고, 대부분 조건 추출·사용법 안내·질문 분류의 빈틈이었습니다. 수정한 뒤 다시 보낸 결과는 맞음 57, 일부 5, 틀림 0이며 기록은 `docs/ai-audit/20261007-diverse/`에 있습니다. 회귀 검사는 `test_diverse_20261007.py`입니다.
+
+`curriculum_v5.py`로 일상 대화 v5 어댑터를 학습했지만(`train_persona.py --curriculum-version v5 --max-length 640`), 학습하지 않은 질문에서 시스템 문장을 그대로 말하거나 화자를 뒤바꾸는 답이 생겨 활성화하지 않았습니다. 대신 캐릭터 질문(나이·음식·가고 싶은 곳·새싹)은 `verified_dialogue.persona_guidance`의 정해진 답으로 처리합니다.
+
+추천 선택 파일에 `chatAdapter`(GGUF), `chatAdapterSource`(학습 어댑터), `chatModelVersion`을 넣으면 `start-recommendation.ps1`이 두 번째 `--lora`로 함께 불러옵니다. 추천 요청은 id 0, 대화 요청은 id 1만 켜고, 요청에 적지 않은 어댑터는 llama-server가 0으로 둡니다. `mascot-active.json`의 어댑터가 `chatAdapterSource`와 같아야 대화가 llama.cpp 경로를 씁니다. v5를 쓰려면 로컬의 `mascot-*-active.v5.json`을 활성 파일로 복사하고 8084와 8083을 다시 시작합니다.
+
+## 2026-10-08 서로 다른 1만 질문 검증
+
+실제 Java 채팅 API에서 서로 다른 질문 10,000개를 포함한 14,468턴을 수집하고 동일 문항을 재검증했습니다. 원시 모델 답변은 107건이며 나머지는 조건·사이트 안내 등의 규칙 응답입니다. [전체 보고서](../../docs/ai-audit/20261008-10000/README.md)와 [페이지별 비교 화면](../../docs/ai-audit/20261008-10000/index.html)에 원문·모드·검증 한계를 구분했습니다.
+
+검색 기능 질문과 검색 실행, 여행 계획의 미래 표현과 타로 예언, 주차·반려동물·계단 조건 요약과 시설 정보·주의노트 조회를 구분합니다. 일반 대화에는 불필요한 여행 조건 JSON을 주지 않고, 화자 혼동·내부 지시·무관한 화면 안내는 재검사합니다. 확인된 안내는 RULES로 표시하며 원시 모델 품질 개선으로 포장하지 않습니다.
+
+대화 상태 v3는 `반려동물`을 사람 동행과 별도로 보존하며 취소도 지원합니다. DB에는 동반 허용 여부가 없으므로 후속 추천은 `pets-unverified`로 미확인 안내를 유지합니다. DB 마이그레이션은 없습니다.
+
+추가 학습, 어댑터 해제, 기존 로컬 4B 모델 활성화는 적용하지 않았습니다. 비교에서 오류가 남아 v4를 유지했고, 대화 분기·기억·검증·안내를 수정했습니다. Java와 Python 서버 모두 재시작해야 수정이 반영됩니다.

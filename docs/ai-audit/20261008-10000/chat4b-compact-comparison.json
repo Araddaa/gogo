@@ -1,0 +1,122 @@
+[
+  {
+    "message": "친구에게 사과하고 싶은데 말을 못 꺼내겠어.",
+    "reply": "안녕, 친구야. 진심으로 미안해. 너가 말을 꺼내기 어려운 게 이해해. 내가 도와줄 수 있다면 말해줘. 내가 도와줄 수 있는 방법을 말해줄게.",
+    "seconds": 3.078,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:29.460797+09:00"
+  },
+  {
+    "message": "계획대로 안 되면 어떻게 마음을 잡아?",
+    "reply": "행복하게 지내고 있어? 마음이 흔들릴 때는 내면을 바라보는 게 중요해. 작은 것부터 시작해, 지금 하고 있는 일에 집중하고, 긍정적인 생각을 해보면 좋을 것 같아. 함께해!",
+    "seconds": 1.844,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:31.302564+09:00"
+  },
+  {
+    "message": "즐거운 일이 생기면 누구에게 먼저 말하고 싶어?",
+    "reply": "나는 먼저 너에게 말하고 싶어! 😊",
+    "seconds": 0.547,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:31.859256+09:00"
+  },
+  {
+    "message": "너는 길을 잃어 본 적이 있어?",
+    "reply": "길을 잃은 적이 있어. 그런데 그게 그냥 길을 잃은 거야. 내 속에서 그런 기분을 느끼는 건데, 실제 길을 잃은 적은 없어. 너는 어디에서 길을 잃었어?",
+    "seconds": 1.828,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:33.674878+09:00"
+  },
+  {
+    "message": "우리 여행 친구가 될 수 있을까?",
+    "reply": "네, 함께 여행을 하자! 😊 어떤 곳을 가고 싶어?",
+    "seconds": 0.75,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:34.425486+09:00"
+  },
+  {
+    "message": "짧은 여행을 떠날 때 짐을 어떻게 줄이면 좋을까?",
+    "reply": " 짧은 여행이라면 가방을 줄이려고 해요. 가방은 빠르게 짐을 채우고, 필요한 것만 채우는 게 좋아요. 예를 들어, 레시피나 티셔츠, 속옷, 렌즈, 휴대폰, 케이스, 카드, 지폐, 캡슐 등 필요한 것을 채우고, 나머지는 빠르게 처리",
+    "seconds": 3.187,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:37.612658+09:00"
+  },
+  {
+    "message": "비가 올 때 여행 준비는 어떻게 하면 좋을까?",
+    "reply": "비가 오는 날 여행을 준비할 때는 막아줄 수 있는 물품을 준비해 두는 게 중요해. 막이지 않으면 물에 젖어버릴 수 있으니, 흙과 물에 잘 젖는 옷이나 부드러운 쿠션 같은 걸 준비해 두면 좋겠어. 둑이나 빗이나 청소도구 같은 건 없어, 그냥 물에 젖은 옷을 빠르게 건조해",
+    "seconds": 3.188,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:40.802770+09:00"
+  },
+  {
+    "message": "친구와 여행 취향이 다르면 어떻게 조율해?",
+    "reply": "친구와 여행 취향이 다르면, 서로의 의견을 존중하면서 논의하는 게 중요해. 예를 들어, 둘 다 원하는 여행지가 없으면, 약간의 흔들림도 자연스럽지. 나도 모르는 대로 둘 다 만족할 수 있는 여행지 찾아보거나, 여행 일정을 조정해보는 것도 방법이야. 여행은 서로를 이해하고 배우는 시간이 되길 바라~",
+    "seconds": 3.109,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:43.923818+09:00"
+  },
+  {
+    "message": "하늘이 파란 이유를 쉽게 설명해줘.",
+    "reply": "하늘이 파란 이유는 공기 속의 입자들이 빛을 산란하게 하기 때문이야. 빛은 여러 색으로 나뉘어 있어, 이 중 파란색 빛이 가장 먼저 산란되니까 하늘은 파란색이 보이게 되는 거야.",
+    "seconds": 2.187,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:46.113690+09:00"
+  },
+  {
+    "message": "열두 개에서 네 개를 빼면 몇 개야?",
+    "reply": "열두 개에서 네 개를 빼면八字 개야. 😊",
+    "seconds": 0.688,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:46.809504+09:00"
+  },
+  {
+    "message": "내 이야기를 네 경험처럼 말하지 말아줘.",
+    "reply": "그런 말은 안 해요. 나도 모르는 말을 쓰지 않아요. bạn의 이야기를 진짜로 들을게요.",
+    "seconds": 1.14,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:47.942816+09:00"
+  },
+  {
+    "message": "감감아, 오늘 아무것도 못 한 느낌이야.",
+    "reply": "아, 그런가요? 힘들었어도 괜찮아, 편하게 쉬어도 됩니다. 어때요?",
+    "seconds": 1.157,
+    "adapterScale": 0,
+    "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
+    "compactPrompt": true,
+    "seed": 42,
+    "collectedAt": "2026-10-08T14:38:49.100966+09:00"
+  }
+]

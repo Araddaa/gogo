@@ -1,0 +1,27 @@
+{
+  "startedAt": "2026-10-08T14:31:55.115991+09:00",
+  "planned": 56,
+  "baseUrl": "http://127.0.0.1:9091/gogo",
+  "seed": 20261008,
+  "syntheticInputs": true,
+  "mockedResponses": false,
+  "sourceHashes": {
+    "ai\\mascot\\server.py": "a6e1ead03edd3e50387e036d3b7afac8501cdbe69280ec5ffeb76ce4cf906a72",
+    "ai\\mascot\\conversation_context.py": "a271c781b51298cab3fc198c159aee46a4277f242808f43cd10fe5dad2649899",
+    "ai\\mascot\\verified_dialogue.py": "22a160aa87893662180880fa210963f9f03f6da9f50c1ae5851d61df0659540b",
+    "src\\main\\java\\com\\gogo\\ai\\MascotSlmService.java": "e646d4a08e71977be4af0af9ba211ea872b9a97d8bdf1fa32499fe6f90585d06",
+    "src\\main\\java\\com\\gogo\\ai\\MascotWebSearch.java": "70e27886ce616d848e116f08ace9ea2680502f91b223e12235ab8b3a1b114c87"
+  },
+  "modelHealth": {
+    "ready": true,
+    "modelVersion": "gamgam-qwen3-1.7b-lora-v4",
+    "personaVersion": "gamgam-persona-v4",
+    "userContextVersion": "gamgam-user-context-v2",
+    "recommendationVersion": "gamgam-recommendation-v1",
+    "recommendationModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "chatBackend": "llama.cpp",
+    "chatModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "device": "cpu",
+    "quantization": "q8_0"
+  }
+}

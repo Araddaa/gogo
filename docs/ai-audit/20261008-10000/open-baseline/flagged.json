@@ -1,0 +1,176 @@
+[
+  {
+    "id": "open-025.1",
+    "scenario": "open-025",
+    "category": "open-dialogue",
+    "turn": 1,
+    "message": "감감이에게 고맙다고 말하고 싶어.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:14:45.383883+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 4.641,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  },
+  {
+    "id": "open-034.1",
+    "scenario": "open-034",
+    "category": "open-dialogue",
+    "turn": 1,
+    "message": "여행을 다녀와서 쉬는 시간을 갖고 싶어.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:15:39.075625+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 5.609,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  },
+  {
+    "id": "open-054.1",
+    "scenario": "open-054",
+    "category": "open-dialogue",
+    "turn": 1,
+    "message": "감감아, 하루 종일 공부해서 피곤해.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:16:29.082445+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 5.75,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  },
+  {
+    "id": "open-064.1",
+    "scenario": "open-064",
+    "category": "open-dialogue",
+    "turn": 1,
+    "message": "감감아, 오늘 작은 목표를 끝내서 뿌듯해.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:16:58.751662+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 5.343,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  },
+  {
+    "id": "open-075.1",
+    "scenario": "open-075",
+    "category": "open-dialogue",
+    "turn": 1,
+    "message": "감감아, 감감이에게 고맙다고 말하고 싶어.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:17:28.376019+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 4.765,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  },
+  {
+    "id": "open-085.1",
+    "scenario": "open-085",
+    "category": "open-dialogue",
+    "turn": 1,
+    "message": "감감아, 오랜만에 밖에 나가려는데 망설여져.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:18:14.595894+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 5.765,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  }
+]

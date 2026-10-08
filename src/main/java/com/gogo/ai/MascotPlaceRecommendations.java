@@ -45,6 +45,8 @@ final class MascotPlaceRecommendations {
     Prepared prepare(JsonObject plan,HttpSession session,String message)throws Exception{
         if(!text(plan,"action",12).equals("RECOMMEND"))throw new IllegalArgumentException();
         String area=text(plan,"region",40),theme=text(plan,"theme",10),kind=text(plan,"kind",12),query=text(plan,"query",50);
+        // A copied sentence is not a menu or place name.
+        if(query.length()>20||query.matches("(?s).*(추천|알려|해줘|[.?!]).*"))query="";
         if(!theme.isEmpty()&&!TravelRules.THEMES.contains(theme)||!Set.of("PLACE","RESTAURANT","CAFE").contains(kind))throw new IllegalArgumentException();
         if(kind.equals("RESTAURANT")&&!theme.equals("FOOD")||kind.equals("CAFE")&&!theme.equals("CAFE"))throw new IllegalArgumentException();
         Set<String> excludedThemes=list(plan,"excludedThemes",new HashSet<>(TravelRules.THEMES)),excludedAreas=list(plan,"excludedRegions",null);
@@ -57,14 +59,25 @@ final class MascotPlaceRecommendations {
         List<Place> all=catalog.places();Index index=index(all);Map<String,Set<Long>> aliases=index.aliases();Set<String> areaNames=index.areaNames();
         Set<Long> scope=area.isEmpty()?null:region(area,aliases),excludedPlaces=new HashSet<>(),excludedRegions=new HashSet<>();Set<String> excludedProvinces=new HashSet<>();
         if(scope!=null&&scope.isEmpty())return problem("그 지역을 DB에서 확인하지 못했어. 시·도나 시·군·구 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
+        // The model drops names it cannot place ("감감시"); a named 시·군 that is not in the DB must not become a nationwide search.
+        if(area.isEmpty()){
+            var named=UNKNOWN_AREA.matcher(message);
+            while(named.find()){
+                String name=named.group(1);
+                if(!COMMON_WORDS.contains(name)&&!name.matches("(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)시")&&region(name,aliases).isEmpty())
+                    return problem("‘"+name+"’"+particle(name,"은","는")+" 여행지 DB에서 확인하지 못했어. 시·도나 시·군·구 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
+            }
+        }
         for(String excluded:excludedAreas)excludedPlaces.addAll(region(excluded,aliases));
         if(condition.has("excludedRegionIds"))for(JsonElement value:condition.getAsJsonArray("excludedRegionIds"))excludedRegions.add(value.getAsLong());
         if(condition.has("excludedProvinceCodes"))for(JsonElement value:condition.getAsJsonArray("excludedProvinceCodes"))excludedProvinces.add(value.getAsString());
         String selectedProvince=Json.string(condition,"provinceCode",""),selectedTheme=Json.string(condition,"theme","");
         boolean more=message.replaceAll("\\s+", "").matches(".*(다른곳|다른장소|새로운|새로|(?:추천한|알려준|나온).*(?:빼|제외|말고)).*");
-        boolean one=message.replaceAll("\\s+", "").matches(".*(중하나|한곳(?:만|을|골라|추천)|하나(?:만|를)|1곳).*");
+        // "갈 만한 곳" contains 한곳 but asks for places in general, so 한곳 after 만 is not a count.
+        boolean one=message.replaceAll("\\s+", "").matches(".*(중하나|(?<!만)한곳(?:만|을|골라|추천|알려)|하나(?:만|를)|1곳).*");
+        boolean two=!one&&message.replaceAll("\\s+", "").matches(".*((?<!만)두곳|2곳|둘만|두개).*");
         // "그중 하나" picks from the previous list; "서울 박물관 한 곳만" is a new search that only limits the count.
-        boolean fromLast=one&&message.replaceAll("\\s+", "").matches(".*(그중|이중|그곳들|거기서|중하나|중에|중한곳|(?:아까|방금|앞에서|위에서|추천한|알려준|나온).*(?:하나|한곳|1곳|골라)).*");
+        boolean fromLast=(one||two)&&message.replaceAll("\\s+", "").matches(".*(그중|이중|그곳들|거기서|중하나|중에|중한곳|중두곳|(?:아까|방금|앞에서|위에서|추천한|알려준|나온).*(?:하나|한곳|1곳|두곳|2곳|골라)).*");
         Set<Long> seenPlaces=new HashSet<>(),lastPlaces=new HashSet<>();
         synchronized(session){
             if(session.getAttribute("mascotSeenPlaces") instanceof List<?> values)for(Object id:values)if(id instanceof Long value)seenPlaces.add(value);
@@ -113,7 +126,7 @@ final class MascotPlaceRecommendations {
         // A detail such as 박물관 is matched against the place name, so say so plainly.
         String label=query.isEmpty()?label(area,theme,kind):(area.isEmpty()?"":area+"에서 ")+"이름에 ‘"+query+"’"+particle(query,"이","가")+" 들어간 곳",want=label;
         Set<String> excludedLabels=new HashSet<>();excludedThemes.forEach(code->excludedLabels.add(TravelRules.LABELS.get(code)));
-        return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),areaNames,one?1:3);
+        return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),areaNames,one?1:two?2:3);
     }
     /** Region aliases and area names of one catalog snapshot. */
     private record Index(List<Place> places,Map<String,Set<Long>> aliases,Set<String> areaNames){}
@@ -161,6 +174,9 @@ final class MascotPlaceRecommendations {
     }
     MascotSlmService.Reply complete(Prepared prepared,JsonObject output,String version){return complete(prepared,output,version,"");}
     MascotSlmService.Reply complete(Prepared prepared,JsonObject output,String version,String message){
+        return complete(prepared,output,version,message,null);
+    }
+    MascotSlmService.Reply complete(Prepared prepared,JsonObject output,String version,String message,JsonObject conversationState){
         if(!text(output,"generationMode",20).equals("MODEL")||!text(output,"modelVersion",100).equals(version))throw new IllegalArgumentException();
         JsonElement rows=output.get("selections");if(rows==null||!rows.isJsonArray()||rows.getAsJsonArray().isEmpty()||rows.getAsJsonArray().size()>3)throw new IllegalArgumentException();
         Set<Long> selected=new HashSet<>();List<MascotSlmService.PlaceSuggestion> suggestions=new ArrayList<>();List<String> notes=new ArrayList<>();
@@ -174,6 +190,7 @@ final class MascotPlaceRecommendations {
             // place is never shown. Only that reason is replaced, from verified DB fields, so one bad sentence does not
             // discard the model's three choices.
             if(MascotSlmService.unverifiedFact(reason)||reason.matches("(?s).*[0-9]+원.*")||UNSUPPORTED_CLAIM.matcher(reason).find()
+                ||ACCESSIBILITY.matcher(reason.replaceAll("\\s+","")).find()
                 ||MascotSlmService.recommendationSpeakerIssue(reason,message)||misstates(reason,place,prepared)){reason=checkedReason(place,prepared.theme(),prepared.label());source="CHECKED";}
             suggestions.add(new MascotSlmService.PlaceSuggestion(id,place.name(),place.provinceName(),place.regionName(),place.themes(),reason,source));
         }
@@ -181,14 +198,27 @@ final class MascotPlaceRecommendations {
         // The introduction states only verified conditions; model introductions repeated the request or the prompt example.
         String reply=prepared.label()+particle(prepared.label(),"으로","로")+" "+COUNT.get(suggestions.size())+" 골라봤어!";
         // Stairs, wheelchairs and strollers are not in the place data: say so instead of implying the picks were checked.
-        if(ACCESSIBILITY.matcher(message.replaceAll("\\s+","")).find()){
+        String accessibility=conversationState==null?"":Json.string(conversationState,"접근성","");
+        if(!accessibility.isBlank()||ACCESSIBILITY.matcher(message.replaceAll("\\s+","")).find()){
             reply="계단이나 휠체어·유모차 이동이 가능한지는 장소 DB에 없어서 확인하지 못했어. 접근성을 확인하지 않은 일반 후보로 "+COUNT.get(suggestions.size())+" 골라봤으니, 방문 전 공식 안내로 꼭 확인해 줘.";
             notes.add("accessibility-unverified");
+        }else if(INDOOR.matcher(message).find()){
+            // Indoor/outdoor is not in the place data either.
+            reply="실내인지 야외인지는 장소 DB에 없어서 확인하지 못했어. 확인하지 않은 일반 후보로 "+prepared.label()+particle(prepared.label(),"을","를")+" "+COUNT.get(suggestions.size())+" 골라봤으니, 방문 전 공식 안내로 꼭 확인해 줘.";
+            notes.add("indoor-unverified");
+        }
+        if(conversationState!=null&&!Json.string(conversationState,"반려동물","").isBlank()){
+            reply+=" 반려동물 동반 허용 여부는 DB에서 확인하지 못했으니, 방문 전 해당 장소의 공식 안내를 확인해 줘.";
+            notes.add("pets-unverified");
         }
         if(suggestions.stream().anyMatch(s->s.reasonSource().equals("CHECKED")))notes.add("checked-reasons");
         return new MascotSlmService.Reply(reply,"MODEL",version,null,List.copyOf(suggestions),notes.isEmpty()?"none":String.join("+",notes));
     }
     private static final Pattern COMPLETE=Pattern.compile("(?:[.!?~]|[야어아해지네요다게래까죠봐와워자걸])$");
+    /** A 시·군 name in the request, e.g. "감감시 여행지" or "행복군에서". */
+    private static final Pattern UNKNOWN_AREA=Pattern.compile("(?:^|\\s)([가-힣]{1,6}[시군])(?=\\s|에서|에|의|로|으로|$)");
+    private static final Set<String> COMMON_WORDS=Set.of("도시","다시","역시","동시","당시","잠시","즉시","항시","수시","임시","감시","전시","시시","해군","육군","공군","장군","아군","대도시","소도시","신도시","표시","무시","제시","명시","지시","게시","개시","암시","교시","평시","몇시","매시");
+    private static final Pattern INDOOR=Pattern.compile("실내|비\\s*(?:오는|올\\s*때|와서|가\\s*오)|우천|야외\\s*말고");
     private static final Pattern ACCESSIBILITY=Pattern.compile("계단|휠체어|유모차|무장애|엘리베이터|경사로|거동|다리가불편|걷기(?:가)?(?:힘들|어려)");
     private static final Map<Integer,String> COUNT=Map.of(1,"한 곳",2,"두 곳",3,"세 곳");
     private static String checkedReason(Place place,String theme,String label){
@@ -207,7 +237,8 @@ final class MascotPlaceRecommendations {
     /** A reason that names another place's 시·군·구, an excluded theme, or an unfilled template slot. */
     private static boolean misstates(String reason,Place place,Prepared prepared){
         // An unfilled template slot, or a sentence cut off by the length limit.
-        if(reason.matches("(?s).*[\\[\\]<>].*")||!COMPLETE.matcher(reason.strip()).find())return true;
+        // Parentheses mean the candidate line was copied ("경주월드 (경북 경주시) 활동 장소에 딱이야.").
+        if(reason.matches("(?s).*[\\[\\]<>()].*")||!COMPLETE.matcher(reason.strip()).find())return true;
         if(prepared.excludedLabels().stream().anyMatch(reason::contains))return true;
         // Another candidate's name inside this reason ("호남각: …태평집 음식…") mixes two places.
         if(prepared.candidates().stream().anyMatch(other->other.placeId()!=place.placeId()&&other.name().length()>=2&&reason.contains(other.name())&&!place.name().contains(other.name())))return true;

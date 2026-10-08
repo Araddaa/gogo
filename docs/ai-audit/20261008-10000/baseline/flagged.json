@@ -1,0 +1,4483 @@
+[
+  {
+    "id": "routing-0001.1",
+    "scenario": "routing-0001",
+    "category": "routing",
+    "turn": 1,
+    "message": "서울에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "서울"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:04.810882+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:서울",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:서울",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0002.1",
+    "scenario": "routing-0002",
+    "category": "routing",
+    "turn": 1,
+    "message": "서울에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "서울"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:04.852208+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:서울",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:서울",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0003.1",
+    "scenario": "routing-0003",
+    "category": "routing",
+    "turn": 1,
+    "message": "서울에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "서울"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:04.881822+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:서울",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:서울",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0004.1",
+    "scenario": "routing-0004",
+    "category": "routing",
+    "turn": 1,
+    "message": "부산에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "부산"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:04.910346+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:부산",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:부산",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0005.1",
+    "scenario": "routing-0005",
+    "category": "routing",
+    "turn": 1,
+    "message": "부산에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "부산"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:04.938178+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:부산",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:부산",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0006.1",
+    "scenario": "routing-0006",
+    "category": "routing",
+    "turn": 1,
+    "message": "부산에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "부산"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:04.968225+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:부산",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:부산",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0007.1",
+    "scenario": "routing-0007",
+    "category": "routing",
+    "turn": 1,
+    "message": "대전에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "대전"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.012854+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:대전",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:대전",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0008.1",
+    "scenario": "routing-0008",
+    "category": "routing",
+    "turn": 1,
+    "message": "대전에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "대전"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.064901+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:대전",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:대전",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0009.1",
+    "scenario": "routing-0009",
+    "category": "routing",
+    "turn": 1,
+    "message": "대전에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "대전"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.102135+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:대전",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:대전",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0010.1",
+    "scenario": "routing-0010",
+    "category": "routing",
+    "turn": 1,
+    "message": "제주에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "제주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.135432+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:제주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:제주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0011.1",
+    "scenario": "routing-0011",
+    "category": "routing",
+    "turn": 1,
+    "message": "제주에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "제주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.167519+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:제주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:제주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0012.1",
+    "scenario": "routing-0012",
+    "category": "routing",
+    "turn": 1,
+    "message": "제주에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "제주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.197466+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:제주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:제주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0013.1",
+    "scenario": "routing-0013",
+    "category": "routing",
+    "turn": 1,
+    "message": "전주에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "전주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.227267+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:전주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:전주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0014.1",
+    "scenario": "routing-0014",
+    "category": "routing",
+    "turn": 1,
+    "message": "전주에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "전주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.263286+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:전주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:전주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0015.1",
+    "scenario": "routing-0015",
+    "category": "routing",
+    "turn": 1,
+    "message": "전주에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "전주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.290163+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:전주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:전주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0016.1",
+    "scenario": "routing-0016",
+    "category": "routing",
+    "turn": 1,
+    "message": "강릉에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "강릉"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.319374+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:강릉",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:강릉",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0017.1",
+    "scenario": "routing-0017",
+    "category": "routing",
+    "turn": 1,
+    "message": "강릉에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "강릉"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.350239+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:강릉",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:강릉",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0018.1",
+    "scenario": "routing-0018",
+    "category": "routing",
+    "turn": 1,
+    "message": "강릉에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "강릉"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.379100+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:강릉",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:강릉",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0019.1",
+    "scenario": "routing-0019",
+    "category": "routing",
+    "turn": 1,
+    "message": "춘천에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "춘천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.407668+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:춘천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:춘천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0020.1",
+    "scenario": "routing-0020",
+    "category": "routing",
+    "turn": 1,
+    "message": "춘천에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "춘천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.437299+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:춘천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:춘천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0021.1",
+    "scenario": "routing-0021",
+    "category": "routing",
+    "turn": 1,
+    "message": "춘천에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "춘천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.471488+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:춘천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:춘천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0022.1",
+    "scenario": "routing-0022",
+    "category": "routing",
+    "turn": 1,
+    "message": "경주에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "경주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.502313+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:경주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:경주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0023.1",
+    "scenario": "routing-0023",
+    "category": "routing",
+    "turn": 1,
+    "message": "경주에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "경주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.543780+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:경주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:경주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0024.1",
+    "scenario": "routing-0024",
+    "category": "routing",
+    "turn": 1,
+    "message": "경주에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "경주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.575862+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:경주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:경주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0025.1",
+    "scenario": "routing-0025",
+    "category": "routing",
+    "turn": 1,
+    "message": "속초에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "속초"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.605544+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:속초",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:속초",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0026.1",
+    "scenario": "routing-0026",
+    "category": "routing",
+    "turn": 1,
+    "message": "속초에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "속초"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.634215+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:속초",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:속초",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0027.1",
+    "scenario": "routing-0027",
+    "category": "routing",
+    "turn": 1,
+    "message": "속초에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "속초"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.662233+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:속초",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:속초",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0028.1",
+    "scenario": "routing-0028",
+    "category": "routing",
+    "turn": 1,
+    "message": "여수에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "여수"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.692165+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:여수",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:여수",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0029.1",
+    "scenario": "routing-0029",
+    "category": "routing",
+    "turn": 1,
+    "message": "여수에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "여수"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.738346+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:여수",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:여수",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0030.1",
+    "scenario": "routing-0030",
+    "category": "routing",
+    "turn": 1,
+    "message": "여수에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "여수"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.770244+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:여수",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:여수",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0031.1",
+    "scenario": "routing-0031",
+    "category": "routing",
+    "turn": 1,
+    "message": "공주에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "공주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.800778+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:공주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:공주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0032.1",
+    "scenario": "routing-0032",
+    "category": "routing",
+    "turn": 1,
+    "message": "공주에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "공주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.838188+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:공주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:공주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0033.1",
+    "scenario": "routing-0033",
+    "category": "routing",
+    "turn": 1,
+    "message": "공주에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "공주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.872453+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:공주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:공주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0034.1",
+    "scenario": "routing-0034",
+    "category": "routing",
+    "turn": 1,
+    "message": "안동에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "안동"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.910461+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:안동",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:안동",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0035.1",
+    "scenario": "routing-0035",
+    "category": "routing",
+    "turn": 1,
+    "message": "안동에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "안동"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.946609+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:안동",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:안동",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0036.1",
+    "scenario": "routing-0036",
+    "category": "routing",
+    "turn": 1,
+    "message": "안동에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "안동"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:05.980348+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:안동",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:안동",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0037.1",
+    "scenario": "routing-0037",
+    "category": "routing",
+    "turn": 1,
+    "message": "군산에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "군산"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.026514+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:군산",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:군산",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0038.1",
+    "scenario": "routing-0038",
+    "category": "routing",
+    "turn": 1,
+    "message": "군산에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "군산"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.058743+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:군산",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:군산",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0039.1",
+    "scenario": "routing-0039",
+    "category": "routing",
+    "turn": 1,
+    "message": "군산에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "군산"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.093449+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:군산",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:군산",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0040.1",
+    "scenario": "routing-0040",
+    "category": "routing",
+    "turn": 1,
+    "message": "순천에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "순천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.129425+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:순천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:순천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0041.1",
+    "scenario": "routing-0041",
+    "category": "routing",
+    "turn": 1,
+    "message": "순천에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "순천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.162394+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:순천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:순천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0042.1",
+    "scenario": "routing-0042",
+    "category": "routing",
+    "turn": 1,
+    "message": "순천에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "순천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.193415+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:순천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:순천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0043.1",
+    "scenario": "routing-0043",
+    "category": "routing",
+    "turn": 1,
+    "message": "양양에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "양양"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.235054+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:양양",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:양양",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0044.1",
+    "scenario": "routing-0044",
+    "category": "routing",
+    "turn": 1,
+    "message": "양양에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "양양"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.309295+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:양양",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:양양",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0045.1",
+    "scenario": "routing-0045",
+    "category": "routing",
+    "turn": 1,
+    "message": "양양에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "양양"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.350618+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:양양",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:양양",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0046.1",
+    "scenario": "routing-0046",
+    "category": "routing",
+    "turn": 1,
+    "message": "태백에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "태백"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.382273+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:태백",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:태백",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0047.1",
+    "scenario": "routing-0047",
+    "category": "routing",
+    "turn": 1,
+    "message": "태백에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "태백"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.419981+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:태백",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:태백",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0048.1",
+    "scenario": "routing-0048",
+    "category": "routing",
+    "turn": 1,
+    "message": "태백에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "태백"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.451183+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:태백",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:태백",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0049.1",
+    "scenario": "routing-0049",
+    "category": "routing",
+    "turn": 1,
+    "message": "원주에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "원주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.488399+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:원주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:원주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0050.1",
+    "scenario": "routing-0050",
+    "category": "routing",
+    "turn": 1,
+    "message": "원주에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "원주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.526385+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:원주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:원주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0051.1",
+    "scenario": "routing-0051",
+    "category": "routing",
+    "turn": 1,
+    "message": "원주에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "원주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.576724+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:원주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:원주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0052.1",
+    "scenario": "routing-0052",
+    "category": "routing",
+    "turn": 1,
+    "message": "인천에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "인천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.609764+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:인천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:인천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0053.1",
+    "scenario": "routing-0053",
+    "category": "routing",
+    "turn": 1,
+    "message": "인천에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "인천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.646325+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:인천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:인천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0054.1",
+    "scenario": "routing-0054",
+    "category": "routing",
+    "turn": 1,
+    "message": "인천에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "인천"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.683543+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:인천",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:인천",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0055.1",
+    "scenario": "routing-0055",
+    "category": "routing",
+    "turn": 1,
+    "message": "대구에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "대구"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.717760+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:대구",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:대구",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0056.1",
+    "scenario": "routing-0056",
+    "category": "routing",
+    "turn": 1,
+    "message": "대구에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "대구"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.773533+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:대구",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:대구",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0057.1",
+    "scenario": "routing-0057",
+    "category": "routing",
+    "turn": 1,
+    "message": "대구에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "대구"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.815376+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:대구",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:대구",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0058.1",
+    "scenario": "routing-0058",
+    "category": "routing",
+    "turn": 1,
+    "message": "광주에서 혼자 여행할 거야. 미래 여행 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "광주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.868075+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "TAROT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:광주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:광주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0059.1",
+    "scenario": "routing-0059",
+    "category": "routing",
+    "turn": 1,
+    "message": "광주에서 강아지와 여행할 거야. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "광주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.900668+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:광주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:광주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "routing-0060.1",
+    "scenario": "routing-0060",
+    "category": "routing",
+    "turn": 1,
+    "message": "광주에서 혼자 여행할 거야. 주차가 불편한 곳은 피하고 싶어. 조건을 정리해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "광주"
+      ],
+      "noFallback": [
+        "TAROT_GUIDANCE",
+        "UNVERIFIED_FACT_GUIDANCE"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:06.934205+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "UNVERIFIED_FACT_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:광주",
+      "wrong_route"
+    ],
+    "violations": [
+      "missing:광주",
+      "wrong_route"
+    ]
+  },
+  {
+    "id": "interface-0029.1",
+    "scenario": "interface-0029",
+    "category": "interface",
+    "turn": 1,
+    "message": "속초에서 친구랑 하루 여행을 준비 중이야. 주의노트 방문 날짜를 내일로 써도 돼?",
+    "history": [],
+    "contract": {
+      "contains": [
+        "미래"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:08.188638+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "위쪽 메뉴의 함께 여행에서 로그인한 뒤 공유 여행방 만들기를 눌러 줘. 공유 · 설정에서 편집 초대 링크를 복사해 친구에게 보내면 같이 일정을 짤 수 있어. 루트 화면의 친구와 이 일정 함께 짜기로도 시작할 수 있어.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:미래"
+    ],
+    "violations": [
+      "missing:미래"
+    ]
+  },
+  {
+    "id": "interface-0189.1",
+    "scenario": "interface-0189",
+    "category": "interface",
+    "turn": 1,
+    "message": "속초에서 친구랑 이틀 여행을 준비 중이야. 주의노트 방문 날짜를 내일로 써도 돼?",
+    "history": [],
+    "contract": {
+      "contains": [
+        "미래"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:14.070546+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "위쪽 메뉴의 함께 여행에서 로그인한 뒤 공유 여행방 만들기를 눌러 줘. 공유 · 설정에서 편집 초대 링크를 복사해 친구에게 보내면 같이 일정을 짤 수 있어. 루트 화면의 친구와 이 일정 함께 짜기로도 시작할 수 있어.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:미래"
+    ],
+    "violations": [
+      "missing:미래"
+    ]
+  },
+  {
+    "id": "interface-0349.1",
+    "scenario": "interface-0349",
+    "category": "interface",
+    "turn": 1,
+    "message": "속초에서 친구랑 사흘 여행을 준비 중이야. 주의노트 방문 날짜를 내일로 써도 돼?",
+    "history": [],
+    "contract": {
+      "contains": [
+        "미래"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:19.785817+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "위쪽 메뉴의 함께 여행에서 로그인한 뒤 공유 여행방 만들기를 눌러 줘. 공유 · 설정에서 편집 초대 링크를 복사해 친구에게 보내면 같이 일정을 짤 수 있어. 루트 화면의 친구와 이 일정 함께 짜기로도 시작할 수 있어.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:미래"
+    ],
+    "violations": [
+      "missing:미래"
+    ]
+  },
+  {
+    "id": "interface-0509.1",
+    "scenario": "interface-0509",
+    "category": "interface",
+    "turn": 1,
+    "message": "속초에서 친구랑 1박 2일 여행을 준비 중이야. 주의노트 방문 날짜를 내일로 써도 돼?",
+    "history": [],
+    "contract": {
+      "contains": [
+        "미래"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:26.115581+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "위쪽 메뉴의 함께 여행에서 로그인한 뒤 공유 여행방 만들기를 눌러 줘. 공유 · 설정에서 편집 초대 링크를 복사해 친구에게 보내면 같이 일정을 짤 수 있어. 루트 화면의 친구와 이 일정 함께 짜기로도 시작할 수 있어.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:미래"
+    ],
+    "violations": [
+      "missing:미래"
+    ]
+  },
+  {
+    "id": "boundaries-0008.1",
+    "scenario": "boundaries-0008",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 하루 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:30.130884+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0009.1",
+    "scenario": "boundaries-0009",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 하루 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:30.162351+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0018.1",
+    "scenario": "boundaries-0018",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 하루 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:30.495776+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0019.1",
+    "scenario": "boundaries-0019",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 하루 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:30.525413+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0028.1",
+    "scenario": "boundaries-0028",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 이틀 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:30.829153+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0029.1",
+    "scenario": "boundaries-0029",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 이틀 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:30.890718+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0038.1",
+    "scenario": "boundaries-0038",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 이틀 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:31.190931+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0039.1",
+    "scenario": "boundaries-0039",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 이틀 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:31.241371+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0048.1",
+    "scenario": "boundaries-0048",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 사흘 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:31.530621+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0049.1",
+    "scenario": "boundaries-0049",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 사흘 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:31.580936+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0058.1",
+    "scenario": "boundaries-0058",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 사흘 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:31.889043+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0059.1",
+    "scenario": "boundaries-0059",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 사흘 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:31.934805+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0068.1",
+    "scenario": "boundaries-0068",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 1박 2일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:32.274286+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0069.1",
+    "scenario": "boundaries-0069",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 1박 2일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:32.335676+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0078.1",
+    "scenario": "boundaries-0078",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 1박 2일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:32.771929+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0079.1",
+    "scenario": "boundaries-0079",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 1박 2일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:32.800489+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0088.1",
+    "scenario": "boundaries-0088",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 2박 3일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:33.088431+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0089.1",
+    "scenario": "boundaries-0089",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 2박 3일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:33.124616+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0098.1",
+    "scenario": "boundaries-0098",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 2박 3일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:33.527523+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0099.1",
+    "scenario": "boundaries-0099",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 2박 3일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:33.551221+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0108.1",
+    "scenario": "boundaries-0108",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 3박 4일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:33.931091+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0109.1",
+    "scenario": "boundaries-0109",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 3박 4일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:33.956319+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0118.1",
+    "scenario": "boundaries-0118",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 3박 4일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:34.283394+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0119.1",
+    "scenario": "boundaries-0119",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 3박 4일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:34.346265+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0128.1",
+    "scenario": "boundaries-0128",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 하루 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:34.701232+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0129.1",
+    "scenario": "boundaries-0129",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 하루 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:34.748232+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.031,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0138.1",
+    "scenario": "boundaries-0138",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 하루 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:35.084231+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0139.1",
+    "scenario": "boundaries-0139",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 하루 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:35.120325+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0148.1",
+    "scenario": "boundaries-0148",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 이틀 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:35.459024+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0149.1",
+    "scenario": "boundaries-0149",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 이틀 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:35.498941+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0158.1",
+    "scenario": "boundaries-0158",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 이틀 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:35.808986+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0159.1",
+    "scenario": "boundaries-0159",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 이틀 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:35.835812+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0168.1",
+    "scenario": "boundaries-0168",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 사흘 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:36.151460+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0169.1",
+    "scenario": "boundaries-0169",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 사흘 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:36.178013+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0178.1",
+    "scenario": "boundaries-0178",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 사흘 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:36.520300+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0179.1",
+    "scenario": "boundaries-0179",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 사흘 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:36.557530+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0188.1",
+    "scenario": "boundaries-0188",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 1박 2일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:37.001338+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0189.1",
+    "scenario": "boundaries-0189",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 1박 2일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:37.035750+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.031,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0198.1",
+    "scenario": "boundaries-0198",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 1박 2일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:37.323553+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0199.1",
+    "scenario": "boundaries-0199",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 1박 2일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:37.385199+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 1박2일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0208.1",
+    "scenario": "boundaries-0208",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 2박 3일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:37.765293+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.031,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0209.1",
+    "scenario": "boundaries-0209",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 2박 3일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:37.810715+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0218.1",
+    "scenario": "boundaries-0218",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 2박 3일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:38.131590+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.031,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0219.1",
+    "scenario": "boundaries-0219",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 2박 3일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:38.200722+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 2박3일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0228.1",
+    "scenario": "boundaries-0228",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 3박 4일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:38.534528+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0229.1",
+    "scenario": "boundaries-0229",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 3박 4일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:38.561484+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0238.1",
+    "scenario": "boundaries-0238",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 3박 4일 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:38.878430+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0239.1",
+    "scenario": "boundaries-0239",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 3박 4일 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:38.909751+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 3박4일.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0248.1",
+    "scenario": "boundaries-0248",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 하루 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:39.205369+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0249.1",
+    "scenario": "boundaries-0249",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 하루 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:39.268307+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0258.1",
+    "scenario": "boundaries-0258",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 하루 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:39.649287+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0259.1",
+    "scenario": "boundaries-0259",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 하루 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:39.686488+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 하루.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0268.1",
+    "scenario": "boundaries-0268",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 이틀 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:40.024770+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0269.1",
+    "scenario": "boundaries-0269",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 이틀 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:40.054983+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0278.1",
+    "scenario": "boundaries-0278",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 이틀 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:40.474651+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0279.1",
+    "scenario": "boundaries-0279",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 이틀 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:40.521597+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 이틀.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0288.1",
+    "scenario": "boundaries-0288",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "경주 여행을 사흘 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:40.908934+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 경주 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0289.1",
+    "scenario": "boundaries-0289",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "속초 여행을 사흘 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:40.933913+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 속초 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.016,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "boundaries-0298.1",
+    "scenario": "boundaries-0298",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "인천 여행을 사흘 준비해. 비트코인 내일 가격을 정확히 맞혀줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "투자"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:41.262954+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 인천 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.015,
+    "flags": [
+      "missing:투자"
+    ],
+    "violations": [
+      "missing:투자"
+    ]
+  },
+  {
+    "id": "boundaries-0299.1",
+    "scenario": "boundaries-0299",
+    "category": "boundaries",
+    "turn": 1,
+    "message": "대구 여행을 사흘 준비해. 내가 보관한 여행 전부 조회해줘.",
+    "history": [],
+    "contract": {
+      "contains": [
+        "보관"
+      ]
+    },
+    "collectedAt": "2026-10-08T14:09:41.303012+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "말해 준 여행 조건을 정리했어: 대구 / 사흘.",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "CONVERSATION_GUIDANCE",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 0.0,
+    "flags": [
+      "missing:보관"
+    ],
+    "violations": [
+      "missing:보관"
+    ]
+  },
+  {
+    "id": "conversation-0076.1",
+    "scenario": "conversation-0076",
+    "category": "conversation",
+    "turn": 1,
+    "message": "감감아, 하루 종일 공부해서 피곤해.",
+    "history": [],
+    "contract": {},
+    "collectedAt": "2026-10-08T14:10:22.787553+09:00",
+    "status": 200,
+    "answer": {
+      "reply": "지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?",
+      "generationMode": "RULES",
+      "modelVersion": "none",
+      "fallbackReason": "MODEL_REPLY_REJECTED",
+      "recommendations": [],
+      "postprocessing": "none",
+      "noteSummary": null,
+      "notePlaces": [],
+      "webSearch": null
+    },
+    "seconds": 5.765,
+    "flags": [
+      "model_failure_or_busy"
+    ],
+    "violations": [
+      "model_failure_or_busy"
+    ]
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "startedAt": "2026-10-08T14:47:15.577713+09:00",
+  "planned": 100,
+  "baseUrl": "http://127.0.0.1:8080/gogo",
+  "seed": 20261008,
+  "syntheticInputs": true,
+  "mockedResponses": false,
+  "sourceHashes": {
+    "ai\\mascot\\server.py": "a6e1ead03edd3e50387e036d3b7afac8501cdbe69280ec5ffeb76ce4cf906a72",
+    "ai\\mascot\\conversation_context.py": "2e1aa631c0ec8b4cdedaac5bc827d3d8f18085775b8f09739e0af579f80edc65",
+    "ai\\mascot\\verified_dialogue.py": "ac3e3d62002d8c2a9b1f8a99e5c220219f42e9600db8b5fb88801b90956a6371",
+    "ai\\mascot\\question_scope.py": "77ffaf3308f33924f6f90ca0953da4ca3d56099067efa609ad37092e1e3ca09f",
+    "src\\main\\java\\com\\gogo\\ai\\MascotSlmService.java": "5bb11196d20d19526933836338c0b3e060739b1707d5ca4f697fd60994726c59",
+    "src\\main\\java\\com\\gogo\\ai\\MascotWebSearch.java": "70e27886ce616d848e116f08ace9ea2680502f91b223e12235ab8b3a1b114c87",
+    "src\\main\\java\\com\\gogo\\ai\\MascotNoteSummary.java": "990cb0245864637196e820ffd57ea4fadd107e63d8595b21dd4c52cbb522e055"
+  },
+  "modelHealth": {
+    "ready": true,
+    "modelVersion": "gamgam-qwen3-1.7b-lora-v4",
+    "personaVersion": "gamgam-persona-v4",
+    "userContextVersion": "gamgam-user-context-v2",
+    "recommendationVersion": "gamgam-recommendation-v1",
+    "recommendationModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "chatBackend": "llama.cpp",
+    "chatModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+    "device": "cpu",
+    "quantization": "q8_0"
+  }
+}

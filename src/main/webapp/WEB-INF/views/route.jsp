@@ -274,4 +274,9 @@
 </dialog>
 </c:if>
 <dialog id="rt-place-dialog" class="rt-place-dialog" aria-labelledby="rt-detail-title">
-    <button type="button" id="rt-detail-close"
+    <button type="button" id="rt-detail-close" class="rt-detail-close" aria-label="상세정보 닫기" autofocus>×</button>
+    <div id="rt-detail-content"></div>
+</dialog>
+<footer class="site-footer"><span><b>감감</b> gogo</span><span>지도 · 통계청 SGIS 경계(공공누리 제1유형), vuski/admdongkor(CC BY 4.0)</span><%@ include file="partials/secret-footer.jspf" %></footer>
+</body>
+</html>

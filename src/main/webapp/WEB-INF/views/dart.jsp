@@ -43,7 +43,11 @@
     <div class="db-layout">
         <section class="db-map-card" aria-labelledby="db-map-title">
             <div class="db-map-meta">
-                <h2 id="db-map-title"><c:choose><c:when test="${focus != null}"><c:out value="${focus.name}"/> 확대</c:when><c:otherwise>전국 시·군·구 <b>${board.districts.size()}</b>곳</c:otherwise></c:choose></h2>
+                <h2 id="db-map-title">
+                    <c:choose>
+                        <c:when test="${focus != null}"><c:out value="${focus.name}"/> 확대</c:when><c:otherwise>전국 시·군·구 <b>${board.districts.size()}</b>곳</c:otherwise>
+                    </c:choose>
+                </h2>
                 <span>과녁 <b>${allowedCount}</b> / ${provinceTotal}개 시·도 · <a href="${ctx}/#conditions">여행 조건 바꾸기</a></span>
             </div>
             <div class="db-map-frame"<c:if test="${round.finished && !round.hasHit}"> style="--map-share:${board.height / (board.height + launch)}"</c:if>>
@@ -57,22 +61,24 @@
                     </defs>
                     <%-- 지도 돌리기 모드: 이 묶음 전체가 빙글빙글 돈다. 발사대·조준점·눈가리개는 밖에 있어 그대로다. --%>
                     <g id="db-world" class="db-world">
-                    <defs><clipPath id="db-map-clip"><rect x="0" y="0" width="${board.width}" height="${board.height}"/></clipPath></defs>
-                    <%-- 고른 시·도는 이 묶음만 확대해서 지도 칸을 채운다. 발사대와 조준점은 밖에 있어 그대로다. --%>
-                    <g id="db-zoom" clip-path="url(#db-map-clip)"<c:if test="${focus != null}"> transform="${focus.transform}"</c:if>>
-                    <g class="db-foreign"><c:forEach items="${board.foreign}" var="f"><path d="${f.path}"/></c:forEach></g>
-                    <g class="db-districts">
-                        <c:forEach items="${board.districts}" var="d"><path d="${d.path}" data-code="${d.code}" class="p${d.provinceCode}${allowed[d.provinceCode] ? '' : ' off'}${picked.contains(d.code) ? ' picked' : ''}"><title><c:out value="${d.label}"/></title></path></c:forEach>
-                    </g>
-                    <c:if test="${focus == null}">
-                    <c:set var="inset" value="${board.inset}" />
-                    <rect class="db-inset" x="${inset[0]}" y="${inset[1]}" width="${inset[2]}" height="${inset[3]}" rx="8"/>
-                    <text class="db-inset-label" x="${inset[0]}" y="${inset[1] - 10}">울릉도·독도</text>
-                    </c:if>
-                    <%@ include file="partials/dart-marks.jspf" %>
-                    </g>
-                    <text class="db-compass" x="${board.width - 50}" y="64">N</text>
-                    <path class="db-compass" d="M${board.width - 50} 76l-13 36h26z"/>
+                        <defs><clipPath id="db-map-clip"><rect x="0" y="0" width="${board.width}" height="${board.height}"/></clipPath></defs>
+                        <%-- 고른 시·도는 이 묶음만 확대해서 지도 칸을 채운다. 발사대와 조준점은 밖에 있어 그대로다. --%>
+                        <g id="db-zoom" clip-path="url(#db-map-clip)"<c:if test="${focus != null}"> transform="${focus.transform}"</c:if>>
+                            <g class="db-foreign"><c:forEach items="${board.foreign}" var="f"><path d="${f.path}"/></c:forEach></g>
+                            <g class="db-districts">
+                                <c:forEach items="${board.districts}" var="d"><path d="${d.path}" data-code="${d.code}" class="p${d.provinceCode}${allowed[d.provinceCode] ? '' : ' off'}${picked.contains(d.code) ? ' picked' : ''}">
+                                    <title><c:out value="${d.label}"/></title>
+                                </path></c:forEach>
+                            </g>
+                            <c:if test="${focus == null}">
+                                <c:set var="inset" value="${board.inset}" />
+                                <rect class="db-inset" x="${inset[0]}" y="${inset[1]}" width="${inset[2]}" height="${inset[3]}" rx="8"/>
+                                <text class="db-inset-label" x="${inset[0]}" y="${inset[1] - 10}">울릉도·독도</text>
+                            </c:if>
+                            <%@ include file="partials/dart-marks.jspf" %>
+                        </g>
+                        <text class="db-compass" x="${board.width - 50}" y="64">N</text>
+                        <path class="db-compass" d="M${board.width - 50} 76l-13 36h26z"/>
                     </g>
                     <%-- 눈가리개 모드: 지도를 3초 보여준 뒤 이 천으로 덮는다. 조준점은 가리고, 날아가는 다트는 천 위에 보인다. --%>
                     <g id="db-blindfold" class="db-blindfold" aria-hidden="true">
@@ -126,8 +132,8 @@
             <div class="db-console">
                 <p id="db-live" class="db-live" role="status"><c:out value="${flash}"/></p>
                 <p class="db-keys">키보드: <kbd>←</kbd><kbd>→</kbd> 방향 · <kbd>↑</kbd><kbd>↓</kbd> 세기 · <kbd>Space</kbd> 던지기</p>
-                        <button type="button" id="db-blind" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🙈 눈 가리고 고고 🙈</button>
-                        <button type="button" id="db-spin" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🌀 지도 돌리고 고고 🌀</button>
+                <button type="button" id="db-blind" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🙈 눈 가리고 고고 🙈</button>
+                <button type="button" id="db-spin" class="button secondary db-blind-toggle" aria-pressed="false" hidden>🌀 지도 돌리고 고고 🌀</button>
                 <c:if test="${round.finished}">
                     <form method="post" action="${ctx}/dart/new" class="db-new db-new-hero">
                         <input type="hidden" name="_csrf" value="${csrf}">
@@ -151,9 +157,14 @@
             <li><b>놓아서 던지기</b><span>손을 놓으면 다트가 날아가요. 손이 살짝 떨려서 조준점 근처에 꽂혀요. 짧게 당기면 던지지 않아요.</span></li>
             <li><b>티켓 고르기</b><span>세 발로 모은 여행 티켓 중 한 장을 고르면 그 시·도의 추천 여행지로 이어지고, 여행 루트도 짤 수 있어요.</span></li>
         </ol>
-        <p class="db-credit">지도 · 통계청 SGIS 행정구역 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 데이터(CC BY 4.0), 주변국 윤곽 Natural Earth. 여행 놀이용 지도로 공식 경계 판정이 아니에요.</p>
+        <p class="db-credit">
+            지도 · 통계청 SGIS 행정구역 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 데이터(CC BY 4.0), 주변국 윤곽 Natural Earth. 여행 놀이용 지도로 공식 경계 판정이 아니에요.
+        </p>
     </section>
 </main>
-<footer class="site-footer"><span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span><%@ include file="partials/secret-footer.jspf" %></footer>
+<footer class="site-footer">
+    <span><b>감감</b> gogo</span><span>우연히 만나서, 오래 기억할 여행.</span>
+    <%@ include file="partials/secret-footer.jspf" %>
+</footer>
 </body>
 </html>

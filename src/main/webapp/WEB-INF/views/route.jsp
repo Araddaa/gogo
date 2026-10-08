@@ -12,20 +12,21 @@
     <title><c:out value="${empty route ? '여행 루트' : route.title}"/> · 감감 gogo</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
-    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261007-heading">
+    <link rel="stylesheet" href="${ctx}/assets/css/route.css?v=20261007-lodging2">
     <%-- 상세 지도: Leaflet + OpenStreetMap 타일. 실패하면 아래 JSP SVG 지도가 그대로 보인다. --%>
     <%-- integrity: CDN 파일이 바뀌면 브라우저가 실행하지 않는다 (cdnjs 1.9.4 파일의 SHA-512). --%>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
     <script src="${ctx}/assets/js/shared-rooms.js?v=4" defer></script>
-    <script src="${ctx}/assets/js/route-map.js?v=20261001-pending" defer></script>
+    <script src="${ctx}/assets/js/route-map.js?v=20261007-lodging" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-menu-composer">
     <script src="${ctx}/assets/js/place-info.js?v=20261007-menu" data-context="${ctx}" defer></script>
     <script src="${ctx}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${ctx}" defer></script>
     <script src="${ctx}/assets/js/route-detail.js?v=20261007-menu" defer></script>
     <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
     <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>
+    <script src="${ctx}/assets/js/route-lodging.js?v=1" data-context="${ctx}" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
@@ -120,13 +121,17 @@
                 <rect class="rt-sea" x="${view[0]}" y="${view[1]}" width="${view[2]}" height="${view[3]}"/>
                 <g class="rt-districts"><c:forEach items="${districts}" var="d"><path d="${d.path}" class="p${d.provinceCode}"><title><c:out value="${d.label}"/></title></path></c:forEach></g>
                 <g class="rt-lines">
-                    <c:remove var="prev"/>
+                    <c:remove var="prev"/><c:remove var="prevLodging"/>
                     <c:forEach items="${route.days}" var="day">
                         <c:if test="${not empty day.stops}">
                         <c:set var="first" value="${day.stops[0]}"/>
-                        <c:if test="${not empty prev}"><line class="rt-overnight" x1="${prev.x}" y1="${prev.y}" x2="${first.x}" y2="${first.y}"/></c:if>
+                        <c:if test="${not empty prev}"><c:choose>
+                            <c:when test="${not empty prevLodging}"><line class="rt-overnight" x1="${prev.x}" y1="${prev.y}" x2="${prevLodging.x}" y2="${prevLodging.y}"/><line class="rt-overnight" x1="${prevLodging.x}" y1="${prevLodging.y}" x2="${first.x}" y2="${first.y}"/></c:when>
+                            <c:otherwise><line class="rt-overnight" x1="${prev.x}" y1="${prev.y}" x2="${first.x}" y2="${first.y}"/></c:otherwise>
+                        </c:choose></c:if>
                         <polyline class="rt-line" points="${day.points}" style="stroke:${day.color}"/>
                         <c:set var="prev" value="${day.stops[fn:length(day.stops) - 1]}"/>
+                        <c:set var="prevLodging" value="${day.lodging}"/>
                         </c:if>
                     </c:forEach>
                 </g>
@@ -139,11 +144,14 @@
                         </g>
                     </c:forEach></c:forEach>
                 </g>
+                <g class="rt-lodging-pins"><c:forEach items="${route.days}" var="day"><c:if test="${not empty day.lodging}">
+                    <g transform="translate(${day.lodging.x} ${day.lodging.y})"><rect x="${unit * -10}" y="${unit * -10}" width="${unit * 20}" height="${unit * 20}" rx="${unit * 5}"/><text y="${unit * 4.5}" font-size="${unit * 12}">🛏</text><title><c:out value="${day.number}일차 숙소 · ${day.lodging.name}"/></title></g>
+                </c:if></c:forEach></g>
             </svg>
             <ul class="rt-legend">
                 <c:forEach items="${route.days}" var="day"><li><i style="background:${day.color}"></i>${day.number}일차</li></c:forEach>
                 <li class="rt-legend-live"><i class="rt-legend-foot"></i>도보 경로</li>
-                <c:if test="${fn:length(route.days) > 1}"><li><i class="rt-legend-night"></i>다음 날 아침 이동</li></c:if>
+                <c:if test="${fn:length(route.days) > 1}"><li><i class="rt-legend-night"></i>다음 날 아침 이동</li><li><i class="rt-legend-lodging"></i>숙소</li></c:if>
             </ul>
             <p class="rt-map-note">
                 <c:choose>
@@ -167,7 +175,7 @@
                         <c:forEach items="${day.stops}" var="s" varStatus="st">
                             <c:if test="${s.hasLeg}">
                                 <li class="rt-leg">
-                                    <span>${s.overnightLeg ? '전날 마지막 장소 → ' : ''}${fn:startsWith(s.legSource, '도보') ? '도보' : route.travelMode == 'car' ? '자동차' : '대중교통'} ${s.legText} · ${s.legKmText} <em class="rt-source${fn:endsWith(s.legSource, '실측') ? ' real' : ''}">${s.legSource}</em></span>
+                                    <span>${s.overnightLeg ? (empty day.morningFrom ? '전날 마지막 장소 → ' : '숙소에서 출발 · ') : ''}${fn:startsWith(s.legSource, '도보') ? '도보' : route.travelMode == 'car' ? '자동차' : '대중교통'} ${s.legText} · ${s.legKmText} <em class="rt-source${fn:endsWith(s.legSource, '실측') ? ' real' : ''}">${s.legSource}</em></span>
                                     <c:set var="legUrl" value="${st.first ? day.overnightUrl : day.legUrls[st.index - 1]}"/>
                                     <c:if test="${not empty legUrl}"><a href="<c:out value='${legUrl}'/>" target="_blank" rel="noopener noreferrer">길찾기 ↗</a></c:if>
                                 </li>
@@ -188,6 +196,36 @@
                             </li>
                         </c:forEach>
                     </ol>
+                    <%-- 이 날 밤 숙소: 다음 날이 있는 날만. 고르면 마지막 방문지 → 숙소 이동이 붙고, 다음 날은 숙소에서 출발한다. --%>
+                    <c:if test="${not day.travelOnly and not empty day.stops and day.number < fn:length(route.days)}">
+                        <c:set var="lastStop" value="${day.stops[fn:length(day.stops) - 1]}"/>
+                        <c:choose>
+                            <c:when test="${not empty day.lodging}">
+                                <ol class="rt-lodging-list">
+                                    <li class="rt-leg"><span>${fn:startsWith(day.lodging.legSource, '도보') ? '도보' : route.travelMode == 'car' ? '자동차' : '대중교통'} ${day.lodging.legText} · ${day.lodging.legKmText} <em class="rt-source${fn:endsWith(day.lodging.legSource, '실측') ? ' real' : ''}">${day.lodging.legSource}</em></span>
+                                        <a href="<c:out value='${day.lodging.url}'/>" target="_blank" rel="noopener noreferrer">길찾기 ↗</a></li>
+                                    <li class="rt-lodging">
+                                        <span class="rt-lodging-icon" aria-hidden="true">🛏</span>
+                                        <div>
+                                            <time>${day.lodging.arrive} 도착 · ${day.number}일차 밤</time>
+                                            <strong><c:out value="${day.lodging.name}"/></strong>
+                                            <small><c:out value="${day.lodging.address}"/><c:if test="${not empty day.lodging.tel}"> · <c:out value="${day.lodging.tel}"/></c:if></small>
+                                            <div class="rt-lodging-actions">
+                                                <a href="<c:out value='${day.lodging.searchUrl}'/>" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>
+                                                <button type="button" class="text-button" data-lodging-night="${day.number}" data-lat="${lastStop.latitude}" data-lng="${lastStop.longitude}" data-near="<c:out value='${lastStop.name}'/>">숙소 바꾸기</button>
+                                                <form method="post" action="${ctx}/route"><input type="hidden" name="_csrf" value="<c:out value='${csrf}'/>"><input type="hidden" name="sourceKey" value="<c:out value='${sourceKey}'/>"><input type="hidden" name="night" value="${day.number}"><button class="text-button" name="action" value="clearLodging">숙소 빼기</button></form>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </ol>
+                            </c:when>
+                            <c:otherwise>
+                                <button type="button" class="rt-lodging-add" data-lodging-night="${day.number}" data-lat="${lastStop.latitude}" data-lng="${lastStop.longitude}" data-near="<c:out value='${lastStop.name}'/>">
+                                    <span aria-hidden="true">🛏</span> ${day.number}일차 밤 숙소 정하기 <small><c:out value="${lastStop.name}"/> 근처 숙소를 찾거나, 예약한 숙소를 넣어요</small>
+                                </button>
+                            </c:otherwise>
+                        </c:choose>
+                    </c:if>
                 </section>
             </c:forEach>
 
@@ -214,10 +252,26 @@
 <c:if test="${not empty route}">
     <script type="application/json" id="rt-place-data">${routePlacesJson}</script>
 </c:if>
-<dialog id="rt-place-dialog" class="rt-place-dialog" aria-labelledby="rt-detail-title">
-    <button type="button" id="rt-detail-close" class="rt-detail-close" aria-label="상세정보 닫기" autofocus>×</button>
-    <div id="rt-detail-content"></div>
+<c:if test="${not empty route}">
+<%-- 숙소 고르기 (route-lodging.js). 목록은 /api/lodgings에서 받고, 고르면 숙소 번호만 POST /route로 보낸다. --%>
+<dialog id="rt-lodging-dialog" class="rt-lodging-dialog" aria-labelledby="rt-lodging-title">
+    <button type="button" class="dialog-close" data-lodging-close aria-label="숙소 고르기 닫기">×</button>
+    <span class="eyebrow">WHERE TO STAY</span>
+    <h2 id="rt-lodging-title">숙소 정하기</h2>
+    <p class="rt-lodging-sub" id="rt-lodging-sub"></p>
+    <div class="rt-lodging-tabs" role="tablist">
+        <button type="button" role="tab" data-lodging-tab="near" aria-selected="true">근처 숙소</button>
+        <button type="button" role="tab" data-lodging-tab="search" aria-selected="false">예약한 숙소 찾기</button>
+    </div>
+    <form class="rt-lodging-search" id="rt-lodging-search" hidden><input type="search" id="rt-lodging-query" maxlength="40" placeholder="숙소 이름 (예: 강릉 씨마크호텔)" autocomplete="off"><button class="button secondary">찾기</button></form>
+    <p class="rt-lodging-status" id="rt-lodging-status" role="status"></p>
+    <ul class="rt-lodging-results" id="rt-lodging-results"></ul>
+    <form id="rt-lodging-choose" method="post" action="${ctx}/route" hidden>
+        <input type="hidden" name="_csrf" value="<c:out value='${csrf}'/>"><input type="hidden" name="sourceKey" value="<c:out value='${sourceKey}'/>">
+        <input type="hidden" name="action" value="lodging"><input type="hidden" name="night" id="rt-lodging-night"><input type="hidden" name="contentId" id="rt-lodging-content">
+    </form>
+    <p class="micro">숙소 정보 · 한국관광공사. 가격과 빈방은 숙소나 예약 사이트에서 확인해주세요. 고른 숙소는 이번 일정에만 쓰고 저장하지 않아요.</p>
 </dialog>
-<footer class="site-footer"><span><b>감감</b> gogo</span><span>지도 · 통계청 SGIS 경계(공공누리 제1유형), vuski/admdongkor(CC BY 4.0)</span><%@ include file="partials/secret-footer.jspf" %></footer>
-</body>
-</html>
+</c:if>
+<dialog id="rt-place-dialog" class="rt-place-dialog" aria-labelledby="rt-detail-title">
+    <button type="button" id="rt-detail-close"

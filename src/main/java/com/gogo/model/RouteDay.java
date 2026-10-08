@@ -12,6 +12,14 @@ public final class RouteDay {
     private final int moveMinutes;
     private String departureOverride;
     private String travelEnd,travelDescription;
+    private RouteLodging lodging;
+    private String morningFrom;
+    /** 이 날 밤 묵는 숙소. 마지막 방문지 → 숙소 이동이 붙는다. 없으면 null. */
+    public RouteDay lodging(RouteLodging lodging){this.lodging=lodging;return this;}
+    public RouteLodging getLodging(){return lodging;}
+    /** 아침 출발지가 전날 숙소면 그 숙소 이름. 아니면 null(전날 마지막 장소에서 출발). */
+    public RouteDay morningFrom(String name){this.morningFrom=name;return this;}
+    public String getMorningFrom(){return morningFrom;}
     public RouteDay travelOnly(String from,String until,String description){departureOverride=from;travelEnd=until;travelDescription=description;return this;}
     public String getTravelDescription(){return travelDescription;}
     public boolean isTravelOnly(){return travelDescription!=null;}

@@ -20,4 +20,4 @@ mysql -u ... -p ... gogo_dev < db/seed_themes.sql
 
 PDF v3.2와 동일하게, **이 저장소의 SQL은 아직 팀 MySQL에서의 공식 실행 로그가 없습니다.** FK·CHECK·SRID 4326 `MULTIPOLYGON`은 버전별로 한 번씩 확인하세요.
 
-설계 설명: [`../doce/MYSQL_INTEGRATED_DESIGN_v3.2.md`](../doce/MYSQL_INTEGRATED_DESIGN_v3.2.md)
+설계 설명: [`../docs/MYSQL_INTEGRATED_DESIGN_v3.2.md`](../docs/MYSQL_INTEGRATED_DESIGN_v3.2.md)

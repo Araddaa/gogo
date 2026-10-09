@@ -101,7 +101,7 @@ def main():
         'baselineValidation': baseline, 'bestCheckpoint': trainer.state.best_model_checkpoint,
         'elapsedSeconds': time.perf_counter()-started, 'training': result.metrics, 'validation': validation,
         'trainCases': len(train), 'validationCases': len(valid), 'syntheticTokens': False,
-        'source': 'Original development examples based on doce/MASCOT.md', 'humanReviewed': False,
+        'source': 'Original development examples based on docs/MASCOT.md', 'humanReviewed': False,
         'productionQualityEstablished': False, 'personaSha256': hashlib.sha256((output/'training-persona.py').read_bytes()).hexdigest(),
         'datasetSha256':hashlib.sha256((output/'training-data.json').read_bytes()).hexdigest()}
     (output/'training-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

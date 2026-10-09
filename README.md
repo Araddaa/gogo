@@ -236,7 +236,7 @@
 | 피카츄 배구 웹 복각판 | `gorisanson.github.io` | `volley.jsp` | 원작 안내 링크(오마주 표기) |
 | vuski/admdongkor (통계청 SGIS 행정구역 경계 가공, CC BY 4.0) | `raw.githubusercontent.com` | `build-korea-map.mjs` | 다트·루트 지도의 시·군·구 경계 → `korea-map.json` |
 | Natural Earth (퍼블릭 도메인) | `raw.githubusercontent.com` | `build-korea-map.mjs`, `download-national-data.ps1` | 주변국 윤곽 |
-| OpenAI 이미지 생성 | (개발 중 오프라인 사용) | `doce/tarot-art-prompts.json`, `tools/import-tarot-art.ps1` | 타로 카드 그림 78장 × 2스타일. 서버는 저장된 JPG만 제공 |
+| OpenAI 이미지 생성 | (개발 중 오프라인 사용) | `docs/tarot-art-prompts.json`, `tools/import-tarot-art.ps1` | 타로 카드 그림 78장 × 2스타일. 서버는 저장된 JPG만 제공 |
 
 서버가 실행 중에 직접 호출하는 외부 API는 **OSRM**뿐입니다. TourAPI는 배치를 실행할 때만 부릅니다. 나머지는 브라우저가 불러오는 자원이거나 링크입니다.
 
@@ -330,7 +330,7 @@ mvn clean package
 
 `target/`는 실행·빌드 시 생깁니다. `tmp/`(자료 수집 캐시, TourAPI `tmp/tourapi/`)와 `output/`(화면 검증·그림 적재 기록)은 서버 실행에 필요하지 않습니다.
 
-`tmp/`, `output/`, Python의 `__pycache__/`·`.pytest_cache/`는 필요할 때 삭제해도 됩니다. 화면 캡처와 가져오기 기록은 다음 검증·적재 실행에서 다시 생성합니다. `target/gogo.war`는 `mvn package`로 다시 만들 수 있습니다. 실행 중인 서버가 사용하는 `target/classes/`·`target/tmp/`와 AI 모델·가상환경은 유지하세요. 버전 관리 중인 `docs/`, `doce/`, `design/`, `artifacts/`는 설계·검증 기록입니다.
+`tmp/`, `output/`, Python의 `__pycache__/`·`.pytest_cache/`는 필요할 때 삭제해도 됩니다. 화면 캡처와 가져오기 기록은 다음 검증·적재 실행에서 다시 생성합니다. `target/gogo.war`는 `mvn package`로 다시 만들 수 있습니다. 실행 중인 서버가 사용하는 `target/classes/`·`target/tmp/`와 AI 모델·가상환경은 유지하세요. 버전 관리 중인 `docs/`, `design/`, `artifacts/`는 설계·검증 기록입니다.
 
 ## 데이터 적재 배치와 도구
 
@@ -338,7 +338,7 @@ mvn clean package
 
 | 클래스 | 실행 | 내용 |
 |---|---|---|
-| `ImportTourApiPlaces` | `mvn -q compile exec:java -Dexec.mainClass=com.gogo.batch.ImportTourApiPlaces` (`--dry-run`, `--refresh`) | TourAPI 전국 적재. 테마 자동 매핑, 500m 안 중복 제외, 사라진 장소 비활성화. 자세한 내용은 `doce/TOURAPI_IMPORT.md` |
+| `ImportTourApiPlaces` | `mvn -q compile exec:java -Dexec.mainClass=com.gogo.batch.ImportTourApiPlaces` (`--dry-run`, `--refresh`) | TourAPI 전국 적재. 테마 자동 매핑, 500m 안 중복 제외, 사라진 장소 비활성화. 자세한 내용은 `docs/TOURAPI_IMPORT.md` |
 | `ImportNationalPlaces` | 〃 `-Dexec.mainClass=com.gogo.batch.ImportNationalPlaces` | `db/national-places.json`(전국관광지정보표준데이터 가공본) 적재 |
 | `ImportCuratedPlaces` | 〃 `-Dexec.mainClass=com.gogo.batch.ImportCuratedPlaces` | `db/curated-places.tsv`(부산 큐레이션) 적재, 기존 기록·수동 태그 보존 |
 
@@ -407,24 +407,24 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 | `tools` | 데이터·지도·그림 도구와 Node 테스트 |
 | `config` | Jetty 개발 서버 설정(`/` → `/gogo/` 이동) |
 | `db` | 초기 설계 DDL·테마 시드(데이터가 있는 DB에 실행 금지) |
-| `doce` | 설계·기능·API 문서 |
+| `docs` | 설계·기능·API 문서와 검증 기록 |
 
 ## 문서
 
-목차는 [`doce/README.md`](doce/README.md)에 있습니다.
+목차는 [`docs/README.md`](docs/README.md)에 있습니다.
 
 | 문서 | 내용 |
 |---|---|
 | [`docs/ai-audit/20261008-10000/README.md`](docs/ai-audit/20261008-10000/README.md) | 감감이 서로 다른 1만 질문의 실제 응답·수정 전후 비교·검증 범위 |
-| [`doce/JSP_IMPLEMENTATION.md`](doce/JSP_IMPLEMENTATION.md) | 실행 설정, API, 검증 범위 |
-| [`doce/GAME_ARCADE.md`](doce/GAME_ARCADE.md) | 게임 조작·상태·검증(다트, 룰렛, 스토리, 타로, 감귤 배구와 온라인·LAN 접속) |
-| [`doce/ROUTE_PLANNER.md`](doce/ROUTE_PLANNER.md) | 여행 루트 규칙과 상세 지도 |
-| [`doce/TOURAPI_IMPORT.md`](doce/TOURAPI_IMPORT.md) | TourAPI 적재 방법과 매핑 |
-| [`doce/NATIONWIDE_IMPLEMENTATION.md`](doce/NATIONWIDE_IMPLEMENTATION.md) | 첫 전국 713곳의 출처·전국 필터 |
-| [`doce/TAROT_ART.md`](doce/TAROT_ART.md) | 타로 카드 그림 제작 |
-| [`doce/ERROR_PAGES.md`](doce/ERROR_PAGES.md) | 오류 페이지 |
-| [`doce/API_SPEC.md`](doce/API_SPEC.md) | 초기 API 설계 |
-| [`doce/MYSQL_INTEGRATED_DESIGN_v3.2.md`](doce/MYSQL_INTEGRATED_DESIGN_v3.2.md) | MySQL 설계 v3.2 |
-| [`doce/FUNCTIONAL_DESIGN_BUSAN_SCOPE.md`](doce/FUNCTIONAL_DESIGN_BUSAN_SCOPE.md) | 기능설계서(부산 적용) |
-| [`doce/THEME_MAPPING_AND_TAGGING_MVP.md`](doce/THEME_MAPPING_AND_TAGGING_MVP.md) | 테마 태그 기준 (MBTI형 매핑은 여행 놀이 규칙이며 과학적 성격 진단이 아님) |
-| [`doce/IMPLEMENTATION_CHECKLIST.md`](doce/IMPLEMENTATION_CHECKLIST.md) | 구현 체크리스트 |
+| [`docs/JSP_IMPLEMENTATION.md`](docs/JSP_IMPLEMENTATION.md) | 실행 설정, API, 검증 범위 |
+| [`docs/GAME_ARCADE.md`](docs/GAME_ARCADE.md) | 게임 조작·상태·검증(다트, 룰렛, 스토리, 타로, 감귤 배구와 온라인·LAN 접속) |
+| [`docs/ROUTE_PLANNER.md`](docs/ROUTE_PLANNER.md) | 여행 루트 규칙과 상세 지도 |
+| [`docs/TOURAPI_IMPORT.md`](docs/TOURAPI_IMPORT.md) | TourAPI 적재 방법과 매핑 |
+| [`docs/NATIONWIDE_IMPLEMENTATION.md`](docs/NATIONWIDE_IMPLEMENTATION.md) | 첫 전국 713곳의 출처·전국 필터 |
+| [`docs/TAROT_ART.md`](docs/TAROT_ART.md) | 타로 카드 그림 제작 |
+| [`docs/ERROR_PAGES.md`](docs/ERROR_PAGES.md) | 오류 페이지 |
+| [`docs/API_SPEC.md`](docs/API_SPEC.md) | 초기 API 설계 |
+| [`docs/MYSQL_INTEGRATED_DESIGN_v3.2.md`](docs/MYSQL_INTEGRATED_DESIGN_v3.2.md) | MySQL 설계 v3.2 |
+| [`docs/FUNCTIONAL_DESIGN_BUSAN_SCOPE.md`](docs/FUNCTIONAL_DESIGN_BUSAN_SCOPE.md) | 기능설계서(부산 적용) |
+| [`docs/THEME_MAPPING_AND_TAGGING_MVP.md`](docs/THEME_MAPPING_AND_TAGGING_MVP.md) | 테마 태그 기준 (MBTI형 매핑은 여행 놀이 규칙이며 과학적 성격 진단이 아님) |
+| [`docs/IMPLEMENTATION_CHECKLIST.md`](docs/IMPLEMENTATION_CHECKLIST.md) | 구현 체크리스트 |

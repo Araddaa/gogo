@@ -7,7 +7,7 @@ param(
 # Generated artwork is only resized and JPEG-encoded for delivery; no crop or repaint.
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
-$prompts = Get-Content -LiteralPath (Join-Path $repoRoot 'doce/tarot-art-prompts.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$prompts = Get-Content -LiteralPath (Join-Path $repoRoot 'docs/tarot-art-prompts.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($CardId -notin $prompts.cards.id) { throw "Unknown tarot card: $CardId" }
 $sourceFile = Get-Item -LiteralPath $Source
 $assetDir = Join-Path $repoRoot 'src/main/webapp/assets/images/tarot'

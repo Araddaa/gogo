@@ -25,7 +25,7 @@ class TarotArtworkTest {
     }
 
     private void verifyStyle(Path root, TarotArtStyle style, String promptFile, Set<String> fingerprints) throws Exception {
-        var prompts = JsonParser.parseString(Files.readString(Path.of("doce", promptFile)))
+        var prompts = JsonParser.parseString(Files.readString(Path.of("docs", promptFile)))
                 .getAsJsonObject().getAsJsonArray("cards");
         Set<String> promptIds = new HashSet<>();
         for (var entry : prompts) {

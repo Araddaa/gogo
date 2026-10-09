@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class ReviewServletTest {
     HttpServletRequest request(User user,String json){
-        var reader=new BufferedReader(new StringReader(json));
+        var input=com.gogo.config.JsonTest.input(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var session=(HttpSession)Proxy.newProxyInstance(getClass().getClassLoader(),new Class[]{HttpSession.class},(p,m,a)->m.getName().equals("getAttribute")?user:null);
-        return (HttpServletRequest)Proxy.newProxyInstance(getClass().getClassLoader(),new Class[]{HttpServletRequest.class},(p,m,a)->switch(m.getName()){case "getSession"->session;case "getContentType"->"application/json";case "getReader"->reader;default->null;});
+        return (HttpServletRequest)Proxy.newProxyInstance(getClass().getClassLoader(),new Class[]{HttpServletRequest.class},(p,m,a)->switch(m.getName()){case "getSession"->session;case "getContentType"->"application/json";case "getInputStream"->input;default->null;});
     }
     @Test void anonymousCannotWriteBeforeDatabaseAccess(){var e=assertThrows(ApiException.class,()->new ReviewServlet().doPost(request(null,"{}"),null));assertEquals(401,e.status);}
     @Test void rejectsUnknownActionBeforeDatabaseAccess(){var e=assertThrows(ApiException.class,()->new ReviewServlet().doPost(request(new User(1,"a","a"),"{\"placeId\":1,\"action\":\"HIDE\"}"),null));assertEquals(400,e.status);}

@@ -1,0 +1,26 @@
+▶ local HTTP system audit: real sessions, database, validation and ownership
+  ✔ health, catalogue and response security headers (196.2644ms)
+  ✔ anonymous access and forged CSRF tokens (5.477ms)
+  ✔ strict JSON, exact media types, byte bounds and invalid UTF-8 (16.7169ms)
+  ✔ condition, ID and game payload boundaries never become HTTP 500 (27.8269ms)
+  ✔ recommendations honor exclusions, reject forged results and build a route (2369.175ms)
+  ✔ archive saves are idempotent, owner scoped, and support visit and removal (65.5315ms)
+  ✔ shared rooms reject outsiders and stale revisions (71.8104ms)
+  ✔ AI unavailable, privacy responses and review parameter errors (27.3433ms)
+  ✔ reviews save, update, report and enforce author-only deletion (64.3898ms)
+  ✔ travel notes validate future dates and protect author and admin actions (224.3955ms)
+  ✔ visit map markers are idempotent and isolated per account (163.1915ms)
+  ✔ all JSP pages and their local static resources are available (1044.1782ms)
+  ✔ concurrent session and catalogue reads remain valid (41.7731ms)
+  ✔ logout invalidates the session and old CSRF token (2.8832ms)
+✔ local HTTP system audit: real sessions, database, validation and ownership (5189.3616ms)
+ℹ 48 distinct local assets returned HTTP 200
+ℹ 50 reads, concurrency 10, local p95 10.2 ms; not a production capacity claim
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5243.1109

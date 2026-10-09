@@ -4,6 +4,16 @@ import com.google.gson.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class SharedTripServiceTest {
+    @Test void malformedPanelFlagsReturnValidationErrorsWithoutChangingState(){
+        var state=SharedTripService.initial();var original=state.deepCopy();
+        for(String value:java.util.List.of("null","[]","{}","1","\"true\"")){
+            var visibility=op("{\"action\":\"PANEL_VISIBILITY\",\"hidden\":"+value+"}");
+            assertEquals(400,assertThrows(ApiException.class,()->SharedTripService.apply(state,visibility,null,1)).status);
+            var layout=op("{\"action\":\"PANEL_LAYOUT\",\"panel\":\"SEARCH\",\"x\":0.2,\"y\":0.3,\"width\":340,\"height\":220,\"open\":"+value+"}");
+            assertEquals(400,assertThrows(ApiException.class,()->SharedTripService.apply(state,layout,null,1)).status);
+            assertEquals(original,state);
+        }
+    }
     @Test void archiveRemovalRequiresMembershipAndFinishedRoom(){
         var state=SharedTripService.initial();
         assertEquals(409,assertThrows(ApiException.class,()->SharedTripService.requireArchiveRemoval(state,"OWNER")).status);

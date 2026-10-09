@@ -90,7 +90,7 @@
 | 팀원 2 | 다트·룰렛 UI | `webapp/assets/js/games`, JSP |
 | 팀원 3 | 성향·타로·추천 | `game`, `service`, `mapping` |
 | 팀원 4 | 장소·관리자·지도 | `batch`, `repository`, admin JSP |
-| 공동 | 통합·API 계약 | `doce/API_SPEC.md`, 통합 테스트 |
+| 공동 | 통합·API 계약 | `docs/API_SPEC.md`, 통합 테스트 |
 
 ## 다음 문서
 

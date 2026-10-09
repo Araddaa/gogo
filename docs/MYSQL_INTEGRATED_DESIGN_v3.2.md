@@ -85,7 +85,7 @@ TOURISM_REGION 0..N ─ SAVED_RECOMMENDATION.PRIMARY_REGION_ID (NULL 허용)
 ## 검증 메모 (PDF 그대로)
 
 - 원본 PDF의 「MySQL 실행 검증」은 **원본 SQL·로그 미전달** → 이 저장소 DDL도 **팀 MySQL에서 별도 실행·테스트** 전제
-- 미확정: 실제 부산 ldong 코드, VWorld 레이어/버전, 이미지 사용 조건, 카드/MBTI→테마 표(코드는 `doce/THEME_MAPPING_AND_TAGGING_MVP.md` 및 `src/main/resources/mapping/*.csv`)
+- 미확정: 실제 부산 ldong 코드, VWorld 레이어/버전, 이미지 사용 조건, 카드/MBTI→테마 표(코드는 `docs/THEME_MAPPING_AND_TAGGING_MVP.md` 및 `src/main/resources/mapping/*.csv`)
 
 ## 관련 링크
 

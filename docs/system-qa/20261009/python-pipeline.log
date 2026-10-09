@@ -1,0 +1,10 @@
+test_complete_grounded_human_evaluation_can_pass_and_fallback_cannot (test_pipeline.PipelineTest.test_complete_grounded_human_evaluation_can_pass_and_fallback_cannot) ... ok
+test_labels_mask_prompt_and_never_silently_truncate (test_pipeline.PipelineTest.test_labels_mask_prompt_and_never_silently_truncate) ... ok
+test_missing_model_and_human_evidence_cannot_pass_release (test_pipeline.PipelineTest.test_missing_model_and_human_evidence_cannot_pass_release) ... ok
+test_reproducibility_group_isolation_holdout_and_review_gate (test_pipeline.PipelineTest.test_reproducibility_group_isolation_holdout_and_review_gate) ... ok
+test_review_cannot_survive_dataset_edits (test_pipeline.PipelineTest.test_review_cannot_survive_dataset_edits) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.723s
+
+OK

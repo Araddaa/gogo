@@ -1,7 +1,9 @@
 'use strict';
 (() => {
     if(document.getElementById('shared-rooms-widget'))return;
-    const ctx=document.body.dataset.context||'';
+    // tarot, route and error pages have no <body data-context>; this script's own URL always carries the context path.
+    const own=document.currentScript&&new URL(document.currentScript.src,location.href).pathname.match(/^(.*)\/assets\/js\/shared-rooms\.js$/);
+    const ctx=document.body.dataset.context??(own?own[1]:'');
     const style=document.createElement('link');style.rel='stylesheet';style.href=ctx+'/assets/css/shared-rooms.css?v=4';document.head.append(style);
     const widget=document.createElement('aside');widget.id='shared-rooms-widget';widget.hidden=true;widget.setAttribute('aria-label','참여 중인 공유 여행방');
     const toggle=document.createElement('button');toggle.type='button';toggle.className='shared-rooms-bubble';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','shared-rooms-list-panel');

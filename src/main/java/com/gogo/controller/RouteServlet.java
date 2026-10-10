@@ -23,10 +23,10 @@ public class RouteServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");var session=req.getSession(false);
         if(session==null||session.getAttribute("csrfToken")==null||!session.getAttribute("csrfToken").equals(req.getParameter("_csrf"))){resp.sendError(403);return;}
         String key=req.getParameter("sourceKey");
-        if(key==null||!key.equals(session.getAttribute("routeSourceKey"))){resp.sendError(409,"동선이 만료됐어요. 새로고침해주세요.");return;}
+        if(key==null||!key.equals(session.getAttribute("routeSourceKey"))){notice(resp,session,409,"동선이 바뀌었어요. 지금 동선에서 다시 시도해주세요.");return;}
         try{
             if("edit".equals(req.getParameter("action"))){
-                if(!(session.getAttribute("routeSourceSnapshot") instanceof JsonObject source))throw new IllegalArgumentException();
+                if(!(session.getAttribute("routeSourceSnapshot") instanceof JsonObject source))throw new ApiException(409,"동선이 만료됐어요. 새로고침한 뒤 다시 시도해주세요.");
                 String ids=req.getParameter("placeIds");
                 Database.initialize();var expanded=RoutePlaceService.expand(source,ids,new com.gogo.repository.TravelRepository().places());
                 var chosen=RouteEditService.apply(expanded,ids);
@@ -43,17 +43,31 @@ public class RouteServlet extends HttpServlet {
             if("resetEdit".equals(req.getParameter("action"))){session.removeAttribute("routeCustomIds");session.removeAttribute("routeExtraPlaces");resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;}
             RouteOrigin origin=null;
             if(!"true".equals(req.getParameter("clearOrigin"))){
-                String rawTime=req.getParameter("departureTime");if(rawTime==null||!rawTime.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))throw new IllegalArgumentException();
+                String rawTime=req.getParameter("departureTime");if(rawTime==null||!rawTime.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))throw new ApiException(400,"출발시간을 확인해주세요.");
                 String[] time=rawTime.split(":");
-                String duration=req.getParameter("intercityMinutes");Integer minutes=duration==null||duration.isBlank()?null:Integer.valueOf(duration);
-                origin=new RouteOrigin(req.getParameter("originName"),Double.parseDouble(req.getParameter("originLat")),Double.parseDouble(req.getParameter("originLng")),Integer.parseInt(time[0])*60+Integer.parseInt(time[1]),"on".equals(req.getParameter("returnHome")),minutes,"on".equals(req.getParameter("arrivalDayOnly")));
+                String duration=req.getParameter("intercityMinutes");Integer minutes;try{minutes=duration==null||duration.isBlank()?null:Integer.valueOf(duration);}catch(NumberFormatException e){throw new ApiException(400,"이동시간을 분 단위 숫자로 입력해주세요.");}
+                origin=new RouteOrigin(req.getParameter("originName"),number(req.getParameter("originLat"),ORIGIN),number(req.getParameter("originLng"),ORIGIN),Integer.parseInt(time[0])*60+Integer.parseInt(time[1]),"on".equals(req.getParameter("returnHome")),minutes,"on".equals(req.getParameter("arrivalDayOnly")));
                 var test=new JsonObject();test.add("routeOrigin",origin.json());RouteOrigin.read(test);
             }
             if(origin==null)session.removeAttribute("routeOrigin");else session.setAttribute("routeOrigin",origin.json());
             resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));
-        }catch(SQLException e){resp.sendError(503,"여행지 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");}
-        catch(ApiException e){resp.sendError(e.status,e.getMessage());}
-        catch(RuntimeException e){resp.sendError(400,"출발지와 시간을 확인해주세요.");}
+        }catch(SQLException e){notice(resp,session,503,"여행지 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");}
+        catch(ApiException e){notice(resp,session,e.status,e.getMessage());}
+        // Any other RuntimeException is a bug: it reaches the container (logged, 500 page) instead of posing as bad input.
+    }
+    static final String NOTICE="routeNotice";
+    private static final String ORIGIN="출발지를 지도에서 다시 골라주세요.";
+    private static double number(String value,String message){
+        if(value==null)throw new ApiException(400,message);
+        try{double parsed=Double.parseDouble(value);if(!Double.isFinite(parsed))throw new NumberFormatException();return parsed;}
+        catch(NumberFormatException e){throw new ApiException(400,message);}
+    }
+    /** A form error goes back to the route with its message (a sendError message is never shown by the error page). */
+    private static void notice(HttpServletResponse resp,HttpSession session,int status,String message)throws IOException{
+        Object back=session.getAttribute("routeSourceUrl");
+        if(!(back instanceof String url)){resp.sendError(status);return;}
+        session.setAttribute(NOTICE,message);
+        resp.sendRedirect(url);
     }
     private final DartBoard board = DartBoard.get();
     private final RouteService routes = new RouteService(board);
@@ -63,6 +77,7 @@ public class RouteServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setHeader("Cache-Control", "no-store");
         HttpSession session = req.getSession();
+        if (session.getAttribute(NOTICE) instanceof String notice) { session.removeAttribute(NOTICE); req.setAttribute(NOTICE, notice); }
         Long savedId = id(req.getParameter("saved")), start = id(req.getParameter("start"));
         JsonObject snapshot = null;
         String problem = null;

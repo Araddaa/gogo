@@ -260,3 +260,5 @@ body.rt-editing { overflow:hidden; }
   .rt-lodging-card img, .rt-lodging-noimg { width:56px; height:56px; }
   .rt-lodging-dialog .rt-lodging-card .button { grid-column:1 / -1; width:100%; }
 }
+/* 동선 편집·출발지·숙소 폼 오류를 루트 화면 위에 알린다 (RouteServlet notice). */
+.rt-notice { margin:16px 0 0; padding:12px 16px; border:1px solid #e8b9a8; border-radius:14px; background:#fff4ef; color:#8a3b22; font-size:13px; line-height:1.6; }

@@ -18,7 +18,9 @@ import java.sql.SQLException;
  */
 @WebFilter("/*")
 public class SecurityHeadersFilter implements Filter {
-    private final RememberMeService remember=new RememberMeService();
+    private final RememberMeService remember;
+    public SecurityHeadersFilter(){this(new RememberMeService());}
+    SecurityHeadersFilter(RememberMeService remember){this.remember=remember;}
     @Override public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         if (response instanceof HttpServletResponse http) {
             http.setHeader("X-Content-Type-Options", "nosniff");
@@ -27,13 +29,13 @@ public class SecurityHeadersFilter implements Filter {
             http.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
             http.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
         }
-        if(request instanceof HttpServletRequest req && response instanceof HttpServletResponse resp) {
+        // Static files never need a login; restoring there turned every CSS/JS/image into a DB lookup.
+        if(request instanceof HttpServletRequest req && response instanceof HttpServletResponse resp
+                && !req.getRequestURI().startsWith(req.getContextPath()+"/assets/")) {
+            // A DB outage must not block pages that work without it (or the error page's own styles):
+            // continue as a guest; the cookie is kept, so the login is restored once the DB is back.
             try{remember.restore(req,resp);}
-            catch(SQLException e){
-                if(req.getRequestURI().startsWith(req.getContextPath()+"/api/"))ApiFilter.databaseError(resp,e);
-                else resp.sendError(503);
-                return;
-            }
+            catch(SQLException e){System.err.println("[remember-me] restore skipped: database unavailable");}
         }
         chain.doFilter(request, response);
     }

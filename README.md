@@ -333,6 +333,27 @@ Maven을 설치하지 않았다면 이 문서의 `mvn` 대신 Maven Wrapper를 �
 - **주소 이동**: 실행 후 `http://localhost:8080/`로 접속하면 `/gogo/`로 이동합니다. 이 규칙은 `config/jetty-root-redirect.xml`에 있으며, Tomcat 배포 때는 ROOT 앱이나 앞단 웹 서버에 따로 설정해야 합니다.
 - **파일 수정 반영**: 자동 재배포는 꺼져 있으므로 Java·설정을 바꾸면 `run.bat` 창에서 Enter를 누르거나 서버를 재시작합니다. `mvn jetty:run`을 직접 실행했을 때의 Enter는 Jetty 기본 기능으로, 컴파일 없이 `target/classes`만 다시 읽습니다. `web.xml`에서 Jetty 파일 메모리 매핑을 꺼 두어서, CSS·JS·JSP는 실행 중에 고치고 새로고침하면 됩니다.
 
+### 감감이 AI 모델 받기
+
+감감이 모델(약 2.1GB)과 Python 환경은 Git에 없습니다. `.env`에 `GOGO_MASCOT_SLM_ENABLED=true`를 넣고 `run.bat`을 실행하면 처음 한 번 자동으로 준비합니다(`ai/fetch-models.ps1`).
+
+1. **Python 환경**: `ai/.venv`가 없으면 Python 3.12·3.13·3.14 중 설치된 것으로 만들고 `ai/requirements-lock.txt`를 설치합니다(약 1GB). [python.org](https://www.python.org/downloads/)에서 설치할 때 **py launcher**를 함께 설치하세요.
+2. **모델 묶음**: `ai/models-download.json`에 적힌 구글 드라이브 파일을 받아 크기·SHA-256을 확인한 뒤 `ai/` 아래에 풉니다. 받은 zip은 설치 후 지웁니다.
+
+이미 준비돼 있으면 아무것도 받지 않고 바로 감감이 서버를 켭니다. 준비에 실패해도 사이트는 켜지고, 감감이는 기본 안내로 답하며 원인을 창에 경고로 보여 줍니다. 직접 만든 `ai/.venv`나 이 PC에서 학습한 모델은 건드리지 않습니다.
+
+**모델 담당자 (묶음 갱신)**: 활성 모델을 바꾼 뒤 아래를 실행하면 실행에 필요한 파일만 담은 zip을 `ai/runs/ai-models-dist/`에 만들고 크기·SHA-256을 `ai/models-download.json`에 적습니다. 학습 데이터·체크포인트·기본 모델 가중치(llama.cpp 대화에 쓰지 않음)는 넣지 않습니다.
+
+```bash
+pwsh -File tools/package-ai-models.ps1
+```
+
+zip을 구글 드라이브에 올리고 **링크가 있는 모든 사용자**로 공유한 다음, 링크를 기록하고 커밋합니다. 링크를 아는 사람은 누구나 받을 수 있으므로 링크를 저장소 밖에 공유하지 마세요.
+
+```bash
+pwsh -File tools/package-ai-models.ps1 -DriveLink "https://drive.google.com/file/d/…/view?usp=sharing"
+```
+
 ### 빌드와 배포 (Tomcat 10.1)
 
 ```bash

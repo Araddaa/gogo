@@ -79,8 +79,13 @@ try {
     if (!$env:GOGO_MASCOT_SLM_ENABLED -and (Test-Path -LiteralPath $mascotEnvironmentFile)) {
         $mascotEnabled = [bool](Select-String -LiteralPath $mascotEnvironmentFile -Pattern '^\s*GOGO_MASCOT_SLM_ENABLED\s*=\s*["'']?true["'']?\s*$' -Quiet)
     }
-    if ($mascotEnabled -and (Test-Path -LiteralPath $mascotLauncher)) { & $mascotLauncher -Background }
-} catch { Write-Warning 'Gamgam SLM could not start. The site will use basic mascot guidance. See ai/mascot/README.md.' }
+    if ($mascotEnabled -and (Test-Path -LiteralPath $mascotLauncher)) {
+        # A fresh clone has no models or Python environment: fetch them first (no-op once installed).
+        $mascotFetch = Join-Path $PSScriptRoot '../ai/fetch-models.ps1'
+        if (Test-Path -LiteralPath $mascotFetch) { & $mascotFetch }
+        & $mascotLauncher -Background
+    }
+} catch { Write-Warning "Gamgam SLM could not start ($($_.Exception.Message)). The site will use basic mascot guidance. See ai/mascot/README.md." }
 try {
     while ($true) {
         Write-Host ''

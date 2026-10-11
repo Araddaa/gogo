@@ -11,8 +11,15 @@ import java.util.Map;
 public final class Database {
     private static volatile boolean initialized;
 
-    /** .env(\uB610\uB294 GOGO_ENV_FILE)\uC640 \uD658\uACBD\uBCC0\uC218\uB97C \uD569\uCE5C \uC124\uC815. \uAC19\uC740 \uC774\uB984\uC774\uBA74 \uD658\uACBD\uBCC0\uC218\uAC00 \uC6B0\uC120\uD55C\uB2E4. */
+    /** \uC11C\uBC84 \uC124\uC815. \uAD00\uB9AC\uC790 \uD654\uBA74\uC5D0\uC11C \uBC14\uAFBC \uAE30\uB2A5 \uC2A4\uC704\uCE58\uAC00 .env\u00B7\uD658\uACBD\uBCC0\uC218\uBCF4\uB2E4 \uC6B0\uC120\uD55C\uB2E4. */
     public static Map<String, String> settings() throws IOException {
+        Map<String, String> config = fileAndEnvironment();
+        config.putAll(FeatureSwitches.overrides());
+        return config;
+    }
+
+    /** .env(\uB610\uB294 GOGO_ENV_FILE)\uC640 \uD658\uACBD\uBCC0\uC218\uB97C \uD569\uCE5C \uC124\uC815. \uAC19\uC740 \uC774\uB984\uC774\uBA74 \uD658\uACBD\uBCC0\uC218\uAC00 \uC6B0\uC120\uD55C\uB2E4. */
+    static Map<String, String> fileAndEnvironment() throws IOException {
         Map<String, String> config = new HashMap<>();
         String file = System.getenv().getOrDefault("GOGO_ENV_FILE", ".env");
         if (Files.exists(Path.of(file))) {
@@ -32,7 +39,8 @@ public final class Database {
 
     public static Connection open() throws SQLException {
         Map<String, String> config;
-        try { config = settings(); } catch (IOException e) { throw new SQLException("Database configuration cannot be read", e); }
+        // Switch overrides are loaded through this connection, so they must not be needed to open it.
+        try { config = fileAndEnvironment(); } catch (IOException e) { throw new SQLException("Database configuration cannot be read", e); }
         String url = config.get("GOGO_DB_URL");
         if (url == null || !url.startsWith("jdbc:mysql://")) throw new SQLException("GOGO_DB_URL is not configured");
         try { Class.forName("com.mysql.cj.jdbc.Driver"); } catch (ClassNotFoundException e) { throw new SQLException(e); }

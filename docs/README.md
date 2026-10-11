@@ -11,6 +11,7 @@
 | [API_SPEC.md](API_SPEC.md) | 초기 Servlet JSON API 설계 |
 | [GAME_API_SPEC.md](GAME_API_SPEC.md) | 현재 코드 기준 다트·룰렛·타로·MBTI 게임 API 명세 |
 | [ERROR_PAGES.md](ERROR_PAGES.md) | 오류 페이지와 검증 방법 |
+| [admin-console.md](admin-console.md) | 관리자 콘솔(`/admin`): 권한, 화면, 관리 작업, 기능 설정, 트래픽, DB 테이블 |
 
 ## 기능
 

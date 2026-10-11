@@ -23,7 +23,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=2">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261007-menu-slot" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261011-admin" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>

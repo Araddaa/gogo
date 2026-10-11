@@ -26,6 +26,15 @@ public final class SessionRegistry implements HttpSessionListener {
         return new int[]{active,loggedIn};
     }
 
+    /** After an admin changes someone's role, their open sessions show (or hide) the admin link at once. */
+    public static void setUserAttribute(long userId,String name,Object value) {
+        for(HttpSession session:ACTIVE) {
+            try {
+                if(session.getAttribute("user") instanceof User user && user.userId()==userId)session.setAttribute(name,value);
+            }catch(IllegalStateException ignored) { /* Already expired. */ }
+        }
+    }
+
     public static void invalidateUserSessions(long userId,HttpSession except) {
         for(HttpSession session:ACTIVE) {
             if(session==except)continue;

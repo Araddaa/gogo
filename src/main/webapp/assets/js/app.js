@@ -72,7 +72,7 @@
         ['travelStyleCode', '여행 스타일', [['BUSY', '빼곡하게'], ['BALANCED', '균형 있게'], ['RELAXED', '느긋하게']], 'BALANCED'],
         ['transportCode', '이동 방식', [['PUBLIC', '대중교통'], ['CAR', '자차'], ['RENTAL', '렌터카'], ['ANY', '상관없음']], 'PUBLIC']
     ];
-    let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
+    let csrf = '', user = null, admin = false, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
     let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null, worldcup = null;
     let register = false, afterLogin = null, toastTimer;
     const archiveSelection = new Set();
@@ -258,7 +258,7 @@
     async function initialize() {
         $('#retry-connection').disabled = true;
         try {
-            const session = await api('/session'); csrf = session.csrfToken; user = session.user;
+            const session = await api('/session'); csrf = session.csrfToken; user = session.user; admin = Boolean(session.admin);
             restoreForm(session); updateAccount();
             if (invitationReturn) {
                 if (user) { location.replace(invitationReturn); return; }
@@ -284,6 +284,7 @@
         $('#profile-initial').textContent = user ? user.nickname.slice(0,1) : '손';
         $('#profile-label').textContent = user ? `${user.nickname}님` : '로그인';
         $('#profile-button').setAttribute('aria-label',user ? '내 계정' : '로그인');
+        const adminLink = document.getElementById('nav-admin'); if (adminLink) adminLink.hidden = !(user && admin);
         $('#start-login').textContent = user ? '나의 여행 시작하기 →' : '로그인하고 시작하기 →';
         $('#start-guest').hidden = Boolean(user);
         $('#save-result').textContent = savedResultId ? '보관한 여행 보기 →' : user ? '여행 보관하기 ♡' : '로그인하고 보관하기 ♡';
@@ -632,7 +633,7 @@
             const rememberId=!isRegister&&$('#remember-id').checked;
             const response=await api(`/auth/${isRegister?'register':'login'}`,data);
             if(!isRegister)rememberLoginId(response.user.loginId,rememberId);
-            user=response.user;csrf=response.csrfToken;restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
+            user=response.user;csrf=response.csrfToken;admin=Boolean(response.admin);restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
             if (invitationReturn) { afterLogin=null; location.replace(invitationReturn); return; }
             const callback=afterLogin;afterLogin=null;if(callback)await callback();
         }catch(error){$('#login-error').textContent=error.message;}

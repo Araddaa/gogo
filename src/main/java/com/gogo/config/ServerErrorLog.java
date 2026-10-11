@@ -40,5 +40,5 @@ public final class ServerErrorLog {
     public static List<Entry> recent() { synchronized (ENTRIES) { return new ArrayList<>(ENTRIES); } }
     /** All errors since start, including those no longer in the list. */
     public static long total() { synchronized (ENTRIES) { return total; } }
-    static void clear() { synchronized (ENTRIES) { ENTRIES.clear(); total = 0; } }
+    public static void clear() { synchronized (ENTRIES) { ENTRIES.clear(); total = 0; } }
 }

@@ -36,6 +36,8 @@ public class SecurityHeadersFilter implements Filter {
             // continue as a guest; the cookie is kept, so the login is restored once the DB is back.
             try{remember.restore(req,resp);}
             catch(SQLException e){System.err.println("[remember-me] restore skipped: database unavailable");}
+            // Once per login: whether the header shows the admin link.
+            AdminAccess.sync(req);
         }
         chain.doFilter(request, response);
     }

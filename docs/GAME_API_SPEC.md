@@ -98,11 +98,12 @@ JSON 본문이 잘못되면 400, 본문이 너무 크면 413(최대 32,768자), 
   "user": null,
   "preferences": null,
   "tripCondition": null,
-  "lastRecommendation": null
+  "lastRecommendation": null,
+  "admin": false
 }
 ```
 
-로그인 상태라면 `user`가 채워지고, 마지막 추천을 만든 상태라면 `lastRecommendation`에 아래 결과 객체가 들어간다. 프런트는 이를 이용해 결과 화면을 복원한다.
+로그인 상태라면 `user`가 채워지고, 마지막 추천을 만든 상태라면 `lastRecommendation`에 아래 결과 객체가 들어간다. 프런트는 이를 이용해 결과 화면을 복원한다. `admin`은 로그인한 회원이 관리자일 때만 `true`이며 메뉴의 관리 링크 표시에만 쓴다(관리자 콘솔은 요청마다 DB에서 권한을 다시 확인한다). 로그인·가입 응답에도 같은 `admin` 값이 들어 있다.
 
 ### 지원 지역·테마 조회
 

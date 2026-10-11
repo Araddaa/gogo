@@ -6,6 +6,7 @@
 - 회원가입·로그인, 비회원 세션, 추천 결과 보관과 방문 상태, 마이페이지
 - 실제 MySQL 연결, 서버에서 판정하는 게임, 보안 점검 반영
 - 여행 실패담·주의사항 공유 게시판 (`/travel-notes`): [기능·DB 적용·검증 안내](docs/travel-notes.md). 신규 스키마는 별도 승인 후 수동 적용합니다.
+- 관리자 콘솔 (`/admin`): 대시보드, 트래픽, 회원·신고 관리, 서버 모니터링, 기능 설정, 감사 로그. [자세한 안내](docs/admin-console.md)
 
 ## 목차
 
@@ -17,12 +18,14 @@
 6. [외부 API·서비스·데이터 출처](#외부-api서비스데이터-출처)
 7. [데이터베이스](#데이터베이스)
 8. [설정과 환경변수](#설정과-환경변수)
-9. [보안](#보안)
-10. [실행과 빌드](#실행과-빌드)
-11. [데이터 적재 배치와 도구](#데이터-적재-배치와-도구)
-12. [테스트](#테스트)
-13. [디렉터리](#디렉터리)
-14. [문서](#문서)
+9. [관리자 콘솔](#관리자-콘솔)
+10. [개발자 화면](#개발자-화면)
+11. [보안](#보안)
+12. [실행과 빌드](#실행과-빌드)
+13. [데이터 적재 배치와 도구](#데이터-적재-배치와-도구)
+14. [테스트](#테스트)
+15. [디렉터리](#디렉터리)
+16. [문서](#문서)
 
 ## 기술 스택
 
@@ -134,8 +137,12 @@
 | `/route` | GET | `RouteServlet` → `route.jsp` | 여행 루트. `?saved={id}` 보관한 결과, `?start={placeId}` 출발지 변경 |
 | `/volley` | GET | `VolleyServlet` → `volley.jsp` | 감귤 배구(검색 제외 `noindex`) |
 | `/errors/{4xx·5xx}` | 모두 | `ErrorServlet` → `error.jsp` | 오류 페이지(`web.xml`의 오류 페이지로도 연결) |
+| `/admin` | GET | `AdminServlet` → `admin/dashboard.jsp` | 관리자 콘솔 대시보드(관리자만, 아니면 404) |
+| `/admin/{traffic·users·reports·system·features·logs}` | GET | `AdminServlet` → `admin/{이름}.jsp` | 트래픽, 회원 관리, 신고 관리, 서버 모니터링, 기능 설정, 감사 로그 |
+| `/admin/action` | POST | `AdminServlet` | 관리 작업(`action`, `_csrf`) 뒤 `303`으로 원래 화면 |
+| `/dev` | GET | `DevServlet` → `dev.jsp` | 개발자 화면(서버 PC에서 직접 접속할 때만) |
 
-- **CSRF**: 다트·타로 POST는 폼의 `_csrf` 값을 세션 토큰과 비교합니다.
+- **CSRF**: 다트·타로·관리자 콘솔 POST는 폼의 `_csrf` 값을 세션 토큰과 비교합니다.
 - **fetch와 폼 제출**: `X-Requested-With: fetch`로 보내면 바뀐 JSP 조각만 돌려주고, 일반 폼 제출이면 원래 페이지로 되돌립니다(PRG). 그래서 JavaScript가 꺼져 있어도 게임을 진행할 수 있습니다.
 
 ## JSON API
@@ -149,9 +156,9 @@
 |---|---|---|---|---|
 | GET | `/api/health` | - | - | `{"status":"ok"}` (DB 확인 없음) |
 | GET | `/api/health/db` | - | - | `{"status":"ok","database":"connected"}` 또는 503. 결과를 10초 동안 재사용 |
-| GET | `/api/session` | - | - | `csrfToken`, `user`, `preferences`, `tripCondition`, `lastRecommendation` |
-| POST | `/api/auth/register` | - | `loginId`(영문·숫자·밑줄 3~40), `password`(10~128), `nickname`(1~30) | 201 `user`, `csrfToken`, `preferences` · 중복 아이디 409 |
-| POST | `/api/auth/login` | - | `loginId`, `password` | `user`, `csrfToken`, `preferences` · 실패 401 · 너무 많으면 429 |
+| GET | `/api/session` | - | - | `csrfToken`, `user`, `preferences`, `tripCondition`, `lastRecommendation`, `admin`(관리자면 true, 메뉴 표시용) |
+| POST | `/api/auth/register` | - | `loginId`(영문·숫자·밑줄 3~40), `password`(10~128), `nickname`(1~30) | 201 `user`, `csrfToken`, `preferences`, `admin` · 중복 아이디 409 |
+| POST | `/api/auth/login` | - | `loginId`, `password` | `user`, `csrfToken`, `preferences`, `admin` · 실패 401 · 너무 많으면 429 |
 | POST | `/api/auth/logout` | - | - | `{"ok":true}` (세션 종료) |
 | POST | `/api/auth/change-id` | 필요 | `currentPassword`, `newLoginId` | `user` · 다른 기기 세션 종료 |
 | POST | `/api/auth/change-password` | 필요 | `currentPassword`, `newPassword`, `newPasswordConfirm` | `{"ok":true}` · 모든 세션 종료 |
@@ -242,42 +249,67 @@
 
 ## 데이터베이스
 
-처음 DB를 쓰는 요청에서 `src/main/resources/db/init.sql`을 적용합니다. 기존 테이블은 지우지 않고, 보관함의 방문 상태 컬럼만 없을 때 추가합니다. `db/schema.sql`은 초기 설계용 DROP 구문이 있으므로 데이터가 있는 DB에 실행하지 마세요.
+처음 DB를 쓰는 요청에서 `src/main/resources/db/init.sql`(그리고 `reviews.sql`·`visits.sql`·`shared-trips.sql`)을 적용합니다(`Database.initialize()`). 기존 테이블은 지우거나 바꾸지 않고, **없는 테이블과 컬럼만 추가**합니다(보관함 방문 상태, 회원 활성 여부·탈퇴 시각 컬럼 등). `db/schema.sql`은 초기 설계용 DROP 구문이 있으므로 데이터가 있는 DB에 실행하지 마세요. 여행 팁 게시판 테이블은 자동으로 만들지 않습니다([안내](docs/travel-notes.md)).
 
 | 테이블 | 내용 |
 |---|---|
-| `APP_USER` | 회원(아이디, PBKDF2 비밀번호 해시, 별명, 활성 여부·탈퇴 시각) |
+| `APP_USER` | 회원(아이디, PBKDF2 비밀번호 해시, 별명, 역할 `USER`·`ADMIN`, 활성 여부·탈퇴 시각) |
 | `USER_PREFERENCE` | 테마별 취향(0~2), 여행 스타일, 이동 수단, 여행 성향 |
 | `TOURISM_REGION` | 시·군·구(법정동 코드, 중심 좌표, 경계) |
 | `THEME` | 8개 테마 (init.sql이 채움) |
 | `TOURISM_PLACE` | 장소(출처·외부 ID, 이름, 주소, 좌표, 관광공사 분류·콘텐츠 유형, 대표 사진·저작권 유형, 활성 여부) |
 | `PLACE_THEME` | 장소별 테마(자동·수동 태그) |
 | `SAVED_RECOMMENDATION` | 보관한 추천 결과(게임, 조건, 취향, 결과 스냅숏 JSON, 방문 상태) |
+| `APP_SETTING` | 관리자 콘솔에서 바꾼 기능 스위치 값(`.env`보다 우선) |
+| `ADMIN_ACTION_LOG` | 관리자 작업 기록(감사 로그) |
+| `TRAFFIC_HOURLY`, `TRAFFIC_DAILY` | 시간별 요청·페이지뷰·오류·응답 시간 합계, 하루 방문자 수(IP 등 개인정보 없음) |
 
 장소 목록과 지역은 서버 메모리에 10분 동안 캐시합니다(`TravelRepository`).
 
 ## 설정과 환경변수
 
-프로젝트 루트의 `.env.example`을 `.env`로 복사해 값을 적습니다. `.env`는 Git과 WAR에 포함되지 않습니다. 운영체제 환경변수가 `.env`보다 우선합니다.
+프로젝트 루트의 `.env.example`을 `.env`로 복사해 값을 적습니다. `.env`는 Git과 WAR에 포함되지 않습니다. 운영체제 환경변수가 `.env`보다 우선하고, 아래 표에서 **(콘솔)** 표시가 있는 기능 스위치는 관리자 콘솔에서 바꾼 값이 둘 다보다 우선합니다.
 
 | 이름 | 쓰는 곳 | 설명 |
 |---|---|---|
 | `GOGO_DB_URL` | 서버, 배치 | MySQL JDBC 주소(`jdbc:mysql://…`) |
 | `GOGO_DB_USER`, `GOGO_DB_PASSWORD` | 서버, 배치 | DB 계정 |
 | `GOGO_ENV_FILE` | 서버, `run.bat` | `.env` 대신 쓸 파일 경로(Tomcat 배포 시 절대 경로) |
-| `TOUR_API_KEY` | `ImportTourApiPlaces` | 한국관광공사 TourAPI 인증키(웹 서버 실행에는 필요 없음) |
+| `TOUR_API_KEY` | 배치, 서버(음식점 정보·숙소 조회) | 한국관광공사 TourAPI 인증키. 없어도 서버는 켜지고, 음식점 메뉴·숙소 정보만 받지 않음 |
+| `GOGO_SLM_ENABLED` (콘솔), `GOGO_SLM_ENDPOINT`, `GOGO_SLM_MODEL`, `GOGO_SLM_TIMEOUT_MS` | 여행 타로 | 타로 AI 해설(로컬 llama.cpp 서버, 기본 8081). 꺼지거나 응답이 없으면 규칙 기반 해석. 기본 꺼짐. [AI 안내](ai/README.md) |
+| `GOGO_MASCOT_SLM_ENABLED` (콘솔), `GOGO_MASCOT_SLM_ENDPOINT`, `GOGO_MASCOT_SLM_TIMEOUT_MS` | 감감이 대화 | 감감이 AI 대화 서버(8083)·추천 모델(8084). 기본 꺼짐. `true`면 `run.bat`이 모델을 준비하고 서버를 켬 |
+| `GOGO_FOOD_INFO_BACKFILL` (콘솔) | 서버 | `false`면 3시간마다 도는 음식점 메뉴 채우기 회차를 건너뜀. 기본 켜짐 |
 | `GOGO_SECURE_COOKIE` | 서버 | `true`면 세션 쿠키에 Secure(HTTPS 배포용) |
 | `GOGO_ALLOWED_ORIGINS` | 감귤 배구 온라인 | 추가로 허용할 접속 출처(쉼표 구분) |
 | `GOGO_BIND_HOST` | `run.bat` | 받을 주소. 기본 `127.0.0.1`, 같은 네트워크 공개는 `0.0.0.0` |
 | `GOGO_NO_PAUSE` | `run.bat` | 시작 실패 시 창 대기를 끔 |
 | `gogo.integration` | Maven 테스트(`-Dgogo.integration=true`) | 실행 중인 서버·DB가 필요한 Java 통합 테스트 켜기 |
-| `GOGO_MASCOT_WEB_SEARCH_ENABLED` | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/mascot-web-search.md) |
+| `GOGO_MASCOT_WEB_SEARCH_ENABLED` (콘솔) | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/mascot-web-search.md) |
 | `GOGO_DEV_DASHBOARD` | 서버 | `false`면 개발자 화면(`/dev`)을 끔. 기본은 켜짐이며 서버 PC에서 직접 접속할 때만 열림 |
 | `GOGO_VOLLEY_INTEGRATION`, `GOGO_VOLLEY_WS_URL` | `tools/volley-online.test.cjs` | 온라인 대전 통합 테스트 켜기와 대상 주소 |
 
+## 관리자 콘솔
+
+관리자 계정(`APP_USER.USER_ROLE='ADMIN'`)으로 로그인하면 사이트 위쪽 메뉴에 **관리** 링크가 생기고, **http://localhost:8080/gogo/admin** 에서 서비스를 운영합니다. 자세한 내용은 [docs/admin-console.md](docs/admin-console.md)에 있습니다.
+
+| 화면 | 내용 |
+|---|---|
+| 대시보드 `/admin` | 오늘 방문자, 활성 회원, 접속 중, 처리 대기 신고, 서버 오류, 14일 가입 추이, 서비스 상태, 최근 활동 |
+| 트래픽 `/admin/traffic` | 방문자·페이지뷰(24시간·14일), 분당 요청(60분), 응답 시간·p95, 오류율, 많이 본 화면 |
+| 회원 관리 `/admin/users` | 검색·필터, 회원별 활동 수, 관리자 지정·해제, 비활성화·재활성화, 모든 기기 로그아웃 |
+| 신고 관리 `/admin/reports` | 게시판 신고 처리(상태·메모·게시글 숨김), 후기 신고 접수 내역 |
+| 서버 모니터링 `/admin/system` | 서비스 상태, 실행 환경, 데이터 현황, 서버 오류, 작업(음식점 정보 채우기, 기능 설정 다시 읽기, 오류 기록 비우기) |
+| 기능 설정 `/admin/features` | 타로 AI·감감이 AI 대화·감감이 웹 검색·음식점 정보 채우기 켜고 끄기, 실제 설정 값 |
+| 감사 로그 `/admin/logs` | 관리자 작업 기록 |
+
+- **권한**: 화면을 열 때와 작업할 때마다 DB에서 역할을 확인합니다. 로그인하지 않았으면 로그인 화면으로, 관리자가 아니면 404입니다. 자기 계정의 권한·상태는 바꿀 수 없습니다.
+- **첫 관리자**: 관리자가 없을 때만 DB에서 `UPDATE APP_USER SET USER_ROLE='ADMIN' WHERE LOGIN_ID='아이디' AND IS_ACTIVE=1;`로 지정하고, 그 뒤로는 콘솔에서 관리합니다.
+- **트래픽 개인정보**: IP·브라우저 정보는 저장하지 않습니다. 방문자는 하루마다 바뀌는 무작위 값으로만 구분하고, DB에는 시간·날짜별 숫자만 남깁니다(5분마다 저장). 정적 파일·관리자 콘솔·개발자 화면은 세지 않습니다.
+- **서버 재시작**은 웹에서 하지 않습니다. `run.bat` 창에서 Enter를 누릅니다.
+
 ## 개발자 화면
 
-서버 PC의 브라우저에서 **http://localhost:8080/gogo/dev** 를 열면 운영 상태를 한 화면에서 봅니다.
+서버 PC의 브라우저에서 **http://localhost:8080/gogo/dev** 를 열면 운영 상태를 한 화면에서 봅니다(로그인 불필요, 보기 전용). 회원·신고·기능 설정을 바꾸려면 관리자 콘솔을 씁니다.
 
 - **시스템 상태**: DB 연결·응답 시간, 타로 AI(8081)·감감이 대화 서버(8083)·추천 모델(8084)의 `/health`
 - **실행 환경·실시간 현황**: 서버·Java 버전, 가동 시간, 메모리, 세션 수, 배구 방·공유 여행 접속자
@@ -294,7 +326,8 @@
   - 로그인하면 세션 ID를 교체합니다.
   - 시도 제한은 (IP, 아이디)당 12번, IP당 실패 40번입니다(15분).
   - 아이디나 비밀번호를 바꾸거나 탈퇴하면, 이 서버의 다른 세션을 모두 끝냅니다(`SessionRegistry`).
-- **요청 위조 방지**: API는 `X-CSRF-Token`, 다트·타로 폼은 `_csrf`로 막습니다. 세션 쿠키는 HttpOnly·SameSite=Lax이고, 선택하면 Secure도 켭니다.
+- **요청 위조 방지**: API는 `X-CSRF-Token`, 다트·타로·관리자 콘솔 폼은 `_csrf`로 막습니다. 세션 쿠키는 HttpOnly·SameSite=Lax이고, 선택하면 Secure도 켭니다.
+- **관리자 콘솔**: 역할을 요청마다 DB에서 확인하고, 관리자가 아니면 404로 답합니다. 작업 뒤 돌아갈 주소는 알려진 화면·필터 값만 받아 다른 사이트로 보내지 않습니다. 관리 작업은 감사 로그에 남고, DB 계정·API 키 같은 비밀값은 콘솔에서 보거나 바꿀 수 없습니다.
 - **공통 보안 헤더** (`SecurityHeadersFilter`):
   - `X-Frame-Options: DENY`와 CSP `frame-ancestors 'none'`로 클릭재킹을 막습니다.
   - `base-uri`·`form-action`을 이 사이트로 제한하고, `object-src 'none'`을 겁니다.
@@ -419,6 +452,8 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 | `TarotGameTest`, `TarotArtworkTest`, `TarotStyleTest` | 78장 구성·섞기·떼기·비공개·역방향·테마, 카드 그림 파일, 그림 스타일 선택 |
 | `VolleyEndpointTest`, `VolleyMatchTest`, `VolleyPhysicsTest` | 접속 출처 검사, 서버 경기 규칙, 브라우저와 물리 일치 |
 | `ErrorServletTest` | 오류 페이지 상태·문구 |
+| `AdminRepositoryTest`, `AdminServletTest`, `FeatureSwitchesTest` | 관리자 콘솔: 회원 검색·필터·권한·상태 변경, 가입 추이, 감사 로그, 돌아갈 주소, 기능 스위치 우선순위 |
+| `TrafficStatsTest`, `TrafficRepositoryTest`, `TrafficFilterTest` | 트래픽: 페이지뷰·API·봇·오류 구분, 경로 묶기, 저장 실패 후 재시도, 합계 저장(`init.sql` 실제 DDL) |
 | `ErrorPageIntegrationTest`, `HttpIntegrationTest`, `NationalIntegrationTest` | 실행 중인 서버·DB 대상 통합 테스트(`gogo.integration`) |
 
 ## 디렉터리
@@ -426,16 +461,17 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 | 경로 | 책임 |
 |---|---|
 | `src/main/java/com/gogo/controller` | Servlet(페이지·API) 및 요청 검증 |
-| `src/main/java/com/gogo/service` | 추천, 게임 규칙(다트·타로), 루트·경로, 관광공사 매핑, 비밀번호 |
-| `src/main/java/com/gogo/repository` | JDBC 기반 MySQL 조회·저장 |
+| `src/main/java/com/gogo/service` | 추천, 게임 규칙(다트·타로), 루트·경로, 관광공사 매핑, 비밀번호, 개발자 화면 집계, 트래픽 집계(`TrafficStats`) |
+| `src/main/java/com/gogo/repository` | JDBC 기반 MySQL 조회·저장(관리자 콘솔 `AdminRepository`, 트래픽 `TrafficRepository` 포함) |
 | `src/main/java/com/gogo/model` | 화면·세션 모델(장소, 다트 판·티켓·여권, 타로 카드·리딩·그림 스타일, 루트) |
 | `src/main/java/com/gogo/realtime` | 감귤 배구 온라인(WebSocket, 서버 경기·물리) |
-| `src/main/java/com/gogo/config` | DB 연결, JSON, API·보안 헤더 필터, 세션 쿠키·세션 목록 |
+| `src/main/java/com/gogo/config` | DB 연결, JSON, API·보안 헤더·트래픽 필터, 세션 쿠키·세션 목록, 기능 스위치(`FeatureSwitches`), 관리자 메뉴 표시(`AdminAccess`) |
 | `src/main/java/com/gogo/batch` | 장소 데이터 적재 배치 |
 | `src/main/resources/db` | `init.sql`, 전국·큐레이션 장소 원본 |
 | `src/main/resources/mapping` | 시·군·구 지도, 시·도 목록, 타로·성향 → 테마 매핑 |
 | `src/main/webapp/WEB-INF/views` | JSP 화면: `home.jsp`, `dart.jsp`, `dart-throw.jsp`, `tarot.jsp`, `tarot-table.jsp`, `route.jsp`, `volley.jsp`, `error.jsp` |
 | `src/main/webapp/WEB-INF/views/partials` | `onboarding.jspf`, `games.jspf`, `dart-marks.jspf`, `dart-panel.jspf`, `tarot-table.jspf`, `tarot-face.jspf` |
+| `src/main/webapp/WEB-INF/views/admin` | 관리자 콘솔 화면(`dashboard`·`traffic`·`users`·`reports`·`system`·`features`·`logs`.jsp)과 공통 틀(`_top`·`_bottom`·`_chart`·`_pager`.jspf) |
 | `src/main/webapp/assets` | CSS·JavaScript·이미지(타로 카드 그림 `images/tarot/`, `images/tarot/cute/`) |
 | `src/test/java`, `src/test/resources` | Java 테스트, 물리 일치 기록 |
 | `tools` | 데이터·지도·그림 도구와 Node 테스트 |
@@ -450,6 +486,7 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 | 문서 | 내용 |
 |---|---|
 | [`docs/ai-audit/20261008-10000/README.md`](docs/ai-audit/20261008-10000/README.md) | 감감이 서로 다른 1만 질문의 실제 응답·수정 전후 비교·검증 범위 |
+| [`docs/admin-console.md`](docs/admin-console.md) | 관리자 콘솔: 권한, 화면, 작업, 기능 설정, 트래픽, DB 테이블 |
 | [`docs/JSP_IMPLEMENTATION.md`](docs/JSP_IMPLEMENTATION.md) | 실행 설정, API, 검증 범위 |
 | [`docs/GAME_ARCADE.md`](docs/GAME_ARCADE.md) | 게임 조작·상태·검증(다트, 룰렛, 스토리, 타로, 감귤 배구와 온라인·LAN 접속) |
 | [`docs/ROUTE_PLANNER.md`](docs/ROUTE_PLANNER.md) | 여행 루트 규칙과 상세 지도 |

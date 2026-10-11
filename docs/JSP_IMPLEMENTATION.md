@@ -66,7 +66,7 @@ java -cp $runtimeClasspath com.gogo.batch.ImportCuratedPlaces
 
 | 요청 | 동작 |
 |---|---|
-| GET `/api/session` | 회원, CSRF 토큰, 세션 취향·조건·최근 추천 |
+| GET `/api/session` | 회원, CSRF 토큰, 세션 취향·조건·최근 추천, 관리자 여부(`admin`, 메뉴 표시용) |
 | POST `/api/auth/register` | loginId, password, nickname으로 가입 |
 | POST `/api/auth/login` | loginId, password로 로그인 |
 | POST `/api/auth/logout` | 세션 무효화 |

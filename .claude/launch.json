@@ -12,6 +12,12 @@
       "runtimeExecutable": "C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.1\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd",
       "runtimeArgs": ["-B", "-ntp", "-Dmaven.test.skip=true", "-Djetty.http.port=8090", "jetty:run"],
       "port": 8090
+    },
+    {
+      "name": "gogo-jetty-8090-portable",
+      "runtimeExecutable": "cmd.exe",
+      "runtimeArgs": ["/d", "/c", "call .tools\\env.cmd && .tools\\apache-maven-3.9.16\\bin\\mvn.cmd -B -ntp -Dmaven.test.skip=true -Djetty.scan=-1 -Djetty.http.port=8090 jetty:run"],
+      "port": 8090
     }
   ]
 }

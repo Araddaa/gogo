@@ -51,7 +51,13 @@ public final class DevDashboard {
     private DevDashboard() {}
 
     public static Snapshot snapshot(Map<String, String> config, String serverInfo) {
-        // The slow parts (DB and three local AI servers) run side by side; each has its own short timeout.
+        var data = CompletableFuture.supplyAsync(DevDashboard::data);
+        var services = services(config);
+        return new Snapshot(TIME.format(Instant.now()), services, settings(config), data.join(), runtime(serverInfo), realtime(), errors(), ServerErrorLog.total());
+    }
+
+    /** DB and the three local AI servers, checked side by side; each has its own short timeout. */
+    public static List<Check> services(Map<String, String> config) {
         var db = CompletableFuture.supplyAsync(DevDashboard::database);
         var tarot = CompletableFuture.supplyAsync(() -> service("타로 AI (llama.cpp)", enabled(config, "GOGO_SLM_ENABLED"),
                 config.getOrDefault("GOGO_SLM_ENDPOINT", "http://127.0.0.1:8081/v1/chat/completions")));
@@ -59,15 +65,18 @@ public final class DevDashboard {
                 config.getOrDefault("GOGO_MASCOT_SLM_ENDPOINT", "http://127.0.0.1:8083/v1/mascot/chat")));
         var recommend = CompletableFuture.supplyAsync(() -> service("감감이 추천 모델 (llama.cpp)", enabled(config, "GOGO_MASCOT_SLM_ENABLED"),
                 "http://127.0.0.1:8084/health"));
-        var data = CompletableFuture.supplyAsync(DevDashboard::data);
-        var errors = ServerErrorLog.recent().stream().map(e -> new ErrorRow(TIME.format(e.at()), e.status(), e.method(), e.path(), e.type())).toList();
-        return new Snapshot(TIME.format(Instant.now()), List.of(db.join(), tarot.join(), mascot.join(), recommend.join()),
-                settings(config), data.join(), runtime(serverInfo), realtime(), errors, ServerErrorLog.total());
+        return List.of(db.join(), tarot.join(), mascot.join(), recommend.join());
     }
+
+    public static List<ErrorRow> errors() {
+        return ServerErrorLog.recent().stream().map(e -> new ErrorRow(TIME.format(e.at()), e.status(), e.method(), e.path(), e.type())).toList();
+    }
+
+    public static String now() { return TIME.format(Instant.now()); }
 
     static boolean enabled(Map<String, String> config, String key) { return Boolean.parseBoolean(config.getOrDefault(key, "false").strip()); }
 
-    static List<Item> settings(Map<String, String> config) {
+    public static List<Item> settings(Map<String, String> config) {
         var out = new ArrayList<Item>();
         for (String key : SHOWN) out.add(new Item(key, config.getOrDefault(key, "").isBlank() ? "(기본값)" : config.get(key).strip()));
         for (String key : SECRET) out.add(new Item(key, config.getOrDefault(key, "").isBlank() ? "비어 있음" : "설정됨"));
@@ -166,7 +175,7 @@ public final class DevDashboard {
         return value.toString();
     }
 
-    static List<Item> runtime(String serverInfo) {
+    public static List<Item> runtime(String serverInfo) {
         var memory = Runtime.getRuntime();
         long used = (memory.totalMemory() - memory.freeMemory()) / (1024 * 1024), max = memory.maxMemory() / (1024 * 1024);
         long uptime = ManagementFactory.getRuntimeMXBean().getUptime();
@@ -185,7 +194,7 @@ public final class DevDashboard {
         return (days > 0 ? days + "일 " : "") + (days > 0 || hours > 0 ? hours + "시간 " : "") + minutes + "분";
     }
 
-    static List<Item> realtime() {
+    public static List<Item> realtime() {
         int[] sessions = SessionRegistry.counts();
         var volley = VolleyEndpoint.stats();
         var shared = SharedTripEndpoint.stats();

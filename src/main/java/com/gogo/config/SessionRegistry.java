@@ -16,6 +16,16 @@ public final class SessionRegistry implements HttpSessionListener {
     @Override public void sessionCreated(HttpSessionEvent event) { ACTIVE.add(event.getSession()); }
     @Override public void sessionDestroyed(HttpSessionEvent event) { ACTIVE.remove(event.getSession()); }
 
+    /** {active sessions, of which logged in} for the developer page. */
+    public static int[] counts() {
+        int active=0,loggedIn=0;
+        for(HttpSession session:ACTIVE) {
+            try { active++; if(session.getAttribute("user")!=null)loggedIn++; }
+            catch(IllegalStateException ignored) { active--; /* Expired while counting. */ }
+        }
+        return new int[]{active,loggedIn};
+    }
+
     public static void invalidateUserSessions(long userId,HttpSession except) {
         for(HttpSession session:ACTIVE) {
             if(session==except)continue;

@@ -272,7 +272,20 @@
 | `GOGO_NO_PAUSE` | `run.bat` | 시작 실패 시 창 대기를 끔 |
 | `gogo.integration` | Maven 테스트(`-Dgogo.integration=true`) | 실행 중인 서버·DB가 필요한 Java 통합 테스트 켜기 |
 | `GOGO_MASCOT_WEB_SEARCH_ENABLED` | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/mascot-web-search.md) |
+| `GOGO_DEV_DASHBOARD` | 서버 | `false`면 개발자 화면(`/dev`)을 끔. 기본은 켜짐이며 서버 PC에서 직접 접속할 때만 열림 |
 | `GOGO_VOLLEY_INTEGRATION`, `GOGO_VOLLEY_WS_URL` | `tools/volley-online.test.cjs` | 온라인 대전 통합 테스트 켜기와 대상 주소 |
+
+## 개발자 화면
+
+서버 PC의 브라우저에서 **http://localhost:8080/gogo/dev** 를 열면 운영 상태를 한 화면에서 봅니다.
+
+- **시스템 상태**: DB 연결·응답 시간, 타로 AI(8081)·감감이 대화 서버(8083)·추천 모델(8084)의 `/health`
+- **실행 환경·실시간 현황**: 서버·Java 버전, 가동 시간, 메모리, 세션 수, 배구 방·공유 여행 접속자
+- **데이터 현황**: 장소·사용자·후기·여행 팁·게시글·공유 여행방·음식점 정보 개수
+- **최근 서버 오류**: 서버 시작 후 500번대 응답 최근 50건(시각·메서드·경로·예외 종류만, 메시지·파라미터는 남기지 않음)
+- **기능 설정**: 기능 켜짐·엔드포인트. DB 계정·API 키는 `설정됨/비어 있음`만 표시
+
+접속한 주소가 `127.0.0.1`·`::1`일 때만 열리고, 그 밖에는 404로 화면이 있다는 사실도 드러내지 않습니다. 같은 PC의 프록시(nginx 등)를 거친 요청은 `X-Forwarded-For`·`Forwarded`·`X-Real-IP` 헤더로 판단해 막습니다. 프록시가 이런 헤더를 붙이지 않게 설정돼 있다면 외부 요청도 로컬로 보일 수 있으니, 그런 배포에서는 `GOGO_DEV_DASHBOARD=false`로 끄세요.
 
 ## 보안
 

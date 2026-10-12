@@ -8,6 +8,9 @@ import java.util.*;
 final class SharedTripOrderService {
     record Plan(List<JsonObject> stops,double busiestMinutes){}
     static Plan plan(List<JsonObject> places,int requestedDays){
+        return plan(places,requestedDays,new JsonObject());
+    }
+    static Plan plan(List<JsonObject> places,int requestedDays,JsonObject lodgings){
         if(requestedDays<1||requestedDays>7||places.size()>50)throw new ApiException(400,"여행 기간과 장소 수를 확인해주세요.");
         if(places.isEmpty())return new Plan(List.of(),0);
         for(var place:places)try{double lat=place.get("latitude").getAsDouble(),lng=place.get("longitude").getAsDouble();if(!Double.isFinite(lat)||!Double.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat==0&&lng==0))throw new IllegalArgumentException();}catch(RuntimeException e){throw new ApiException(400,"좌표가 없는 여행지가 있어요. 해당 장소를 확인해주세요.");}
@@ -21,7 +24,13 @@ final class SharedTripOrderService {
         double[][] score=new double[days+1][n+1];int[][] cut=new int[days+1][n+1];
         for(var row:score)Arrays.fill(row,Double.POSITIVE_INFINITY);score[0][0]=0;
         for(int day=1;day<=days;day++)for(int end=day;end<=n;end++)for(int begin=day-1;begin<end;begin++){
-            double candidate=Math.max(score[day-1][begin],prefix[end]-prefix[begin]);if(candidate<score[day][end]-1e-8){score[day][end]=candidate;cut[day][end]=begin;}
+            double load=prefix[end]-prefix[begin];
+            if(lodgings.has(String.valueOf(day-1))) {
+                if(begin>0)load-=km(best.get(begin-1),best.get(begin))*1.3*2;
+                load+=km(lodgings.getAsJsonObject(String.valueOf(day-1)),best.get(begin))*1.3*2;
+            }
+            if(lodgings.has(String.valueOf(day)))load+=km(best.get(end-1),lodgings.getAsJsonObject(String.valueOf(day)))*1.3*2;
+            double candidate=Math.max(score[day-1][begin],load);if(candidate<score[day][end]-1e-8){score[day][end]=candidate;cut[day][end]=begin;}
         }
         var output=new ArrayList<JsonObject>();int[] assigned=new int[n];int end=n;for(int day=days;day>=1;day--){int begin=cut[day][end];for(int i=begin;i<end;i++)assigned[i]=day;end=begin;}
         for(int i=0;i<n;i++){var place=best.get(i).deepCopy();place.addProperty("day",assigned[i]);output.add(place);}return new Plan(output,score[days][n]);

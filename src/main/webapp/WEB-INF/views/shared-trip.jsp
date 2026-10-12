@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/shared-trip-layout.css?v=20">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/shared-trip.js?v=27" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/shared-lodgings.css?v=1">
+    <script src="${pageContext.request.contextPath}/assets/js/shared-trip.js?v=29" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=5" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
     <%@ include file="partials/technical-ppt.jspf" %>

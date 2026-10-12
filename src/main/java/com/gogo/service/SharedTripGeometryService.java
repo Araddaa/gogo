@@ -17,6 +17,16 @@ public final class SharedTripGeometryService {
         var places=new ArrayList<JsonObject>();for(var item:state.getAsJsonArray("stops")){var p=item.getAsJsonObject();if(p.get("day").getAsInt()>0)places.add(p);}
         if(places.size()>50)throw new ApiException(400,"경로 조회는 최대 50곳까지 가능해요.");
         places.sort(Comparator.comparingInt(p->p.get("day").getAsInt()));
+        var itinerary=new ArrayList<JsonObject>();
+        int nights=state.has("nightCount")?state.get("nightCount").getAsInt():state.get("dayCount").getAsInt()-1;
+        for(int day=1;day<=state.get("dayCount").getAsInt();day++) {
+            for(var p:places)if(p.get("day").getAsInt()==day)itinerary.add(p);
+            if(day<=nights&&state.has("lodgings")&&state.getAsJsonObject("lodgings").has(String.valueOf(day))) {
+                var lodging=state.getAsJsonObject("lodgings").getAsJsonObject(String.valueOf(day)).deepCopy();
+                lodging.addProperty("day",day);lodging.addProperty("placeId",-day);itinerary.add(lodging);
+            }
+        }
+        places=itinerary;
         var jobs=new EnumMap<Profile,List<Point[]>>(Profile.class);jobs.put(Profile.ROAD,new ArrayList<>());jobs.put(Profile.FOOT,new ArrayList<>());
         for(int i=1;i<places.size();i++){Point a=point(places.get(i-1)),b=point(places.get(i));jobs.get(Profile.ROAD).add(new Point[]{a,b});if(TravelRules.distanceKm(a.lat(),a.lng(),b.lat(),b.lng())<=WALKABLE_KM)jobs.get(Profile.FOOT).add(new Point[]{a,b});}
         var paths=fetch.apply(jobs);var legs=new ArrayList<Leg>();int roads=0,feet=0;

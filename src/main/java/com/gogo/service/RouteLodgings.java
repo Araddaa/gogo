@@ -57,6 +57,21 @@ public final class RouteLodgings {
         return session.getAttribute(CHOSEN) instanceof JsonObject o ? o : null;
     }
 
+    /** Resolve shared-room selections from server-issued offers, not client coordinates. */
+    public static JsonObject offered(HttpSession session, String contentId) {
+        synchronized (session) {
+            if (!(session.getAttribute(OFFERS) instanceof Map<?, ?> offers)
+                || !(offers.get(contentId) instanceof LodgingService.Lodging l))
+                throw new ApiException(400, "숙소 목록이 만료됐어요. 다시 검색해주세요.");
+            var o = new JsonObject();
+            o.addProperty("contentId", l.contentId()); o.addProperty("name", l.name());
+            o.addProperty("address", l.address()); o.addProperty("tel", l.tel());
+            o.addProperty("latitude", l.lat()); o.addProperty("longitude", l.lng());
+            if (l.imageUrl() != null) o.addProperty("imageUrl", l.imageUrl());
+            return o;
+        }
+    }
+
     private static int night(String text) {
         try {
             int n = Integer.parseInt(Objects.toString(text, ""));

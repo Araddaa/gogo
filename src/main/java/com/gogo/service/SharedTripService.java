@@ -14,7 +14,18 @@ public final class SharedTripService {
         var s=source.deepCopy();var stops=s.getAsJsonArray("stops");String action=Json.string(op,"action","");
         if(Set.of("ADD","REMOVE","MOVE","SETTINGS","POLL_DECIDE").contains(action))s.remove("optimizationWarning");
         switch(action){
-            case "OPTIMIZE"->{var places=new ArrayList<JsonObject>();for(var item:stops)places.add(item.getAsJsonObject());var plan=SharedTripOrderService.plan(places,s.get("dayCount").getAsInt());var ordered=new JsonArray();plan.stops().forEach(ordered::add);s.add("stops",ordered);s.remove("optimizationWarning");if(plan.busiestMinutes()>480)s.addProperty("optimizationWarning","선택한 장소를 모두 넣었지만 하루 예상 일정이 8시간을 넘어요. 기간을 늘리거나 장소를 줄여주세요.");}
+            case "LODGING","CLEAR_LODGING"->{
+                int nights=s.has("nightCount")?s.get("nightCount").getAsInt():s.get("dayCount").getAsInt()-1;
+                int night=integer(op,"night",1,nights);
+                var lodgings=s.has("lodgings")?s.getAsJsonObject("lodgings"):new JsonObject();
+                if(action.equals("CLEAR_LODGING"))lodgings.remove(String.valueOf(night));
+                else {
+                    if(trustedPlace==null||!Json.string(trustedPlace,"contentId","").equals(Json.string(op,"contentId","")))throw new ApiException(400,"숙소를 다시 검색해주세요.");
+                    lodgings.add(String.valueOf(night),trustedPlace.deepCopy());
+                }
+                s.add("lodgings",lodgings);
+            }
+            case "OPTIMIZE"->{var places=new ArrayList<JsonObject>();for(var item:stops)places.add(item.getAsJsonObject());var plan=SharedTripOrderService.plan(places,s.get("dayCount").getAsInt(),s.has("lodgings")?s.getAsJsonObject("lodgings"):new JsonObject());var ordered=new JsonArray();plan.stops().forEach(ordered::add);s.add("stops",ordered);s.remove("optimizationWarning");if(plan.busiestMinutes()>480)s.addProperty("optimizationWarning","선택한 장소를 모두 넣었지만 하루 예상 일정이 8시간을 넘어요. 기간을 늘리거나 장소를 줄여주세요.");}
             case "PANELS_RESET"->{var panels=new JsonObject();for(String key:List.of("SEARCH","PLAN")){var panel=new JsonObject();panel.addProperty("x",0);panel.addProperty("y",key.equals("SEARCH")?.28:1);panel.addProperty("width",340);panel.addProperty("height",key.equals("SEARCH")?220:320);panel.addProperty("open",true);panels.add(key,panel);}s.add("panels",panels);s.addProperty("panelsHidden",false);}
             case "PANEL_VISIBILITY"->{if(!op.has("hidden")||!op.get("hidden").isJsonPrimitive()||!op.getAsJsonPrimitive("hidden").isBoolean())throw new ApiException(400,"패널 상태를 확인해주세요.");s.addProperty("panelsHidden",op.get("hidden").getAsBoolean());}
             case "PANEL_LAYOUT"->{String panel=Json.string(op,"panel","");if(!Set.of("SEARCH","PLAN").contains(panel))throw new ApiException(400,"패널을 확인해주세요.");var value=new JsonObject();for(String key:List.of("x","y")){try{double v=op.get(key).getAsDouble();if(!Double.isFinite(v)||v<0||v>1)throw new IllegalArgumentException();value.addProperty(key,v);}catch(RuntimeException e){throw new ApiException(400,"패널 위치를 확인해주세요.");}}value.addProperty("width",integer(op,"width",260,760));value.addProperty("height",integer(op,"height",180,800));if(!op.has("open")||!op.get("open").isJsonPrimitive()||!op.getAsJsonPrimitive("open").isBoolean())throw new ApiException(400,"패널 상태를 확인해주세요.");value.addProperty("open",op.get("open").getAsBoolean());for(String flag:List.of("topAnchored","gripAnchored"))if(op.has(flag)){if(!op.get(flag).isJsonPrimitive()||!op.getAsJsonPrimitive(flag).isBoolean())throw new ApiException(400,"패널 위치 기준을 확인해주세요.");value.addProperty(flag,op.get(flag).getAsBoolean());}var panels=s.has("panels")?s.getAsJsonObject("panels"):new JsonObject();panels.add(panel,value);s.add("panels",panels);}
@@ -44,7 +55,12 @@ public final class SharedTripService {
                 else{String decision=Json.string(op,"decision","");if(!Set.of("PENDING","CONFIRMED","HELD").contains(decision))throw new ApiException(400,"확정 상태를 확인해주세요.");target.addProperty("decision",decision);}
             }
             default->throw new ApiException(400,"지원하지 않는 일정 변경이에요.");
-        }return s;
+        }
+        if(action.equals("SETTINGS")&&s.has("lodgings")) {
+            int nights=s.get("nightCount").getAsInt();
+            s.getAsJsonObject("lodgings").entrySet().removeIf(e->Integer.parseInt(e.getKey())>nights);
+        }
+        return s;
     }
     public static boolean editable(String role){return "OWNER".equals(role)||"EDITOR".equals(role);}
     public static boolean closed(JsonObject state){return state.has("closed")&&state.get("closed").getAsBoolean();}

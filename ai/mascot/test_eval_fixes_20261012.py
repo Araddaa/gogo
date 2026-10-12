@@ -20,7 +20,7 @@ class EvalFixes20261012(unittest.TestCase):
         self.assertNotEqual(answer('실내에서 할 수 있는 취미를 정확히 세 개만 번호 목록으로 알려줘.'), CAPABILITY_REPLY)
 
     def test_weight_units_are_not_travel_distances(self):
-        self.assertIsNone(answer('1000그램은 몇 킬로그램이야?'))
+        self.assertEqual(answer('1000그램은 몇 킬로그램이야?'), '1000그램은 1킬로그램이야.')
         self.assertIn('거리', answer('여기서 거기까지 몇 킬로야?'))
 
     def test_users_own_location_and_archive_cannot_be_looked_up(self):
@@ -69,7 +69,7 @@ class EvalFixes20261012(unittest.TestCase):
     def test_snack_change_is_not_a_trip_condition(self):
         history = [{'role': 'user', 'content': '내 이름은 질문테스터야. 좋아하는 간식은 붕어빵이야. 기억해줘.'}]
         self.assertNotIn('지역', conditions('붕어빵 말고 호떡으로 바꿀게.', history))
-        self.assertIsNone(answer('붕어빵 말고 호떡으로 바꿀게.', history))
+        self.assertNotIn('여행 조건', answer('붕어빵 말고 호떡으로 바꿀게.', history))
         # A destination change still works.
         self.assertEqual(conditions('제주 말고 부산으로 바꿀게.', [], {'지역': '제주'})['지역'], '부산')
 

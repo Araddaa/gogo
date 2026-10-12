@@ -11,6 +11,7 @@ from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, Stoppi
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from verified_dialogue import guide, recommendation_request, possible_recommendation
+from response_format import spec as format_spec, schema as format_schema, instruction as format_instruction, render as format_render
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
 from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, normalize_typos, PLACE_FALLBACK, VERSION as CONTEXT_VERSION
@@ -116,8 +117,11 @@ class Engine:
         page_topic={'여행 주의노트':'notes','함께 여행':'shared'}.get(payload.get('page'))
         if page_topic:state['안내주제']=page_topic
         response=guide(message,history,state,previous)
+        formatted=None if response else self.formatted_reply(message,history)
         if response:
             result=self.conversation_reply(response)
+        elif formatted:
+            result=formatted
         elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) and not possible_recommendation(message,history):
             result={'action':'CHAT','generationMode':'MODEL','modelVersion':self.chat_version}
         else:
@@ -171,6 +175,33 @@ class Engine:
         return {'reply': aligned, 'modelVersion': self.chat_version, 'personaVersion': self.persona_version,
                 'generationMode': 'MODEL', 'postprocessing': '+'.join(notes) or 'none', 'chatBackend': self.chat_backend,
                 'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': self.chat_quantization}
+
+    def formatted_reply(self, message, history):
+        """Explicit layouts ("세 개만 번호 목록으로", "두 줄짜리 시", "한 문장으로"): the model fills a JSON schema with exactly
+        the requested number of items and response_format.py lays them out. None falls back to the usual path."""
+        request=format_spec(message)
+        if not request or recommendation_request(message,history):return None
+        if request['kind']=='word':
+            return self.conversation_reply(request['word'])
+        if not getattr(self,'chat_profile',None):return None
+        messages=[{'role':'system','content':self.system+'\n'+format_instruction(request)}]
+        messages+=[{'role':row['role'],'content':row['content']} for row in history[-4:]]
+        messages.append({'role':'user','content':message.strip()})
+        started=time.perf_counter()
+        for seed in (42,43,44):
+            body={'model':'gamgam-recommendation','messages':messages,'stream':False,'temperature':.7,'top_p':.8,'top_k':20,'min_p':0,'seed':seed,
+                  'max_tokens':220,'lora':[chat_lora(self.chat_profile)],'chat_template_kwargs':{'enable_thinking':False},
+                  'response_format':{'type':'json_schema','json_schema':{'name':'gamgam_format','strict':True,'schema':format_schema(request)}}}
+            try:
+                choice=post_backend(self.chat_profile['endpoint'],body)['choices'][0]
+                text=format_render(request,parse_object(choice['message']['content']),message) if choice.get('finish_reason')=='stop' else None
+            except (ValueError,KeyError,TypeError,IndexError,OSError):
+                text=None
+            if text:
+                return {'reply':text,'modelVersion':self.chat_version,'personaVersion':self.persona_version,'generationMode':'MODEL',
+                        'postprocessing':'format-structured','chatBackend':self.chat_backend,'elapsedMs':round((time.perf_counter()-started)*1000),
+                        'quantization':self.chat_quantization}
+        return None
 
     def conversation_reply(self, text):
         return {'reply':text,'modelVersion':'none','generationMode':'RULES','fallbackReason':'CONVERSATION_GUIDANCE',

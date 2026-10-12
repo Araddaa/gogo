@@ -2,6 +2,7 @@
 /target/
 .idea/
 .vscode/
+/.claude/
 *.iml
 .settings/
 .classpath

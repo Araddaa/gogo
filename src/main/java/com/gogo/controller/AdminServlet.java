@@ -6,6 +6,7 @@ import com.gogo.repository.AdminRepository;
 import com.gogo.repository.TrafficRepository;
 import com.gogo.repository.TravelNoteRepository;
 import com.gogo.service.DevDashboard;
+import com.gogo.service.SchemaCatalog;
 import com.gogo.service.TrafficStats;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -17,7 +18,7 @@ import java.sql.SQLException;
 import java.util.*;
 
 /**
- * 관리자 콘솔 (/admin, /admin/traffic, /admin/users, /admin/reports, /admin/system, /admin/features, /admin/logs).
+ * 관리자 콘솔 (/admin, /admin/traffic, /admin/users, /admin/reports, /admin/system, /admin/features, /admin/logs, /admin/schema).
  * USER_ROLE='ADMIN'인 활성 계정만 열 수 있고, 권한은 요청마다 DB에서 다시 확인한다.
  * 로그인하지 않았으면 로그인 화면으로 보내고, 관리자가 아니면 404로 화면이 있다는 사실도 드러내지 않는다.
  * 작업은 POST /admin/action(+CSRF 토큰) 뒤 303으로 원래 화면에 돌아와 새로고침해도 다시 실행되지 않는다.
@@ -35,6 +36,7 @@ public class AdminServlet extends HttpServlet {
         VIEWS.put("system", new String[]{"서버 모니터링", "서버와 연결된 서비스의 상태, 오류, 작업을 관리해요."});
         VIEWS.put("features", new String[]{"기능 설정", "서비스 기능을 켜고 꺼요. 저장한 값은 .env보다 우선해요."});
         VIEWS.put("logs", new String[]{"감사 로그", "관리자가 언제 무엇을 바꿨는지 기록해요."});
+        VIEWS.put("schema", new String[]{"DB 구조", "테이블 관계도와 테이블·컬럼별 설명을 봐요. 실제 DB와 설계가 다른 곳도 알려 줘요."});
     }
     private static final Set<String> NOTE_STATUSES = Set.of("OPEN", "RESOLVED", "DISMISSED", "ALL");
     private final AdminRepository admins = new AdminRepository();
@@ -103,6 +105,15 @@ public class AdminServlet extends HttpServlet {
                 case "features" -> {
                     req.setAttribute("switches", FeatureSwitches.view());
                     req.setAttribute("settings", DevDashboard.settings(config));
+                }
+                case "schema" -> {
+                    // The descriptions come from the classpath, so they show even when the database is down.
+                    req.setAttribute("schema", SchemaCatalog.catalog());
+                    req.setAttribute("schemaJson", SchemaCatalog.json(null));
+                    var report = SchemaCatalog.inspect();
+                    req.setAttribute("schemaReport", report);
+                    req.setAttribute("schemaBytes", SchemaCatalog.size(report.bytes()));
+                    req.setAttribute("schemaJson", SchemaCatalog.json(report));
                 }
                 case "logs" -> {
                     req.setAttribute("logs", admins.logs(req.getParameter("type"), page(req.getParameter("page"))));

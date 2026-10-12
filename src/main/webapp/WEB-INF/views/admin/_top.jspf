@@ -16,8 +16,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="${ctx}/assets/css/admin.css?v=20261011-console6">
-    <script src="${ctx}/assets/js/admin.js?v=20261011-console6" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css?v=20261012-schema">
+    <script src="${ctx}/assets/js/admin.js?v=20261012-schema" defer></script>
 </head>
 <body class="adm" data-view="${adminView}">
 <a class="adm-skip" href="#adm-main">본문으로 바로가기</a>
@@ -60,6 +60,10 @@
             <a href="${ctx}/admin/logs" ${adminView == 'logs' ? 'aria-current="page"' : ''}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
                 <span>감사 로그</span>
+            </a>
+            <a href="${ctx}/admin/schema" ${adminView == 'schema' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>
+                <span>DB 구조</span>
             </a>
         </nav>
         <div class="adm-side-foot">

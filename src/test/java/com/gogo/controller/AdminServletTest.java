@@ -20,6 +20,7 @@ class AdminServletTest {
         assertEquals("dashboard", AdminServlet.view("/"));
         assertEquals("users", AdminServlet.view("/users"));
         assertEquals("logs", AdminServlet.view("/logs"));
+        assertEquals("schema", AdminServlet.view("/schema"));
         assertNull(AdminServlet.view("/dashboard"), "the dashboard has one address: /admin");
         assertNull(AdminServlet.view("/action"));
         assertNull(AdminServlet.view("/../dev"));

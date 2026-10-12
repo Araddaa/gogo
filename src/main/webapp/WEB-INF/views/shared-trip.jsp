@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/shared-trip-layout.css?v=20">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/shared-trip.js?v=27" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/shared-lodgings.css?v=1">
+    <script src="${pageContext.request.contextPath}/assets/js/shared-trip.js?v=31" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=5" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
     <%@ include file="partials/technical-ppt.jspf" %>
@@ -101,7 +102,8 @@
                             <small>1일은 날짜만, 1박은 숙박을 추가해요. 필요하면 다음 날도 늘어나요.</small>
                         </div>
                         <p class="shared-help">원하는 장소를 담고 자동 짜기를 누르면 날짜와 방문 순서를 함께 정해요. 이후 직접 조정할 수도 있어요.</p>
-                        <div class="shared-period-actions"><button id="shared-optimize" type="button">↝ 날짜·동선 자동 짜기</button></div>
+                        <div class="shared-period-actions"><button id="shared-optimize" type="button">↝ 선택한 곳으로 자동 짜기</button><button id="shared-auto-fill" type="button">+ 빈 일정 자동 채우기</button></div>
+                        <small>자동 채우기는 숙소를 포함한 동선 10km 이내의 여행지로 여유 시간을 보충해요. 담아둔 장소와 숙소는 유지해요.</small>
                         <small>모든 장소를 포함해 거리와 하루 예상 부담을 고려해 배분해요. 방문 90분·이동시간 추정 기준이며 실제 교통·영업시간은 반영하지 않아요.</small>
                         <div id="shared-board"></div>
                     </div>

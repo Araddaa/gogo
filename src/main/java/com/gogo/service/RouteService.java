@@ -69,6 +69,21 @@ public final class RouteService {
                 .thenComparingDouble(s -> km(start, s) + s.rank * RANK_PENALTY_KM))
             .limit(need).toList();
         List<Spot> order = manual?new ArrayList<>(pool):improve(nearestNeighbour(chosen, start));
+        Map<Integer, Lodge> lodges = lodges(snapshot);
+        Map<Long,Integer> hotelDays = new HashMap<>();
+        if(!manual&&!lodges.isEmpty()&&dayCount>1){
+            var anchors=new JsonObject();
+            for(var entry:lodges.entrySet())if(entry.getKey()<dayCount){
+                var anchor=new JsonObject();anchor.addProperty("latitude",entry.getValue().lat());anchor.addProperty("longitude",entry.getValue().lng());
+                anchors.add(String.valueOf(entry.getKey()),anchor);
+            }
+            var points=new ArrayList<JsonObject>();
+            for(var spot:chosen){var point=new JsonObject();point.addProperty("placeId",spot.placeId);point.addProperty("latitude",spot.lat);point.addProperty("longitude",spot.lng);points.add(point);}
+            var anchored=SharedTripOrderService.plan(points,dayCount,anchors,start.placeId);
+            var byId=new HashMap<Long,Spot>();for(var spot:chosen)byId.put(spot.placeId,spot);
+            order=new ArrayList<>();
+            for(var point:anchored.stops()){long id=point.get("placeId").getAsLong();order.add(byId.get(id));hotelDays.put(id,point.get("day").getAsInt());}
+        }
 
         int requestedDays = dayCount;
         dayCount = Math.min(dayCount, order.size()+(origin==null?0:1));
@@ -76,11 +91,14 @@ public final class RouteService {
         List<String> notes = new ArrayList<>();
         double totalKm = 0; int totalMove = 0, index = 0, globalOrder = 1, tooFar = 0;
         Spot previous = origin==null?null:new Spot(-1,origin.name(),"출발지","","",List.of(),origin.lat(),origin.lng(),-1);
-        Map<Integer, Lodge> lodges = lodges(snapshot);
         String morningLodge = null;   // 오늘 아침 출발지가 된 전날 숙소 이름
         for (int d = 0; d < dayCount && index < order.size(); d++) {
             // Fill today's available hours, reserving at least one stop for each remaining day.
             int size = Math.min(perDay, Math.max(1,order.size()-index-(dayCount-d-1)));
+            if(!hotelDays.isEmpty()){
+                int assigned=0;for(int i=index;i<order.size()&&hotelDays.get(order.get(i).placeId)<=d+1;i++)assigned++;
+                size=Math.min(perDay,Math.max(1,assigned));
+            }
             List<RouteStop> stops = new ArrayList<>();
             List<String> legUrls = new ArrayList<>();
             Spot morningFrom = previous;
@@ -94,15 +112,30 @@ public final class RouteService {
                     legKm = timing.km(); legMinutes = timing.minutes(); legSource = timing.source();
                 }
                 if(d==0&&index==0&&origin!=null&&origin.intercityMinutes()!=null){legMinutes=origin.intercityMinutes();legSource="장거리 이동 · 직접 입력";}
+                Lodge tonight=d<dayCount-1?lodges.get(d+1):null;
+                int hotelMinutes=tonight==null?0:timer.time(spot.lat,spot.lng,tonight.lat(),tonight.lng(),transit).minutes();
                 if(d==0&&index==0&&origin!=null&&limitHours&&(origin.arrivalDayOnly()||(long)clock+legMinutes+stay>DAY_END)){
+                    RouteLodging arrivalLodging=null;
+                    Spot arrivalAt=spot;
+                    if(tonight!=null){
+                        arrivalAt=new Spot(-101,tonight.name(),tonight.address(),"","",List.of(),tonight.lat(),tonight.lng(),-1);
+                        Timing arrival=timer.time(previous.lat,previous.lng,arrivalAt.lat,arrivalAt.lng,transit);
+                        legKm=arrival.km();legMinutes=origin.intercityMinutes()==null?arrival.minutes():origin.intercityMinutes();
+                        legSource=origin.intercityMinutes()==null?arrival.source():"장거리 이동 · 직접 입력";
+                        double[] xy=board.project(arrivalAt.lat,arrivalAt.lng);
+                        arrivalLodging=new RouteLodging(1,tonight.contentId(),tonight.name(),tonight.address(),tonight.tel(),arrivalAt.lat,arrivalAt.lng,xy[0],xy[1],time(clock+legMinutes),legKm,legMinutes,legSource,legUrl(previous,arrivalAt,transit));
+                    }
                     if((long)clock+legMinutes>=24*60)throw new ApiException(422,"장거리 이동이 하루를 넘어요. 실제 기차·버스 이동시간을 직접 입력해주세요.");
-                    days.add(new RouteDay(1,List.of(),null,List.of(),COLORS[0],legKm,legMinutes).travelOnly(time(clock),time(clock+legMinutes),origin.name()+" → "+spot.name()+" 인근 · "+legSource+". "+(dayCount>1?"첫날은 이동 후 쉬고 다음 날 관광을 시작해요.":"오늘은 이동일만 배정돼요. 관광하려면 여행 기간을 늘려주세요.")));
-                    totalKm+=legKm;totalMove+=legMinutes;previous=spot;break;
+                    days.add(new RouteDay(1,List.of(),null,List.of(),COLORS[0],legKm,legMinutes).lodging(arrivalLodging).travelOnly(time(clock),time(clock+legMinutes),origin.name()+" → "+arrivalAt.name()+(arrivalLodging==null?" 인근":"")+" · "+legSource+". "+(dayCount>1?"첫날은 이동 후 쉬고 다음 날 관광을 시작해요.":"오늘은 이동일만 배정돼요. 관광하려면 여행 기간을 늘려주세요.")));
+                    totalKm+=legKm;totalMove+=legMinutes;previous=arrivalAt;morningLodge=arrivalLodging==null?null:arrivalLodging.getName();break;
                 }
                 // 큰 이동 시간도 정수 넘침으로 시간 제한을 벗어나지 않도록 long으로 비교한다.
                 // Touring ends at 18:00; intercity return travel may finish later and is warned separately.
-                if (limitHours && (long) clock + legMinutes + stay > DAY_END) {
-                    if ((long) (d==0&&origin!=null?origin.departure():DAY_START) + legMinutes + stay > DAY_END) {
+                if (limitHours && (long) clock + legMinutes + stay + hotelMinutes > DAY_END) {
+                    // Once today's visits exist, defer this stop rather than dropping it:
+                    // tomorrow's departure is the hotel, not the last tourist attraction.
+                    if(!stops.isEmpty()&&tonight!=null)break;
+                    if ((long) (d==0&&origin!=null?origin.departure():DAY_START) + legMinutes + stay + hotelMinutes > DAY_END) {
                         tooFar++; index++; // 하루를 써도 못 가는 후보는 건너뛰고 뒤의 가까운 후보를 확인한다.
                         continue;
                     }
@@ -126,7 +159,6 @@ public final class RouteService {
             if(stops.isEmpty()&&d==0&&!days.isEmpty()&&days.get(0).isTravelOnly())continue;
             if (stops.isEmpty()) break;
             totalKm += dayKm; totalMove += dayMove;
-            String dayUrl = transit || (morningFrom == null && stops.size() < 2) ? null : dayUrl(morningFrom, stops);
             // 이 날 밤 숙소: 다음 날이 있을 때만. 마지막 방문지 → 숙소 이동을 오늘에 더하고, 내일은 숙소에서 출발한다.
             RouteLodging lodging = null;
             Lodge lodge = lodges.get(d + 1);
@@ -142,6 +174,7 @@ public final class RouteService {
                 totalKm += timing.km(); totalMove += timing.minutes();
                 previous = at;
             }
+            String dayUrl = transit || (morningFrom == null && stops.size() < 2 && lodging==null) ? null : dayUrl(morningFrom, stops,lodging);
             var day=new RouteDay(d + 1, stops, dayUrl, legUrls, COLORS[d % COLORS.length], dayKm, dayMove, overnightUrl).lodging(lodging).morningFrom(morningLodge);
             morningLodge = lodging == null ? null : lodging.getName();
             if(d==0&&origin!=null)day.departureFrom(origin.getDepartureText());days.add(day);
@@ -194,6 +227,9 @@ public final class RouteService {
         double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
         for (RouteDay day : route.getDays()) for (RouteStop s : day.getStops()) {
             x0 = Math.min(x0, s.getX()); x1 = Math.max(x1, s.getX()); y0 = Math.min(y0, s.getY()); y1 = Math.max(y1, s.getY());
+        }
+        for(RouteDay day:route.getDays())if(day.getLodging()!=null){
+            var hotel=day.getLodging();x0=Math.min(x0,hotel.getX());x1=Math.max(x1,hotel.getX());y0=Math.min(y0,hotel.getY());y1=Math.max(y1,hotel.getY());
         }
         double size = Math.max(Math.max(x1 - x0, y1 - y0), 60), pad = size * .28;
         double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0, 60) + pad * 2, h = Math.max(y1 - y0, 60) + pad * 2;
@@ -303,11 +339,12 @@ public final class RouteService {
         return "https://map.kakao.com/link/by/" + (transit ? "traffic" : "car") + "/" + point(from.name, from.lat, from.lng) + "/" + point(to.name, to.lat, to.lng);
     }
     /** Do not silently truncate a day when Kakao's seven-point link limit is exceeded. */
-    private static String dayUrl(Spot morningFrom, List<RouteStop> stops) {
+    private static String dayUrl(Spot morningFrom, List<RouteStop> stops,RouteLodging lodging) {
         StringBuilder url = new StringBuilder("https://map.kakao.com/link/by/car");
         if (morningFrom != null) url.append('/').append(point(morningFrom.name, morningFrom.lat, morningFrom.lng));
-        if(stops.size()+(morningFrom==null?0:1)>7)return null;
+        if(stops.size()+(morningFrom==null?0:1)+(lodging==null?0:1)>7)return null;
         for (RouteStop s : stops) url.append('/').append(point(s.getName(), s.getLatitude(), s.getLongitude()));
+        if(lodging!=null)url.append('/').append(point(lodging.getName(),lodging.getLatitude(),lodging.getLongitude()));
         return url.toString();
     }
 

@@ -146,6 +146,13 @@ public class RouteServlet extends HttpServlet {
                 var estimate = routes.planForRouting(snapshot, start);
                 var paths = fetchPaths(estimate);
                 var route = routes.plan(snapshot, start, timer(paths));
+                // Actual travel times can move a day boundary. That creates different
+                // last-stop → hotel / hotel → first-stop legs than the preview queried.
+                for(int pass=0;pass<2&&!paths.keySet().containsAll(routeLegKeys(route));pass++){
+                    paths.putAll(fetchPaths(route));
+                    route=routes.plan(snapshot,start,timer(paths));
+                }
+                if(!paths.keySet().containsAll(routeLegKeys(route)))paths.putAll(fetchPaths(route));
                 var mapData=new java.util.LinkedHashMap<String,Object>(mapData(route,paths));
                 RouteOrigin origin=RouteOrigin.read(snapshot);
                 if(origin!=null)mapData.put("origin",java.util.Map.of("name",origin.name(),"lat",origin.lat(),"lng",origin.lng(),"returnHome",origin.returnHome()));
@@ -162,7 +169,15 @@ public class RouteServlet extends HttpServlet {
                 req.setAttribute("route", route);
                 var sharedSeed=SharedTripService.initial();sharedSeed.addProperty("title",route.getTitle());sharedSeed.addProperty("dayCount",Math.max(1,route.getDays().size()));var sharedStops=new com.google.gson.JsonArray();
                 for(var day:route.getDays())for(var stop:day.getStops())for(var candidate:snapshot.getAsJsonArray("candidates"))if(candidate.getAsJsonObject().get("placeId").getAsLong()==stop.getPlaceId()){var sharedPlace=candidate.getAsJsonObject().deepCopy();sharedPlace.addProperty("day",day.getNumber());sharedStops.add(sharedPlace);break;}
-                sharedSeed.add("stops",sharedStops);session.setAttribute("sharedTripSeed",sharedSeed);
+                sharedSeed.add("stops",sharedStops);
+                var sharedLodgings=new com.google.gson.JsonObject();
+                for(var day:route.getDays())if(day.getLodging()!=null&&day.getNumber()<sharedSeed.get("dayCount").getAsInt()) {
+                    var l=day.getLodging();var o=new com.google.gson.JsonObject();
+                    o.addProperty("contentId",l.getContentId());o.addProperty("name",l.getName());o.addProperty("address",l.getAddress());
+                    o.addProperty("latitude",l.getLatitude());o.addProperty("longitude",l.getLongitude());
+                    sharedLodgings.add(String.valueOf(day.getNumber()),o);
+                }
+                sharedSeed.add("lodgings",sharedLodgings);session.setAttribute("sharedTripSeed",sharedSeed);
                 req.setAttribute("customIds",session.getAttribute("routeCustomIds"));
                 req.setAttribute("view", view);
                 req.setAttribute("districts", board.districtsIn(new double[]{view[0], view[1], view[0] + view[2], view[1] + view[3]}));

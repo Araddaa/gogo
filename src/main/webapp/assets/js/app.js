@@ -409,6 +409,16 @@
     }
     function renderResult(value) {
         if (!value?.candidates?.length) return;
+        const allCandidates = value.candidates;
+        value = { ...value, candidates: window.GogoDemoPhotos?.filter(allCandidates) || allCandidates };
+        if (!value.candidates.length) {
+            $('#result-title').textContent = '사진 있는 여행지가 없어요.';
+            $('#result-description').textContent = '시연용 옵션을 끄거나 다른 조건으로 추천을 받아보세요.';
+            $('#result-region').textContent = ''; $('#result-score').textContent = ''; $('#result-tags').replaceChildren();
+            $('#result-reason').textContent = '사진 있는 여행지 0곳'; $('#result-places').replaceChildren(); $('#result-tarot-reading').hidden = true;
+            updateAccount(); $('#save-result').disabled = true; return;
+        }
+        $('#save-result').disabled = false;
         const top = value.candidates[0];
         $('#result-region').textContent = placeLocation(top);
         $('#result-title').replaceChildren(document.createTextNode('이번 여행은,'),document.createElement('br'),document.createTextNode(`${top.name} 어때요?`));
@@ -438,10 +448,13 @@
     }
     async function saveResult() {
         if (!result) return;
+        const visible = window.GogoDemoPhotos?.filter(result.candidates) || result.candidates;
+        if (!visible.length) return;
         if (!user) { openLogin(saveResult); return; }
         if (savedResultId) { go('archive'); return; }
         await action($('#save-result'),async()=>{
-            const response = await api('/saved-recommendations',{ resultToken:result.resultToken,saveKey:result.resultToken });
+            const photoMode = window.GogoDemoPhotos?.enabled();
+            const response = await api('/saved-recommendations',{ resultToken:result.resultToken,saveKey:photoMode?result.resultToken+'_pl_'+visible[0].placeId:result.resultToken,...(photoMode?{placeId:visible[0].placeId}:{}) });
             savedResultId=response.savedId; updateAccount(); notify(response.alreadySaved?'이미 보관한 장소예요. 보관함에는 하나만 유지했어요.':'나의 보관함에 여행을 저장했어요.');
         });
     }
@@ -481,7 +494,7 @@
         $('#archive-count').textContent=savedItems.length;
         $('#archive-regions').textContent=new Set(savedItems.map(e=>e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.regionId)).size;
         $('#count-all').textContent=savedItems.length; $('#count-wish').textContent=savedItems.filter(e=>e.visitStatus==='WISH').length; $('#count-visited').textContent=savedItems.filter(e=>e.visitStatus==='VISITED').length;
-        const filtered=savedItems.filter(e=>(archiveFilter==='all'||e.visitStatus===archiveFilter)&&(!$('#archive-area').value||(e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.provinceName)===$('#archive-area').value));
+        const filtered=savedItems.filter(e=>(!window.GogoDemoPhotos?.enabled()||window.GogoDemoPhotos.hasPhoto(e.snapshot.candidates[0]))&&(archiveFilter==='all'||e.visitStatus===archiveFilter)&&(!$('#archive-area').value||(e.snapshot.candidates[0]?.provinceCode||e.snapshot.candidates[0]?.provinceName)===$('#archive-area').value));
         const sort=$('#archive-sort').value;
         if(sort!=='recent')filtered.sort((a,b)=>{
             if(sort==='rating')return archiveRatingCompare(a,b);
@@ -521,7 +534,7 @@
     }
     function renderArchiveHighlights(){
         const picks=$('#archive-highlight');if(!picks)return;picks.replaceChildren();
-        const {entry,rated}=selectArchiveHighlight(savedItems);
+        const {entry,rated}=selectArchiveHighlight(savedItems.filter(e=>!window.GogoDemoPhotos?.enabled()||window.GogoDemoPhotos.hasPhoto(e.snapshot.candidates[0])));
         picks.append(node('h2','archive-highlight-title','오늘의 추천 여행지'));
         if(!entry){picks.append(node('p','','마음에 드는 여행지를 보관하면 오늘의 여행을 소개할게요.'));}
         else{const place=entry.snapshot.candidates[0];
@@ -672,6 +685,7 @@
     $$('[data-archive-filter]').forEach(button=>button.addEventListener('click',()=>{archiveFilter=button.dataset.archiveFilter;$$('[data-archive-filter]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));renderArchive();}));
     $('#retry-connection').addEventListener('click',initialize);
     window.addEventListener('hashchange',route);
+    window.addEventListener('gogo-demo-mode-changed',()=>{archivePage=0;if(result)renderResult(result);renderArchive();worldcup?.setResult(result,true);});
     initForms();
     worldcup = window.createGogoWorldcup({ art, location: placeLocation, themeNames, showPlace,
         isLoggedIn:()=>Boolean(user),saveWinner:saveWorldcupWinner,openArchive:()=>go('archive') });

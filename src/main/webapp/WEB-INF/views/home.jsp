@@ -15,12 +15,12 @@
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261006-nav" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=4" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
-    <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=3" defer></script>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261007-clean-composer">
+    <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=4" defer></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261007-menu-composer">
     <script src="${pageContext.request.contextPath}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${pageContext.request.contextPath}" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/travel-map.css?v=2">
     <script src="${pageContext.request.contextPath}/assets/js/travel-map.js?v=1" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261006-nav-shared" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261012-demo-photos" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/easter.css">
     <script src="${pageContext.request.contextPath}/assets/js/easter.js" data-context="${pageContext.request.contextPath}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>

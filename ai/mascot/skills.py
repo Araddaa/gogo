@@ -52,7 +52,10 @@ def solve(message):
     text = re.sub(r'\s+', '', message)
     if re.search(r'여행|추천|예산|입장료|가격(?!을계산)|요금', text) and not re.search(r'더하|빼|곱|나누|합계|합치', text):
         return None
-    for solver in (total_amount, same_quantity, weekday, unit, fraction_part, fraction_compare, word_problem, shares, half, each, binary, compare):
+    ordered = chain(message)  # needs the original spacing to tell names apart
+    if ordered:
+        return ordered
+    for solver in (zero_division, season, minutes, total_amount, same_quantity, weekday, unit, fraction_part, fraction_compare, word_problem, shares, half, each, binary, compare):
         answer = solver(text)
         if answer:
             return answer
@@ -196,7 +199,7 @@ def binary(text):
         if m:
             break
     else:
-        m = re.search(NUM + r'(?:에|에다)' + NUM + r'(?:을|를)(더하|빼|곱하|나누)면', text)
+        m = re.search(NUM + r'(?:에서|에다|에)' + NUM + r'(?:을|를)(더하|빼|곱하|나누)면', text)
         if not m:
             return None
         op = {'더하': '+', '빼': '-', '곱하': '×', '나누': '÷'}[m.group(3)]
@@ -241,3 +244,54 @@ def total_amount(text):
         return None
     total = sum(amounts)
     return f'합계는 {total:,}원이야. ' + ' + '.join(f'{a:,}' for a in amounts) + f' = {total:,}이야.'
+
+
+SEASONS = ['봄', '여름', '가을', '겨울']
+
+
+def season(text):
+    """'봄 여름 가을 겨울 순서에서 겨울 다음 계절은 뭐야?'"""
+    m = re.search(r'(봄|여름|가을|겨울)(?:의)?(다음|뒤|이전|전|앞)(?:계절|에오는|에올)', text)
+    if not m:
+        return None
+    step = -1 if m.group(2) in ('이전', '전', '앞') else 1
+    return f'{m.group(1)} {"다음" if step > 0 else "전"} 계절은 {copula(SEASONS[(SEASONS.index(m.group(1)) + step) % 4])}.'
+
+
+def minutes(text):
+    """'90분을 시간과 분으로 바꾸면 어떻게 돼?'"""
+    m = re.search(NUM + r'분(?:을|를|은|는|이면)?(?:시간과분|몇시간몇분|시간몇분|몇시간)', text)
+    if not m:
+        return None
+    total = int(number(m.group(1)))
+    hours, rest = divmod(total, 60)
+    said = (f'{hours}시간' if hours else '') + (f' {rest}분' if rest else '')
+    return f'{m.group(1)}분은 {copula(said.strip() or "0분")}.'
+
+
+def zero_division(text):
+    m = re.search(NUM + r'(?:을|를)?' + r'(영|0)(?:으로|로)나누면', text)
+    if not m:
+        return None
+    return f'실수 계산에서는 0으로 나눌 수 없어. {m.group(1)} ÷ 0은 정해진 값이 없어.'
+
+
+def chain(text):
+    """'A는 B보다 키가 크고 B는 C보다 커. 세 명 중 누가 가장 커?' — order from the stated comparisons."""
+    compact = re.sub(r'\s+', '', text)
+    if not re.search(r'누가가장|누가제일|가장[크작많적높낮빠느]|제일[크작많적높낮빠느]', compact):
+        return None
+    pairs = re.findall(r'(?:^|[\s,])([A-Za-z가-힣]{1,4}?)(?:은|는|이|가)\s*([A-Za-z가-힣]{1,4}?)보다\s*(?:키가|나이가|더)?\s*(크|커|작|많|적|높|낮|빠르|빨라|느리|느려)', text)
+    if len(pairs) < 2:
+        return None
+    up = {'크': 1, '커': 1, '많': 1, '높': 1, '빠르': 1, '빨라': 1, '작': -1, '적': -1, '낮': -1, '느리': -1, '느려': -1}
+    above = [(a, b) if up[w] > 0 else (b, a) for a, b, w in pairs]  # (bigger, smaller)
+    people = list(dict.fromkeys(x for pair in above for x in pair))
+    smaller = {b for _, b in above}
+    bigger = {a for a, _ in above}
+    asked_big = re.search(r'(?:가장|제일)(?:키가)?(?:크|커|큰|많|높|빠)', compact)
+    pick = [p for p in people if p not in smaller] if asked_big else [p for p in people if p not in bigger]
+    if len(pick) != 1:
+        return None
+    word = '커' if asked_big else '작아'
+    return f'{copula(pick[0])}. 말한 비교를 이어 보면 {pick[0]}{"이" if final(pick[0]) else "가"} 가장 {word}.'

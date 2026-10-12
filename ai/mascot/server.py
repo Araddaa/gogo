@@ -11,6 +11,7 @@ from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, Stoppi
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from verified_dialogue import guide, recommendation_request, possible_recommendation
+from escalation import config as escalation_config, route as escalation_route, weak as escalation_weak, formal as escalation_formal, foreign as escalation_foreign, messages as escalation_messages
 from response_format import spec as format_spec, schema as format_schema, instruction as format_instruction, render as format_render
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
@@ -85,6 +86,7 @@ class Engine:
                            if isinstance(layer, torch.nn.Linear) and name != 'lm_head'}
                 model = torch.ao.quantization.quantize_dynamic(model, modules, dtype=torch.qint8)
             self.model = model.eval()
+        self.escalation = escalation_config()  # the 4B second opinion (escalation.py); None without its model file
         self.gate = threading.BoundedSemaphore(1)
 
     @property
@@ -155,6 +157,13 @@ class Engine:
         messages = self.chat_messages(payload, message)
         history = payload.get('history', [])
         started = time.perf_counter()
+        facts = {key: payload[key] for key in ['cards', 'places'] if payload.get(key)}
+        # Imagination and empathy questions go to the 4B first (escalation.py).
+        routed = bool(getattr(self, 'escalation', None)) and escalation_route(message)
+        if routed:
+            escalated = self.escalate(message, history, facts, started)
+            if escalated:
+                return escalated
         reply = self.generate_chat(messages, 42)
         notes = []
         issue = reply_issue(reply, message, history)
@@ -163,6 +172,10 @@ class Engine:
             messages[0]['content'] += '\n' + issue[1]
             reply = self.generate_chat(messages, 43)
             again = reply_issue(reply, message, history)
+            if again and not routed:
+                escalated = self.escalate(message, history, facts, started)
+                if escalated:
+                    return escalated
             if again:
                 # 장소를 지어낸 답이 반복되면 모델 답 대신 확인된 추천을 쓰는 방법을 안내한다.
                 fallback=PLACE_FALLBACK if again[0]=='grounding' else supportive_fallback(message)
@@ -172,6 +185,10 @@ class Engine:
         aligned = align_listener_pronoun(reply, message)
         if aligned != reply:
             notes.append('listener-pronoun')
+        if not routed and escalation_weak(aligned, message):
+            escalated = self.escalate(message, history, facts, started)
+            if escalated:
+                return escalated
         return {'reply': aligned, 'modelVersion': self.chat_version, 'personaVersion': self.persona_version,
                 'generationMode': 'MODEL', 'postprocessing': '+'.join(notes) or 'none', 'chatBackend': self.chat_backend,
                 'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': self.chat_quantization}
@@ -201,6 +218,26 @@ class Engine:
                 return {'reply':text,'modelVersion':self.chat_version,'personaVersion':self.persona_version,'generationMode':'MODEL',
                         'postprocessing':'format-structured','chatBackend':self.chat_backend,'elapsedMs':round((time.perf_counter()-started)*1000),
                         'quantization':self.chat_quantization}
+        return None
+
+    def escalate(self, message, history, facts, started):
+        """The 4B answer when it passes the same checks as the 1.7B (plus no evasive or formal reply), else None."""
+        profile = getattr(self, 'escalation', None)
+        if not profile:
+            return None
+        rows = escalation_messages(message, history, facts)
+        for seed in (42, 43):
+            body = {'model': profile.get('alias', 'gamgam-escalation'), 'messages': rows, 'stream': False, 'temperature': .7, 'top_p': .8,
+                    'top_k': 20, 'min_p': 0, 'seed': seed, 'max_tokens': 160, 'chat_template_kwargs': {'enable_thinking': False}}
+            try:
+                text = clean_reply(first_sentences(post_backend(profile['endpoint'], body, timeout=30)['choices'][0]['message']['content']))
+            except (ValueError, KeyError, IndexError, TypeError, OSError):
+                return None  # not running or no usable text: the 1.7B path continues
+            if reply_issue(text, message, history) or escalation_weak(text, message) or escalation_formal(text) or escalation_foreign(text, message):
+                continue
+            return {'reply': text, 'modelVersion': profile['modelVersion'], 'personaVersion': self.persona_version, 'generationMode': 'MODEL',
+                    'postprocessing': 'escalated-4b', 'chatBackend': 'llama.cpp', 'elapsedMs': round((time.perf_counter()-started)*1000),
+                    'quantization': 'q4_k_m'}
         return None
 
     def conversation_reply(self, text):
@@ -333,7 +370,8 @@ def run(engine, port):
                 except ValueError:
                     profile={'modelVersion':'invalid-profile'}
                 recommendation_model=profile.get('modelVersion') if profile else engine.model_version
-                self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION,'recommendationModelVersion':recommendation_model,
+                escalation=getattr(engine,'escalation',None)
+                self.send_json(200, {'ready': True, 'escalationModelVersion': escalation['modelVersion'] if escalation else None, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION,'recommendationModelVersion':recommendation_model,
                                      'chatBackend': engine.chat_backend, 'chatModelVersion': engine.chat_version, 'device': 'cpu', 'quantization': engine.chat_quantization})
             else:
                 self.send_json(404, {'message': 'Not found'})

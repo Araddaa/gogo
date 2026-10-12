@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const { cards } = JSON.parse(fs.readFileSync(path.join(root, 'doce/tarot-art-prompts.json'), 'utf8'));
+const { cards } = JSON.parse(fs.readFileSync(path.join(root, 'docs/tarot-art-prompts.json'), 'utf8'));
 const esc = value => value.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const html = `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>감감 타로 · 78장 미리보기</title>
 <style>body{margin:0;padding:24px;background:#1f2536;color:#f3ead2;font:14px system-ui}h1{margin:0 0 8px;font-size:26px}nav{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap}button{padding:10px 22px;border:1px solid #dcc288;border-radius:24px;background:transparent;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#dcc288;color:#1f2536}main{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px}figure{margin:0;min-width:0}img{display:block;width:100%;height:auto;aspect-ratio:3/5;object-fit:contain;border-radius:10px}figcaption{margin-top:8px;text-align:center;font-size:12px}a{color:inherit}figure[hidden]{display:none}@media(max-width:800px){main{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>

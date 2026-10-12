@@ -1,7 +1,6 @@
 package com.gogo.service;
 
 import com.gogo.model.TarotCard;
-import com.gogo.model.TarotCard.Pip;
 import java.util.*;
 
 /**
@@ -20,8 +19,6 @@ public final class TarotDeck {
     public static List<TarotCard> all() { return CARDS; }
     public static TarotCard get(int index) { return CARDS.get(index); }
     public static Optional<TarotCard> byId(String id) { return Optional.ofNullable(BY_ID.get(id)); }
-
-    private static final String[] ROMAN = {"0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"};
 
     /** 번호, 이름, 영문, 정방향 키워드, 역방향 키워드, 정방향 여행 풀이, 역방향 여행 풀이, 정방향 테마, 역방향 테마. */
     private static final String[][] MAJOR = {
@@ -78,25 +75,23 @@ public final class TarotDeck {
     };
     private static final String[] RANK_NAME = {"에이스","2","3","4","5","6","7","8","9","10","시종","기사","여왕","왕"};
     private static final String[] RANK_EN = {"Ace","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Page","Knight","Queen","King"};
-    private static final String[] RANK_NUMERAL = {"ACE","II","III","IV","V","VI","VII","VIII","IX","X","PAGE","KNIGHT","QUEEN","KING"};
-    private static final String[] COURT = {"page","knight","queen","king"};
 
     static {
         List<TarotCard> cards = new ArrayList<>(SIZE);
         for (int n = 0; n < MAJOR.length; n++) {
             String[] m = MAJOR[n];
-            cards.add(new TarotCard(cards.size(), String.format("M%02d", n), "MAJOR", "", "", n, ROMAN[n], m[0], m[1], m[2], m[3], m[4], m[5],
-                themes(m[6]), themes(m[7]), "", List.of()));
+            cards.add(new TarotCard(cards.size(), String.format("M%02d", n), "MAJOR", "", "", n, m[0], m[1], m[2], m[3], m[4], m[5],
+                themes(m[6]), themes(m[7])));
         }
         for (int s = 0; s < SUITS.length; s++) {
             String[] suit = SUITS[s];
             for (int r = 0; r < 14; r++) {
                 String[] words = MINOR[s][r];
                 int number = r + 1;
-                cards.add(new TarotCard(cards.size(), String.format("%s%02d", suit[8], number), "MINOR", suit[0], suit[1], number, RANK_NUMERAL[r],
+                cards.add(new TarotCard(cards.size(), String.format("%s%02d", suit[8], number), "MINOR", suit[0], suit[1], number,
                     suit[1] + " " + RANK_NAME[r], RANK_EN[r] + " of " + suit[2], words[0], words[1],
                     words[0] + "의 기운이에요. " + suit[4], words[1] + "의 흐름이에요. " + suit[5],
-                    themes(suit[6]), themes(suit[7]), r >= 10 ? COURT[r - 10] : "", pips(number)));
+                    themes(suit[6]), themes(suit[7])));
             }
         }
         CARDS = List.copyOf(cards);
@@ -112,26 +107,4 @@ public final class TarotDeck {
     }
 
     private static List<String> themes(String csv) { return List.of(csv.split(",")); }
-
-    /** 숫자 카드의 수트 기호 배치 (전통 카드처럼 두 줄·가운데 줄). 에이스는 크게 하나, 궁정 카드는 표식 아래 하나. */
-    static List<Pip> pips(int number) {
-        final double L = 30, C = 48, R = 66;
-        List<Pip> out = new ArrayList<>();
-        switch (number) {
-            case 1 -> out.add(new Pip(C, 68, 50));
-            case 2 -> { out.add(new Pip(C, 34, 24)); out.add(new Pip(C, 102, 24)); }
-            case 3 -> { for (double y : new double[]{26, 68, 110}) out.add(new Pip(C, y, 24)); }
-            case 4 -> { for (double y : new double[]{34, 102}) { out.add(new Pip(L, y, 24)); out.add(new Pip(R, y, 24)); } }
-            case 5 -> { out.addAll(pips(4)); out.add(new Pip(C, 68, 21)); }
-            case 6 -> { for (double y : new double[]{26, 68, 110}) { out.add(new Pip(L, y, 21)); out.add(new Pip(R, y, 21)); } }
-            case 7 -> { out.addAll(pips(6)); out.add(new Pip(C, 47, 18)); }
-            case 8, 9, 10 -> {
-                for (double y : new double[]{24, 52, 84, 112}) { out.add(new Pip(L, y, 18)); out.add(new Pip(R, y, 18)); }
-                if (number == 9) out.add(new Pip(C, 68, 18));
-                if (number == 10) { out.add(new Pip(C, 38, 18)); out.add(new Pip(C, 98, 18)); }
-            }
-            default -> out.add(new Pip(C, 92, 34)); // 궁정 카드: 위쪽에 인물 표식, 아래에 수트 기호
-        }
-        return out;
-    }
 }

@@ -1,6 +1,7 @@
 package com.gogo.controller;
 
 import com.gogo.config.Json;
+import com.gogo.config.ServerErrorLog;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
@@ -22,6 +23,9 @@ public class ErrorServlet extends HttpServlet {
             // Jetty can reject protected paths before populating the Servlet error attributes.
             int status = value instanceof Integer number ? number : response.getStatus();
             if (status < 400 || status > 599) status = 500;
+            // An uncaught exception reached the container: this is the definitive 500 for the developer page.
+            if (request.getAttribute(RequestDispatcher.ERROR_EXCEPTION) instanceof Throwable error)
+                ServerErrorLog.record(request, status, (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI), error);
             render(request, response, status);
         } else {
             super.service(request, response);

@@ -1,0 +1,8 @@
+{
+  "modelVersion": "gamgam-qwen3-1.7b-lora-v4",
+  "recommendationModelVersion": "gamgam-qwen3-1.7b-lora-v4-gguf-q8-v1",
+  "bundle": "gogo-ai-models-gamgam-qwen3-1.7b-lora-v4.zip",
+  "size": 2211922053,
+  "sha256": "b202e31f9229a2b91b80c86e5c477de35e56ba20cae9166dc5a194517d165bfd",
+  "driveFileId": "1qV9jRDaGXiLW2tbr3utZ8-vPOWtolIIn"
+}

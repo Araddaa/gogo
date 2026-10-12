@@ -1,0 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 목록 아래 페이지 이동. pagerPath, pagerPage, pagerPages를 정한 뒤 포함한다. 현재 필터·검색은 그대로 유지한다. --%>
+<c:if test="${pagerPages > 1}">
+    <c:url var="pagerPrev" value="${pagerPath}"><c:forEach items="${['filter','q','tab','status','type']}" var="k"><c:if test="${not empty param[k]}"><c:param name="${k}" value="${param[k]}"/></c:if></c:forEach><c:param name="page" value="${pagerPage - 1}"/></c:url>
+    <c:url var="pagerNext" value="${pagerPath}"><c:forEach items="${['filter','q','tab','status','type']}" var="k"><c:if test="${not empty param[k]}"><c:param name="${k}" value="${param[k]}"/></c:if></c:forEach><c:param name="page" value="${pagerPage + 1}"/></c:url>
+    <nav class="adm-pager" aria-label="페이지 이동">
+        <c:choose><c:when test="${pagerPage > 1}"><a href="${pagerPrev}" rel="prev">‹ 이전</a></c:when><c:otherwise><span aria-disabled="true">‹ 이전</span></c:otherwise></c:choose>
+        <strong>${pagerPage} <small>/ ${pagerPages}</small></strong>
+        <c:choose><c:when test="${pagerPage < pagerPages}"><a href="${pagerNext}" rel="next">다음 ›</a></c:when><c:otherwise><span aria-disabled="true">다음 ›</span></c:otherwise></c:choose>
+    </nav>
+</c:if>

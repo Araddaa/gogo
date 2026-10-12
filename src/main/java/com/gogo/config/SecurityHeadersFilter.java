@@ -4,6 +4,9 @@ import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import com.gogo.service.RememberMeService;
+import jakarta.servlet.http.HttpServletRequest;
+import java.sql.SQLException;
 
 /**
  * 모든 응답에 붙이는 기본 보안 헤더.
@@ -15,6 +18,9 @@ import java.io.IOException;
  */
 @WebFilter("/*")
 public class SecurityHeadersFilter implements Filter {
+    private final RememberMeService remember;
+    public SecurityHeadersFilter(){this(new RememberMeService());}
+    SecurityHeadersFilter(RememberMeService remember){this.remember=remember;}
     @Override public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         if (response instanceof HttpServletResponse http) {
             http.setHeader("X-Content-Type-Options", "nosniff");
@@ -22,6 +28,16 @@ public class SecurityHeadersFilter implements Filter {
             http.setHeader("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
             http.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
             http.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        }
+        // Static files never need a login; restoring there turned every CSS/JS/image into a DB lookup.
+        if(request instanceof HttpServletRequest req && response instanceof HttpServletResponse resp
+                && !req.getRequestURI().startsWith(req.getContextPath()+"/assets/")) {
+            // A DB outage must not block pages that work without it (or the error page's own styles):
+            // continue as a guest; the cookie is kept, so the login is restored once the DB is back.
+            try{remember.restore(req,resp);}
+            catch(SQLException e){System.err.println("[remember-me] restore skipped: database unavailable");}
+            // Once per login: whether the header shows the admin link.
+            AdminAccess.sync(req);
         }
         chain.doFilter(request, response);
     }

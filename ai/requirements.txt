@@ -1,0 +1,8 @@
+# Install torch from the CPU wheel index first (see README), then this file.
+torch>=2.6,<3
+transformers>=4.51,<5
+peft>=0.15,<1
+tokenizers>=0.21,<1
+accelerate>=1.6,<2
+safetensors>=0.5,<1
+psutil>=6,<8

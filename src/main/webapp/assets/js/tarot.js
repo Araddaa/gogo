@@ -6,8 +6,33 @@
     const main = document.querySelector('[data-tarot]');
     if (!main) return;
     let busy = false;
+    let resultCueObserver = null;
+
+    function observeResultCue(table) {
+        resultCueObserver?.disconnect();
+        resultCueObserver = null;
+        const cue = table?.querySelector('.tr-result-cue');
+        const title = table?.querySelector('#tr-reading-title');
+        if (!cue || !title || typeof window.IntersectionObserver !== 'function') return;
+        resultCueObserver = new window.IntersectionObserver(entries => {
+            const entry = entries[0];
+            // 결과가 보이거나 이미 지나쳤다면 안내를 감춘다. 카드로 올라오면 다시 표시한다.
+            cue.hidden = entry.isIntersecting || entry.boundingClientRect.top < 0;
+        }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
+        resultCueObserver.observe(title);
+    }
 
     function live(text) { const el = document.getElementById('tr-live'); if (el) el.textContent = text; }
+
+    // 서버가 직접 알린 실패(text/plain)만 그대로 보여 준다. 에러 페이지 HTML이 안내 문구 자리에 찍히지 않게 한다.
+    class ShownError extends Error {}
+    function failure(response, text) {
+        const plain = (response.headers?.get('Content-Type') || '').startsWith('text/plain');
+        if (plain && text.trim()) return new ShownError(text.trim());
+        return new ShownError(response.status >= 500
+            ? '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
+            : '요청을 처리하지 못했어요. 화면을 새로 고친 뒤 다시 시도해 주세요.');
+    }
 
     // 원래부터 잠긴 버튼(첫 섞기 전의 '떼기' 등)은 요청이 끝나도 잠긴 상태로 둔다.
     function lockTable(table) {
@@ -83,11 +108,11 @@
         try {
             const response = await fetch(form.action, { method: 'POST', body, headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
             const text = await response.text();
-            if (!response.ok) throw new Error(text || '잠시 후 다시 시도해 주세요.');
+            if (!response.ok) throw failure(response, text);
             const holder = document.createElement('div');
             holder.innerHTML = text.trim();
             next = holder.querySelector('#tr-table');
-            if (!next) throw new Error('화면을 새로 고쳐 주세요.');
+            if (!next) throw new ShownError('화면을 새로 고쳐 주세요.');
             const top = table.getBoundingClientRect().top;
             unlock();
             unlock = lockTable(next);
@@ -97,13 +122,15 @@
             if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
             await shuffleDeck(next);
         } catch (error) {
-            live(error.message);
+            // 연결이 끊긴 경우 등 브라우저 오류('Failed to fetch')는 사용자용 문구로 바꾼다.
+            live(error instanceof ShownError ? error.message : '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
         } finally {
             unlock();
             form.classList.remove('busy');
             busy = false;
         }
         if (next) {
+            observeResultCue(next);
             if (changingArt) {
                 // 그림 선택은 게임 진행과 독립적이다. 다음 카드로 초점이 넘어가지 않게 한다.
                 next.querySelector('.tr-art-choice[aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -112,25 +139,37 @@
         } else submitter?.focus({ preventScroll: true });
     }
 
+    /** 조작 영역이 잘렸을 때만 스크롤한다. 이미 보이는 카드 선택 위치는 유지한다. */
+    function showPlayArea(area) {
+        if (!area || !window.innerHeight) return;
+        const rect = area.getBoundingClientRect();
+        const headerHeight = document.querySelector('.topbar')?.getBoundingClientRect?.().height || 70;
+        const top = headerHeight + 24, bottom = window.innerHeight - 28;
+        if (rect.top >= top && rect.bottom <= bottom) return;
+        const available = bottom - top;
+        const shift = rect.height > available ? rect.top - top : (rect.top + rect.bottom) / 2 - (top + bottom) / 2;
+        if (Math.abs(shift) > 2) window.scrollBy({ top: shift, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+
     /** 다음에 누를 곳으로 초점을 옮긴다 (키보드·화면 읽기 사용자가 흐름을 따라가도록). */
     function focusAfter(table) {
         const stage = table.dataset.stage, fresh = table.dataset.fresh;
         let target = null;
         if (stage === 'SHUFFLE') target = table.querySelector('.tr-actions button');
         else if (stage === 'REVEAL') target = table.querySelector('.tr-flip-me');
-        else if (stage === 'SPREAD' && fresh.startsWith('draw')) target = null; // 부채꼴에 머문다
-        else if (stage === 'SPREAD') target = table.querySelector('.tr-fan-card:not([disabled])');
-        else if (stage === 'CUTTING') target = table.querySelector('.tr-pile');
-        else if (stage === 'READ') target = table.querySelector('.tr-reading h3');
-        if (stage === 'SPREAD' && fresh.startsWith('draw')) {
+        else if (stage === 'SPREAD') {
             const cards = [...table.querySelectorAll('.tr-fan-card:not([disabled])')];
             target = cards[Math.min(cards.length - 1, lastFanIndex)] || cards[0];
         }
+        else if (stage === 'CUTTING') target = table.querySelector('.tr-pile');
+        else if (stage === 'READ') target = table.querySelector('.tr-result-cue') || table.querySelector('.tr-reading h3');
         if (target) {
             if (target.tagName === 'H3') target.tabIndex = -1;
             target.focus({ preventScroll: true });
         }
         roving(table);
+        if (stage === 'SPREAD') showPlayArea(table.querySelector('.tr-fan'));
+        else if (stage === 'REVEAL' && fresh.startsWith('draw')) showPlayArea(table.querySelector('.tr-spread'));
     }
 
     // 부채꼴 78장: Tab 한 번으로 들어가고 ←/→ 로 옮겨 다니며 Enter/Space로 뽑는다.
@@ -158,6 +197,16 @@
         if (card) lastFanIndex = [...main.querySelectorAll('.tr-fan-card:not([disabled])')].indexOf(card);
     });
 
+    main.addEventListener('click', event => {
+        const cue = event.target.closest('.tr-result-cue');
+        if (!cue) return;
+        const title = document.getElementById('tr-reading-title');
+        if (!title) return;
+        event.preventDefault();
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+        title.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    });
     main.addEventListener('submit', event => {
         const form = event.target;
         if (!form.closest('#tr-table') || form.hasAttribute('data-plain')) return; // 여행지 보기는 일반 이동
@@ -167,6 +216,8 @@
     roving(main);
     // 일반 폼 제출 후 돌아오거나 새로고침한 화면에서도 연출 중 중복 제출을 막는다.
     const initial = document.getElementById('tr-table');
+    observeResultCue(initial);
+    if (initial?.dataset.stage === 'SPREAD') focusAfter(initial);
     if (initial?.querySelector('.tr-deck.shuffling')) {
         busy = true;
         const unlock = lockTable(initial);

@@ -1,0 +1,19 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 막대 차트 하나(AdminChart). chart, chartLabel을 정한 뒤 포함한다. 막대가 많으면 키보드 대신 '표로 보기'로 값을 읽는다. --%>
+<c:set var="chartBars" value="${chart.bars()}"/>
+<c:set var="chartFocusable" value="${fn:length(chartBars) <= 31}"/>
+<div class="adm-chart" data-chart style="--n:${fn:length(chartBars)}">
+    <div class="adm-chart-y" aria-hidden="true"><span>${chart.max()}</span><span>${chart.mid()}</span><span>0</span></div>
+    <div class="adm-chart-plot">
+        <div class="adm-chart-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+        <ol class="adm-chart-bars" aria-label="<c:out value='${chartLabel}'/>">
+            <c:forEach items="${chartBars}" var="b">
+                <li class="adm-bar-slot ${b.highlight() ? 'is-today' : ''}" ${chartFocusable ? 'tabindex="0"' : ''} data-tip="<c:out value='${b.tip()}'/>" aria-label="<c:out value='${b.tip()}'/>">
+                    <span class="adm-bar" style="--h:${b.height()}"></span>
+                    <c:if test="${b.showValue()}"><span class="adm-bar-value" style="--h:${b.height()}">${b.value()}</span></c:if>
+                    <c:if test="${not empty b.label()}"><span class="adm-bar-label ${b.minor() ? 'is-minor' : ''}"><c:out value="${b.label()}"/></span></c:if>
+                </li>
+            </c:forEach>
+        </ol>
+    </div>
+</div>

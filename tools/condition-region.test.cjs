@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source=fs.readFileSync('src/main/webapp/assets/js/app.js','utf8');
+let message='';
+const context=vm.createContext({catalog:{provinces:[{code:'26'},{code:'11'}]},notify:m=>message=m});
+vm.runInContext(source.slice(source.indexOf('    function hasTravelRegion('),source.indexOf('    function renderChoices(')),context);
+assert.equal(context.warnEmptyTravelRegion({provinceCode:'26',excludedProvinceCodes:['26']}),true);
+assert.match(message,/집에 있을까요/);
+assert.equal(context.hasTravelRegion({provinceCode:'26',excludedProvinceCodes:['11']}),true);
+assert.equal(context.hasTravelRegion({provinceCode:'',excludedProvinceCodes:['26','11']}),false);
+assert.equal(context.hasTravelRegion({provinceCode:'',excludedProvinceCodes:['26']}),true);
+assert.equal(context.hasTravelRegion({provinceCode:'',excludedProvinceCodes:[]}),true);
+assert.match(source,/const c=condition\(\); if\(warnEmptyTravelRegion\(c\)\) return;/);
+console.log('Travel conditions: selected-region conflict, all-excluded, valid remaining regions and next-step guard passed.');

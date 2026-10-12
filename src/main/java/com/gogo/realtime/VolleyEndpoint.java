@@ -66,6 +66,12 @@ public class VolleyEndpoint {
             } catch (RuntimeException e) { /* 한 방의 문제로 다른 방이 멈추지 않게 한다 */ }
         }
     }
+    /** 개발자 화면용 현황: 연결 수, 방 수, 경기 중인 방 수, 로비 대기 수. */
+    public static java.util.Map<String, Integer> stats() {
+        int playing = 0;
+        for (Room room : ROOMS.values()) if (room.match != null) playing++;
+        return java.util.Map.of("connections", CONNECTIONS.get(), "rooms", ROOMS.size(), "playing", playing, "lobby", LOBBY.size());
+    }
     /** 웹앱을 내릴 때 경기 스레드를 멈춘다 (VolleyLifecycle). */
     static void shutdown() { TICKER.shutdownNow(); }
 

@@ -24,6 +24,11 @@ class ErrorServletTest {
         assertEquals(500, exchange.attributes.get("errorStatus"));
         assertFalse(exchange.attributes.get("errorDescription").toString().contains("private"));
         assertEquals("no-store", exchange.headers.get("Cache-Control"));
+        // The developer page lists it with the original path and the exception type, never the message.
+        var logged = com.gogo.config.ServerErrorLog.recent().get(0);
+        assertEquals("/holiday/dart/throw", logged.path());
+        assertEquals("IllegalStateException", logged.type());
+        assertFalse(logged.toString().contains("private"));
     }
 
     @Test void apiExceptionReturnsSafeJsonWithTheOriginalStatus() throws Exception {

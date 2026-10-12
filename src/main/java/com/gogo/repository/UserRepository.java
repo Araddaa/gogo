@@ -32,25 +32,37 @@ public final class UserRepository {
         }
     }
     public User changeLoginId(long userId,String loginId)throws SQLException{
-        try(var c=Database.open();var s=c.prepareStatement("UPDATE APP_USER SET LOGIN_ID=? WHERE USER_ID=? AND IS_ACTIVE=1")){
-            s.setString(1,loginId);s.setLong(2,userId);
-            if(s.executeUpdate()!=1)throw new ApiException(401,"계정을 다시 확인해 주세요.");
-        }
+        updateCredentials(userId,"LOGIN_ID",loginId);
         Credentials changed=findById(userId);
         if(changed==null)throw new ApiException(401,"계정을 다시 확인해 주세요.");
         return changed.user();
     }
     public void changePassword(long userId,String passwordHash)throws SQLException{
-        try(var c=Database.open();var s=c.prepareStatement("UPDATE APP_USER SET PASSWORD_HASH=? WHERE USER_ID=? AND IS_ACTIVE=1")){
-            s.setString(1,passwordHash);s.setLong(2,userId);
-            if(s.executeUpdate()!=1)throw new ApiException(401,"계정을 다시 확인해 주세요.");
-        }
+        updateCredentials(userId,"PASSWORD_HASH",passwordHash);
     }
     public void deactivateAccount(long userId)throws SQLException{
         try(var c=Database.open();var s=c.prepareStatement("UPDATE APP_USER SET IS_ACTIVE=0,DEACTIVATED_AT=NOW() WHERE USER_ID=? AND IS_ACTIVE=1")){
-            s.setLong(1,userId);
-            if(s.executeUpdate()!=1)throw new ApiException(401,"계정을 다시 확인해 주세요.");
+            c.setAutoCommit(false);
+            try{
+                s.setLong(1,userId);
+                if(s.executeUpdate()!=1)throw new ApiException(401,"계정을 다시 확인해 주세요.");
+                revokeRememberedLogins(c,userId);c.commit();
+            }catch(SQLException|RuntimeException e){c.rollback();throw e;}
         }
+    }
+    private void updateCredentials(long userId,String column,String value)throws SQLException{
+        // Column comes only from the two fixed call sites above, never from a request.
+        try(var c=Database.open();var s=c.prepareStatement("UPDATE APP_USER SET "+column+"=? WHERE USER_ID=? AND IS_ACTIVE=1")){
+            c.setAutoCommit(false);
+            try{
+                s.setString(1,value);s.setLong(2,userId);
+                if(s.executeUpdate()!=1)throw new ApiException(401,"계정을 다시 확인해 주세요.");
+                revokeRememberedLogins(c,userId);c.commit();
+            }catch(SQLException|RuntimeException e){c.rollback();throw e;}
+        }
+    }
+    private static void revokeRememberedLogins(Connection c,long userId)throws SQLException{
+        try(var s=c.prepareStatement("DELETE FROM REMEMBER_LOGIN WHERE USER_ID=?")){s.setLong(1,userId);s.executeUpdate();}
     }
     public ProfileDetails profileDetails(long userId)throws SQLException{
         try(var c=Database.open();var s=c.prepareStatement("SELECT MBTI_TYPE_CODE,TRAVEL_STYLE_CODE,TRANSPORT_CODE FROM USER_PREFERENCE WHERE USER_ID=?")){

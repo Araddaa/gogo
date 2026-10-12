@@ -24,6 +24,7 @@ public class ApiFilter implements Filter {
             }
             chain.doFilter(input, output);
         } catch (ApiException e) {
+            if (e.status >= 500) ServerErrorLog.record(request, e.status, request.getRequestURI(), e);
             response.setStatus(e.status);
             response.getWriter().write(Json.GSON.toJson(Map.of("message", e.getMessage())));
         }

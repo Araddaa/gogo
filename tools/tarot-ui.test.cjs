@@ -74,7 +74,17 @@ function harness({ reduced = false, failure = false, initialShuffle = false } = 
         },
         URLSearchParams,
         FormData: class { *[Symbol.iterator]() { yield ['_csrf', 'test-token']; } },
-        fetch: async () => { requests++; return { ok: !failure, text: async () => failure ? '요청 실패' : '<table>' }; }
+        // failure: true(서버가 알린 text/plain 실패) | 'html'(컨테이너 에러 페이지) | 'network'(연결 실패)
+        fetch: async () => {
+            requests++;
+            if (failure === 'network') throw new TypeError('Failed to fetch');
+            const html = failure === 'html', type = html ? 'text/html;charset=utf-8' : 'text/plain;charset=UTF-8';
+            return {
+                ok: !failure, status: html ? 500 : failure ? 409 : 200,
+                headers: { get: name => name.toLowerCase() === 'content-type' ? type : null },
+                text: async () => html ? '<!doctype html><html><body>ERROR 500 감감 안내소</body></html>' : failure ? '요청 실패' : '<table>'
+            };
+        }
     });
     return {
         original, next, animations,
@@ -111,6 +121,24 @@ test('a failed request restores controls but keeps the initially unavailable spl
     await tick();
     assert.deepEqual(h.original.buttons.map(b => b.disabled), [false, true, false]);
     assert.equal(h.original.status.textContent, '요청 실패');
+    h.submit();
+    await tick();
+    assert.equal(h.requests, 2, 'failure does not leave the request lock set');
+});
+
+test('an HTML error page is never dumped into the status line', async () => {
+    const h = harness({ failure: 'html' });
+    h.submit();
+    await tick();
+    assert.equal(h.original.status.textContent, '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
+    assert.deepEqual(h.original.buttons.map(b => b.disabled), [false, true, false]);
+});
+
+test('a network failure shows a readable message instead of the browser error', async () => {
+    const h = harness({ failure: 'network' });
+    h.submit();
+    await tick();
+    assert.equal(h.original.status.textContent, '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
     h.submit();
     await tick();
     assert.equal(h.requests, 2, 'failure does not leave the request lock set');

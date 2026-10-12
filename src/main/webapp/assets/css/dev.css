@@ -1,0 +1,52 @@
+/* 개발자 화면 (/dev): 서버 PC 전용 상태판. app.css의 색상 변수를 쓴다. */
+.dev-page { background:var(--paper); }
+.dev-top { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; padding:14px clamp(16px,4vw,48px); border-bottom:1px solid var(--line); background:var(--paper); }
+.dev-brand { display:flex; align-items:center; gap:10px; color:var(--ink); }
+.dev-brand .brand-symbol { width:38px; height:38px; font-size:17px; border-radius:14px; }
+.dev-brand span:last-child { color:var(--muted); font-size:13px; }
+.dev-badge { padding:4px 10px; border:1px solid var(--ink); border-radius:99px; background:var(--lime); font-size:11px; font-weight:700; }
+.dev-actions { margin-left:auto; display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; font-size:12px; color:var(--muted); }
+.dev-auto { display:flex; align-items:center; gap:6px; cursor:pointer; }
+.dev-refresh { min-height:38px; padding:0 16px; gap:8px; }
+.dev-main { max-width:1180px; margin:0 auto; padding:28px clamp(16px,4vw,48px) 60px; display:grid; gap:28px; }
+.dev-main h2 { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 12px; font-size:17px; color:var(--ink); }
+.dev-main h2 small { font-size:12px; font-weight:400; color:var(--muted); }
+.dev-services { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+.dev-service { padding:16px; border:1px solid var(--line); border-radius:18px; background:#fff; }
+.dev-service-head { display:flex; align-items:center; gap:8px; }
+.dev-service-head strong { font-size:14px; color:var(--ink); }
+.dev-dot { width:9px; height:9px; border-radius:50%; background:#aab2ab; flex:0 0 auto; }
+.dev-state { margin-left:auto; font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; background:#eef1ee; color:#5d665f; }
+.dev-service.is-ok .dev-dot { background:var(--green); }
+.dev-service.is-ok .dev-state { background:#e3f4ec; color:#21734f; }
+.dev-service.is-down { border-color:#efc2b3; }
+.dev-service.is-down .dev-dot { background:#d4542f; }
+.dev-service.is-down .dev-state { background:#fde8e1; color:#a33c1d; }
+.dev-service p { margin:10px 0 2px; font-size:12px; line-height:1.6; word-break:break-all; }
+.dev-service small { font-size:11px; color:var(--muted); }
+.dev-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:28px; }
+.dev-list { margin:0; border:1px solid var(--line); border-radius:18px; background:#fff; overflow:hidden; }
+.dev-list div { display:flex; justify-content:space-between; gap:16px; padding:11px 16px; border-top:1px solid var(--line); font-size:13px; }
+.dev-list div:first-child { border-top:0; }
+.dev-list dt { color:var(--muted); flex:0 0 auto; }
+.dev-list dd { margin:0; color:var(--ink); text-align:right; word-break:break-all; }
+.dev-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+.dev-tile { display:flex; flex-direction:column; gap:6px; padding:14px 16px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+.dev-tile span { font-size:12px; color:var(--muted); }
+.dev-tile strong { font-size:20px; color:var(--ink); font-variant-numeric:tabular-nums; word-break:break-all; }
+.dev-table-wrap { border:1px solid var(--line); border-radius:18px; background:#fff; overflow-x:auto; }
+.dev-table { width:100%; border-collapse:collapse; font-size:12px; }
+.dev-table th, .dev-table td { padding:10px 14px; border-top:1px solid var(--line); text-align:left; vertical-align:top; }
+.dev-table tr:first-child th, .dev-table tr:first-child td, .dev-table thead th { border-top:0; }
+.dev-table thead th { background:#f5f7f4; color:var(--muted); font-weight:600; white-space:nowrap; }
+.dev-table tbody th { width:38%; font-weight:500; color:var(--muted); }
+.dev-mono { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; word-break:break-all; }
+.dev-status { display:inline-block; padding:1px 8px; border-radius:99px; background:#fde8e1; color:#a33c1d; font-weight:700; }
+.dev-empty { margin:0; padding:18px; border:1px dashed var(--line); border-radius:18px; background:#fff; font-size:13px; }
+.dev-note { margin:0; font-size:12px; }
+.dev-note code { font-size:11px; padding:1px 6px; border-radius:6px; background:#eef1ee; }
+@media (max-width:560px) {
+  .dev-actions { margin-left:0; width:100%; justify-content:space-between; }
+  .dev-list div { flex-direction:column; gap:2px; }
+  .dev-list dd { text-align:left; }
+}

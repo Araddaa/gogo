@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<input type="hidden" name="q" value="<c:out value='${query.q}'/>">
+<input type="hidden" name="tag" value="<c:out value='${query.tag}'/>">
+<input type="hidden" name="sort" value="<c:out value='${query.sort}'/>">
+<input type="hidden" name="page" value="<c:out value='${query.page}'/>">
+<input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">

@@ -1,0 +1,26 @@
+<%@ page pageEncoding="UTF-8" %>
+        </main>
+    </div>
+</div>
+<c:if test="${not empty flash}">
+    <div class="adm-toast ${flash.ok ? 'is-ok' : 'is-error'}" role="${flash.ok ? 'status' : 'alert'}">
+        <c:choose>
+            <c:when test="${flash.ok}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></c:when>
+            <c:otherwise><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg></c:otherwise>
+        </c:choose>
+        <span><c:out value="${flash.message}"/></span>
+        <button type="button" class="adm-toast-close" aria-label="알림 닫기">×</button>
+    </div>
+</c:if>
+<dialog class="adm-dialog" id="adm-confirm" aria-labelledby="adm-confirm-title" aria-describedby="adm-confirm-text">
+    <form method="dialog">
+        <h2 id="adm-confirm-title">확인</h2>
+        <p id="adm-confirm-text"></p>
+        <div class="adm-dialog-actions">
+            <button class="adm-btn is-ghost" value="cancel">취소</button>
+            <button class="adm-btn" value="ok" id="adm-confirm-ok">확인</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

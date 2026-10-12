@@ -30,6 +30,7 @@
             link.target='_blank';link.rel='noopener noreferrer';content.append(link);
         }
         content.append(node('p','rt-detail-time','운영시간·요금은 방문 전 확인해주세요.'));
+        window.mountPlaceFoodInfo?.(content,place.placeId);
         window.mountPlaceReviews?.(content,place.placeId);
         dialog.showModal();
         content.scrollTop=0;

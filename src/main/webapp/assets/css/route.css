@@ -206,3 +206,59 @@ body.rt-editing { overflow:hidden; }
 .rt-editor-search{margin:0 0 14px;flex-shrink:0;}.rt-editor-search>label{display:block;font-size:11px;color:#64775f;margin-bottom:6px;}.rt-editor-search>div{display:flex;gap:6px;}.rt-editor-search input{min-width:0;flex:1;padding:9px 10px;border:1px solid #cdd9c2;border-radius:9px;background:#fffdf8;color:var(--ink);font-size:12px;}.rt-editor-search button{flex-shrink:0;width:auto;border:1px solid #cdd9c2;border-radius:9px;padding:8px;background:#e3edda;color:var(--ink);font-size:11px;cursor:pointer;}.rt-editor-search>small{display:block;margin-top:7px;font-size:10px;line-height:1.6;color:#6d7b66;}
 .rt-editor-dialog .rt-editor-dialog-foot .button{width:auto;flex:0 0 auto;min-width:0;min-height:40px;padding:10px 22px;font-size:12px;box-shadow:none;}.rt-editor-dialog .rt-editor-dialog-foot .text-button{flex:0 0 auto;white-space:nowrap;font-size:11px;}.rt-editor-dialog-foot>span{line-height:1.6;}
 @media(max-width:600px){.rt-editor-dialog .rt-editor-dialog-foot{gap:10px;}.rt-editor-dialog-foot>span{width:100%;}.rt-editor-dialog .rt-editor-dialog-foot .button{margin-left:auto;}}
+
+
+/* 숙소 (route-lodging.js). 그날 마지막 방문지 → 숙소, 다음 날은 숙소에서 출발한다. */
+.rt-lodging-list { margin-top:2px !important; }
+.rt-lodging { display:flex; gap:12px; padding:8px 0; }
+.rt-lodging-icon { flex-shrink:0; display:grid; place-items:center; width:30px; height:30px; border:1.5px dashed var(--ink); border-radius:9px; background:#fff; font-size:15px; }
+.rt-lodging>div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rt-lodging time { font:600 11px ui-monospace,Consolas,monospace; color:var(--muted); letter-spacing:.3px; }
+.rt-lodging strong { font-size:15px; letter-spacing:-.4px; }
+.rt-lodging small { font-size:11px; color:var(--muted); line-height:1.5; }
+.rt-lodging-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-top:4px; font-size:11px; }
+.rt-lodging-actions a { font-weight:700; color:var(--blue); }
+.rt-lodging-actions form { margin:0; }
+.rt-lodging-actions .text-button { padding:0; font-size:11px; color:var(--muted); text-decoration:underline; text-underline-offset:3px; }
+.rt-lodging-add { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; width:100%; margin:6px 0 4px; padding:12px 14px; border:1.5px dashed #c3ccbf; border-radius:14px; background:#f8faf3; color:var(--ink); font-size:13px; font-weight:700; text-align:left; cursor:pointer; transition:border-color .15s,background .15s; }
+.rt-lodging-add:hover { border-color:var(--ink); background:#f1f6e4; }
+.rt-lodging-add small { flex-basis:100%; font-size:11px; font-weight:400; color:var(--muted); }
+.rt-legend .rt-legend-lodging { width:12px; height:12px; border:1.5px dashed #1c2924; border-radius:3px; background:#fff; }
+.rt-lodging-pins rect { fill:#fff; stroke:#1c2924; stroke-dasharray:3 2; }
+.rt-lodging-pins text { text-anchor:middle; }
+.rt-lodging-pin span { background:#fff; color:inherit; font-size:15px; text-shadow:none; border-radius:9px; border-style:dashed; }
+
+.rt-lodging-dialog { width:min(600px,calc(100vw - 28px)); max-height:calc(100dvh - 40px); padding:32px; overflow:hidden; }
+.rt-lodging-dialog[open] { display:flex; flex-direction:column; }
+.rt-lodging-dialog > * { flex-shrink:0; }
+.rt-lodging-dialog h2 { margin:10px 0 6px; }
+.rt-lodging-sub { color:var(--muted); line-height:1.6; }
+.rt-lodging-tabs { display:flex; gap:20px; margin:16px 0 12px; border-bottom:1px solid var(--line); }
+.rt-lodging-tabs button { padding:10px 0; border-bottom:2px solid transparent; color:var(--muted); font-size:13px; font-weight:700; }
+.rt-lodging-tabs button[aria-selected="true"] { color:var(--ink); border-color:var(--ink); }
+.rt-lodging-search { display:flex; gap:8px; margin-bottom:8px; }
+.rt-lodging-search[hidden] { display:none; }
+.rt-lodging-dialog .rt-lodging-search input { flex:1; margin:0; }
+.rt-lodging-dialog .rt-lodging-search .button { width:auto; min-height:44px; margin:0; padding:0 18px; gap:0; }
+.rt-lodging-status { min-height:1.4em; color:#2f6f55; }
+.rt-lodging-dialog > .rt-lodging-results { flex:1 1 auto; min-height:0; }
+.rt-lodging-results { display:grid; align-content:start; gap:10px; margin:0 -6px 12px 0; padding:2px 6px 2px 0; overflow-y:auto; list-style:none; scrollbar-width:thin; scrollbar-color:#cfd6c8 transparent; }
+.rt-lodging-results::-webkit-scrollbar { width:6px; }
+.rt-lodging-results::-webkit-scrollbar-track { background:transparent; }
+.rt-lodging-results::-webkit-scrollbar-thumb { background:#cfd6c8; border-radius:99px; }
+.rt-lodging-results::-webkit-scrollbar-button { display:none; height:0; }.rt-lodging-card { display:grid; grid-template-columns:72px 1fr auto; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+.rt-lodging-card img, .rt-lodging-noimg { width:72px; height:72px; border-radius:12px; object-fit:cover; }
+.rt-lodging-noimg { display:grid; place-items:center; background:#f1f4ea; font-size:26px; }
+.rt-lodging-info { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.rt-lodging-info strong { font-size:14px; }
+.rt-lodging-info small { font-size:11px; color:var(--muted); line-height:1.5; }
+.rt-lodging-info em { font-style:normal; font-size:11px; font-weight:700; color:#2f6f55; }
+.rt-lodging-dialog .rt-lodging-card .button { width:auto; min-height:40px; margin:0; padding:0 14px; gap:0; font-size:12px; white-space:nowrap; }
+@media (max-width:560px) {
+  .rt-lodging-dialog { padding:24px 18px; }
+  .rt-lodging-card { grid-template-columns:56px 1fr; }
+  .rt-lodging-card img, .rt-lodging-noimg { width:56px; height:56px; }
+  .rt-lodging-dialog .rt-lodging-card .button { grid-column:1 / -1; width:100%; }
+}
+/* 동선 편집·출발지·숙소 폼 오류를 루트 화면 위에 알린다 (RouteServlet notice). */
+.rt-notice { margin:16px 0 0; padding:12px 16px; border:1px solid #e8b9a8; border-radius:14px; background:#fff4ef; color:#8a3b22; font-size:13px; line-height:1.6; }

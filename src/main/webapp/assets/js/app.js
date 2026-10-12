@@ -29,7 +29,7 @@
         ['RELAX', '휴식', '아무것도 안 하기', '☁', 'relax']
     ];
     const themeNames = Object.fromEntries(themes.map(([id, label]) => [id, label]));
-    const gameNames = { DART: '다트 여행 지도', ROULETTE: '지역 룰렛', MBTI: '성향 테스트', TAROT: '여행 타로' };
+    const gameNames = { DART: '다트 여행 지도', ROULETTE: '지역 룰렛', MBTI: '성향 테스트', TAROT: '여행 타로', SLOT: '여행 슬롯' };
     // 여행 성향 검사 결과를 심리 진단이 아닌 여행 이야기로 표현한다.
     const travelCharacters = {
         ESTJ: '도시의 이야기를 읽는 여행자', ESTP: '골목 끝 바다를 찾는 여행자',
@@ -72,7 +72,7 @@
         ['travelStyleCode', '여행 스타일', [['BUSY', '빼곡하게'], ['BALANCED', '균형 있게'], ['RELAXED', '느긋하게']], 'BALANCED'],
         ['transportCode', '이동 방식', [['PUBLIC', '대중교통'], ['CAR', '자차'], ['RENTAL', '렌터카'], ['ANY', '상관없음']], 'PUBLIC']
     ];
-    let csrf = '', user = null, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
+    let csrf = '', user = null, admin = false, catalog = { regions: [], provinces: [], cards: {} }, current = '', arcade = null;
     let ready = false, result = null, savedItems = [], archiveFilter = 'all', savedResultId = null, worldcup = null;
     let register = false, afterLogin = null, toastTimer;
     const archiveSelection = new Set();
@@ -186,7 +186,7 @@
         arcade?.enter(screen);
         if (screen === 'archive') loadArchive();
         if (screen === 'mypage') loadMyPage();
-        document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
+        document.title = `${({ start:'고민은 가볍게, 여행은 감감으로', preferences:'취향 설정', conditions:'여행 조건', games:'여행 발견하기', dart:'지도 다트', pinball:'마블 룰렛', roulette:'지역 룰렛', mbti:'여행 성향 테스트', tarot:'여행 타로', result:'추천 결과', archive:'나의 보관함', mypage:'마이페이지' })[screen]} · 감감 gogo`;
         window.scrollTo({ top: 0, behavior: 'instant' });
         window.GogoHeader?.reset(screen);
         $(`#screen-${screen} h1`)?.focus({ preventScroll: true });
@@ -201,6 +201,15 @@
         return { ...Object.fromEntries(conditionFields.map(([name]) => [name, form.get(name) || ''])), provinceCode:form.get('provinceCode') || '', excludedProvinceCodes:form.getAll('excludeProvince') };
     }
     function payload() { return { sessionPreference: preferences(), tripCondition: condition() }; }
+    function marbleConditionSummary() {
+        const c=condition(), parts=[catalog.provinces.find(p=>p.code===c.provinceCode)?.name || '전국'];
+        for(const [key,label,options] of conditionFields) parts.push(label+': '+(options.find(([value])=>value===c[key])?.[1] || '전체'));
+        const excluded=catalog.provinces.filter(p=>(c.excludedProvinceCodes||[]).includes(p.code)).map(p=>p.name);
+        if(excluded.length)parts.push('제외: '+excluded.join(', '));
+        const tastes=themes.filter(([id])=>preferences()[id]>0).map(([,name])=>name);
+        parts.push('추천 취향: '+(tastes.join(', ')||'미선택'));
+        return parts;
+    }
     function hasTravelRegion(c) {
         const excluded = new Set(c.excludedProvinceCodes || []);
         if (c.provinceCode) return !excluded.has(c.provinceCode);
@@ -249,7 +258,7 @@
     async function initialize() {
         $('#retry-connection').disabled = true;
         try {
-            const session = await api('/session'); csrf = session.csrfToken; user = session.user;
+            const session = await api('/session'); csrf = session.csrfToken; user = session.user; admin = Boolean(session.admin);
             restoreForm(session); updateAccount();
             if (invitationReturn) {
                 if (user) { location.replace(invitationReturn); return; }
@@ -275,6 +284,7 @@
         $('#profile-initial').textContent = user ? user.nickname.slice(0,1) : '손';
         $('#profile-label').textContent = user ? `${user.nickname}님` : '로그인';
         $('#profile-button').setAttribute('aria-label',user ? '내 계정' : '로그인');
+        const adminLink = document.getElementById('nav-admin'); if (adminLink) adminLink.hidden = !(user && admin);
         $('#start-login').textContent = user ? '나의 여행 시작하기 →' : '로그인하고 시작하기 →';
         $('#start-guest').hidden = Boolean(user);
         $('#save-result').textContent = savedResultId ? '보관한 여행 보기 →' : user ? '여행 보관하기 ♡' : '로그인하고 보관하기 ♡';
@@ -390,6 +400,7 @@
             const copyright = place.imageCopyrightCode === 'Type3' ? '공공누리 제3유형' : place.imageCopyrightCode === 'Type1' ? '공공누리 제1유형' : '';
             detail.append(node('p','micro',`사진 제공: 한국관광공사${copyright ? ` · ${copyright}` : ''}`));
         }
+        window.mountPlaceFoodInfo?.(detail,place.placeId);
         window.mountPlaceReviews?.(detail,place.placeId,{openComposer,onChange:stats=>{
             let changed=false;for(const item of savedItems){if(String(item.snapshot?.candidates?.[0]?.placeId)!==String(place.placeId))continue;
                 if(item.reviewStats?.count!==stats.count||item.reviewStats?.average!==stats.average||item.reviewStats?.reviewedByMe!==stats.reviewedByMe){item.reviewStats=stats;changed=true;}}
@@ -433,7 +444,7 @@
             card.append(node('h3','',`${reading.position} · ${name} ${reading.reversed ? '역방향' : '정방향'}`),node('p','',reading.text));
             return card;
         }));
-        const detail = summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
+        const detail = summary.variant === 'MARBLE' ? '마블 룰렛에서 발견한 여행' : summary.variant === 'PINBALL' ? '핀볼 룰렛에서 발견한 여행' : summary.blurb ? summary.blurb : summary.cardName ? `오늘의 카드: ${summary.cardName}` : summary.mbtiType ? `${summary.mbtiType} · ${travelCharacters[summary.mbtiType] || '나만의 여행을 찾는 여행자'}` : summary.landing ? `다트 여행 지도 · ${summary.landing}에서 고른 티켓` : `${gameNames[value.gameType]}에서 발견한 여행`;
         $('#result-reason').textContent = `${detail} · 조건에 맞는 여행지 ${value.candidates.length}곳`;
         $('#result-score').textContent = top.score === null ? '새로운 여행 발견' : `추천 점수 ${top.score}/100`;
         $('#result-tags').replaceChildren();
@@ -443,6 +454,7 @@
             const selected = conditionFields.find(f=>f[0]===name)?.[2].find(([v])=>v===value.tripCondition?.[name]);
             if(selected && name!=='theme') $('#result-tags').append(node('span','',`#${selected[1]}`));
         }
+        if (Array.isArray(summary.hashtags)) for (const tag of summary.hashtags) $('#result-tags').append(node('span','',tag));
         $('#result-places').replaceChildren(...value.candidates.map(p=>placeCard(p,value)));
         updateAccount();
     }
@@ -634,7 +646,7 @@
             const rememberId=!isRegister&&$('#remember-id').checked;
             const response=await api(`/auth/${isRegister?'register':'login'}`,data);
             if(!isRegister)rememberLoginId(response.user.loginId,rememberId);
-            user=response.user;csrf=response.csrfToken;restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
+            user=response.user;csrf=response.csrfToken;admin=Boolean(response.admin);restoreForm(response);updateAccount();$('#login-dialog').close();$('#login-form').reset();
             if (invitationReturn) { afterLogin=null; location.replace(invitationReturn); return; }
             const callback=afterLogin;afterLogin=null;if(callback)await callback();
         }catch(error){$('#login-error').textContent=error.message;}
@@ -691,7 +703,8 @@
         isLoggedIn:()=>Boolean(user),saveWinner:saveWorldcupWinner,openArchive:()=>go('archive') });
     arcade = window.createGogoArcade({
         getCatalog: () => catalog, getCondition: condition, isReady: () => ready, questions, travelCharacters,
-        recommend: requestRecommendation, spin: () => api('/roulette', { ...payload(), spinScope: 'PROVINCE' }),
+        recommend: requestRecommendation, spin: (style = 'WHEEL') => api('/roulette', { ...payload(), spinScope: 'PROVINCE', style }),
+        marbleRace: () => api('/marble-race',payload()), marbleKey: () => JSON.stringify(payload()), marbleConditionSummary,
         onResult: next => { result = next; savedResultId = null; renderResult(next); }, go
     });
     const accountNotice = sessionStorage.getItem('gogo-account-notice');

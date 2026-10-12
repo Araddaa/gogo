@@ -1,6 +1,6 @@
 package com.gogo.controller;
 
-import com.gogo.config.DatabaseConfig;
+import com.gogo.config.Database;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,7 +29,7 @@ public class DatabaseHealthServlet extends HttpServlet {
     private synchronized boolean check() {
         long now = System.currentTimeMillis();
         if (now - checkedAt < CACHE_MILLIS) return healthy;
-        try (Connection connection = DatabaseConfig.getConnection();
+        try (Connection connection = Database.open();
              Statement statement = connection.createStatement()) {
             statement.execute("SELECT 1");
             healthy = true;

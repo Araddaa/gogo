@@ -72,6 +72,12 @@
             markers.set(stop.order, marker);
             bounds.extend([stop.lat, stop.lng]);
         }
+        if (day.lodging) {   // 그날 밤 숙소
+            const icon = L.divIcon({ className: 'rt-pin rt-lodging-pin', html: `<span style="border-color:${day.color}">🛏</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+            L.marker([day.lodging.lat, day.lodging.lng], { icon, title: day.lodging.name })
+                .bindPopup(`<strong>🛏 ${escape(day.lodging.name)}</strong><br>${day.number}일차 밤 · ${day.lodging.arrive} 도착 예상`).addTo(pins);
+            bounds.extend([day.lodging.lat, day.lodging.lng]);
+        }
     }
     map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
 

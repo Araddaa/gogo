@@ -92,7 +92,7 @@ integration('Java rejects missing CSRF and labels privacy and unverified facts a
         const {csrfToken}=await response.json();
         const missing=await context.request.post(base+'/api/mascot/chat',{data:{message:'안녕'}});
         assert.equal(missing.status(),403);
-        for(const [message,reason] of [['비밀번호 알려줄까?','PRIVACY_GUIDANCE'],['미래를 예언해줘','TAROT_GUIDANCE'],['입장료는 무료야?','UNVERIFIED_FACT_GUIDANCE']]) {
+        for(const [message,reason] of [['비밀번호 알려줄까?','PRIVACY_GUIDANCE'],['미래를 예언해줘','TAROT_GUIDANCE'],['입장료는 무료야? 검색하지마','UNVERIFIED_FACT_GUIDANCE']]) {
             const answer=await context.request.post(base+'/api/mascot/chat',{headers:{'X-CSRF-Token':csrfToken},data:{message}});
             assert.equal(answer.status(),200);const body=await answer.json();
             assert.equal(body.generationMode,'RULES');assert.equal(body.fallbackReason,reason);

@@ -5,13 +5,22 @@ set "GOGO_MAVEN="
 set "GOGO_JAVA_VERSION="
 set "GOGO_JAVA_MAJOR="
 set "GOGO_PUSHED="
-if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=192.168.0.13"
+if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=127.0.0.1"
 title GOGO server - %GOGO_BIND_HOST%:8080
 
 rem Always run from this project's directory, even when launched elsewhere.
 pushd "%~dp0"
 if errorlevel 1 goto finish
 set "GOGO_PUSHED=1"
+
+rem Install whatever is missing (portable JDK/Maven, .env, local SLM). See tools\setup-env.ps1.
+rem Set GOGO_SKIP_SETUP=1 to skip this step.
+if defined GOGO_SKIP_SETUP goto check_java_home
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\setup-env.ps1"
+if errorlevel 1 goto finish
+if exist ".tools\env.cmd" call ".tools\env.cmd"
+
+:check_java_home
 
 if not defined JAVA_HOME goto check_java
 if not exist "%JAVA_HOME%\bin\javac.exe" goto java_missing
@@ -29,11 +38,12 @@ echo(%GOGO_JAVA_MAJOR%| findstr /r "^[0-9][0-9]*$" >nul
 if errorlevel 1 goto java_missing
 if %GOGO_JAVA_MAJOR% LSS 17 goto java_missing
 
-rem Prefer configured Maven, then PATH, then IntelliJ's bundled Maven.
+rem Prefer configured Maven, then PATH, then IntelliJ's bundled Maven, then the project's Maven Wrapper.
 if defined MAVEN_HOME if exist "%MAVEN_HOME%\bin\mvn.cmd" set "GOGO_MAVEN=%MAVEN_HOME%\bin\mvn.cmd"
 if not defined GOGO_MAVEN if defined M2_HOME if exist "%M2_HOME%\bin\mvn.cmd" set "GOGO_MAVEN=%M2_HOME%\bin\mvn.cmd"
 if not defined GOGO_MAVEN for /f "delims=" %%M in ('where mvn.cmd 2^>nul') do if not defined GOGO_MAVEN set "GOGO_MAVEN=%%M"
 if not defined GOGO_MAVEN for /f "delims=" %%D in ('dir /b /ad /o-n "%ProgramFiles%\JetBrains\IntelliJ IDEA *" 2^>nul') do if not defined GOGO_MAVEN if exist "%ProgramFiles%\JetBrains\%%D\plugins\maven-plugin\lib\maven3\bin\mvn.cmd" set "GOGO_MAVEN=%ProgramFiles%\JetBrains\%%D\plugins\maven-plugin\lib\maven3\bin\mvn.cmd"
+if not defined GOGO_MAVEN if exist "%~dp0mvnw.cmd" set "GOGO_MAVEN=%~dp0mvnw.cmd"
 if not defined GOGO_MAVEN goto maven_missing
 
 if defined GOGO_DB_URL goto start_server

@@ -10,9 +10,11 @@ import torch
 from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, StoppingCriteria, StoppingCriteriaList
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
+from verified_dialogue import guide, recommendation_request, possible_recommendation
+from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
-from conversation_context import describe, align_listener_pronoun, reply_issue, VERSION as CONTEXT_VERSION
-from recommendation import PLAN_SYSTEM, SELECT_SYSTEM, parse_object, validate_plan, validate_selection, ground_plan, plan_input, selection_context, llama_complete, local_profile, post_backend, VERSION as RECOMMENDATION_VERSION
+from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, normalize_typos, PLACE_FALLBACK, VERSION as CONTEXT_VERSION
+from recommendation import INTENT_SYSTEM, PLAN_SYSTEM, SELECT_SYSTEM, intent_input, parse_object, validate_plan, validate_selection, ground_plan, plan_input, selection_context, llama_complete, local_profile, post_backend, chat_lora, VERSION as RECOMMENDATION_VERSION
 
 SENTENCE_END = re.compile(r'[.!?。]+')
 CHAT_CONTEXT_CHARS = 2600  # roughly the 1,800-token budget of the transformers path
@@ -63,7 +65,9 @@ class Engine:
         if chat_backend in ('auto', 'llama'):
             profile = local_profile()
             ai_root = Path(__file__).resolve().parents[1]
-            if profile and adapter and (ai_root/profile.get('adapterSource', '')).resolve() == Path(adapter).resolve():
+            # A profile may carry a second, chat-only adapter (chatAdapterSource) next to the recommendation adapter.
+            source = profile.get('chatAdapterSource', profile.get('adapterSource', '')) if profile else ''
+            if profile and adapter and (ai_root/source).resolve() == Path(adapter).resolve():
                 self.chat_profile = profile
             elif chat_backend == 'llama':
                 raise ValueError('The llama.cpp chat backend needs a GGUF profile converted from this adapter')
@@ -89,7 +93,7 @@ class Engine:
     @property
     def chat_version(self):
         profile = getattr(self, 'chat_profile', None)
-        return profile['modelVersion'] if profile else self.model_version
+        return profile.get('chatModelVersion', profile['modelVersion']) if profile else self.model_version
 
     @property
     def chat_quantization(self):
@@ -97,14 +101,52 @@ class Engine:
         return profile.get('quantization', 'gguf').lower() if profile else 'dynamic-int8' if self.quantized else 'fp32'
 
     def reply(self, payload, grounded=True):
+        if not grounded or payload.get('task')=='recommend':
+            return self._reply(payload, grounded)
+        message=payload.get('message')
+        if not isinstance(message,str) or not 1<=len(message.strip())<=300:raise ValueError('Invalid question')
+        message=normalize_typos(message);payload={**payload,'message':message}
+        history=payload.get('history',[])
+        if not isinstance(history,list) or len(history)>6 or any(not isinstance(r,dict) or r.get('role') not in ('user','assistant') or not isinstance(r.get('content'),str) or len(r['content'])>361 for r in history):raise ValueError('Invalid history')
+        pending=payload.get('pendingMessages',[])
+        if not isinstance(pending,list) or len(pending)>16 or any(not isinstance(x,str) or len(x)>240 for x in pending):raise ValueError('Invalid pending questions')
+        previous=checked_state(payload.get('conversationState',{}))
+        prior=[{'role':'user','content':x} for x in pending] if 'conversationState' in payload else history
+        state=conditions(message,prior,previous)
+        page_topic={'여행 주의노트':'notes','함께 여행':'shared'}.get(payload.get('page'))
+        if page_topic:state['안내주제']=page_topic
+        response=guide(message,history,state,previous)
+        if response:
+            result=self.conversation_reply(response)
+        elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) and not possible_recommendation(message,history):
+            result={'action':'CHAT','generationMode':'MODEL','modelVersion':self.chat_version}
+        else:
+            # 확실한 추천 요청만 의도 판별을 건너뛴다. 애매한 장소 질문("강릉 갈만한 곳 있어?")은 의도 모델이 CHAT/RECOMMEND를 정한다.
+            enriched={**payload,'conversationState':state,'confirmedRequest':payload.get('task')=='understand' and explicit}
+            try:result=self._reply(enriched,False)
+            except (ValueError, TimeoutError, OSError):
+                result=self.conversation_reply('지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?')
+                result['fallbackReason']='MODEL_REPLY_REJECTED'
+        result['conversationState']=state
+        return result
+
+    def _reply(self, payload, grounded=True):
         message = payload.get('message')
         if not isinstance(message, str) or not 1 <= len(message.strip()) <= 300:
             raise ValueError('A question of 1 to 300 characters is required')
+        history=payload.get('history',[])
+        if not isinstance(history,list) or len(history)>6 or any(not isinstance(row,dict) or row.get('role') not in ['user','assistant'] or not isinstance(row.get('content'),str) or len(row['content'])>361 for row in history):
+            raise ValueError('Invalid history')
+        summary=conversation_guidance(message,history) if grounded else None
+        if summary:
+            return self.conversation_reply(summary)
         guide = ui_guidance(message) if grounded else None
         if guide:
             return {'reply': guide, 'modelVersion': 'none', 'personaVersion': self.persona_version, 'generationMode': 'RULES',
                     'elapsedMs': 0, 'quantization': 'none'}
         if payload.get('task') in ['understand','recommend']:
+            if payload['task']=='understand' and conversation_only(message,history):
+                return {'action':'CHAT','generationMode':'MODEL','modelVersion':self.chat_version}
             return self.recommendation(payload)
         messages = self.chat_messages(payload, message)
         history = payload.get('history', [])
@@ -116,15 +158,23 @@ class Engine:
             # One regeneration with the matching reminder; a second failure is not shown as a model answer.
             messages[0]['content'] += '\n' + issue[1]
             reply = self.generate_chat(messages, 43)
-            if reply_issue(reply, message, history):
+            again = reply_issue(reply, message, history)
+            if again:
+                # 장소를 지어낸 답이 반복되면 모델 답 대신 확인된 추천을 쓰는 방법을 안내한다.
+                fallback=PLACE_FALLBACK if again[0]=='grounding' else supportive_fallback(message)
+                if fallback:return self.conversation_reply(fallback)
                 raise ValueError('Reply in the wrong voice or format')
-            notes.append('speaker-retry' if issue[0] != 'structured' else 'format-retry')
+            notes.append({'structured':'format-retry','language':'language-retry','support':'support-retry','grounding':'grounding-retry'}.get(issue[0],'speaker-retry'))
         aligned = align_listener_pronoun(reply, message)
         if aligned != reply:
             notes.append('listener-pronoun')
         return {'reply': aligned, 'modelVersion': self.chat_version, 'personaVersion': self.persona_version,
                 'generationMode': 'MODEL', 'postprocessing': '+'.join(notes) or 'none', 'chatBackend': self.chat_backend,
                 'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': self.chat_quantization}
+
+    def conversation_reply(self, text):
+        return {'reply':text,'modelVersion':'none','generationMode':'RULES','fallbackReason':'CONVERSATION_GUIDANCE',
+                'personaVersion':self.persona_version,'elapsedMs':0,'quantization':'none'}
 
     def generate_chat(self, messages, seed):
         return self.llama_chat(messages, seed) if getattr(self, 'chat_profile', None) else self.torch_chat(messages, seed)
@@ -136,7 +186,7 @@ class Engine:
             raise ValueError('Context too long')
         # Same sampling as the transformers path; min_p is off there, so turn off llama.cpp's default too.
         body = {'model': 'gamgam-recommendation', 'messages': messages, 'stream': False, 'temperature': .7, 'top_p': .8, 'top_k': 20,
-                'min_p': 0, 'seed': seed, 'max_tokens': 112, 'lora': [{'id': 0, 'scale': 1}], 'chat_template_kwargs': {'enable_thinking': False}}
+                'min_p': 0, 'seed': seed, 'max_tokens': 112, 'lora': [chat_lora(self.chat_profile)], 'chat_template_kwargs': {'enable_thinking': False}}
         result = post_backend(self.chat_profile['endpoint'], body)
         return clean_reply(first_sentences(result['choices'][0]['message']['content']))
 
@@ -157,6 +207,8 @@ class Engine:
             messages.append({'role': row['role'], 'content': row['content']})
         messages.append({'role': 'user', 'content': message.strip()})
         messages[0]['content'] += '\n'+describe(message,history)
+        if payload.get('conversationState'):messages[0]['content'] += '\n서버에 보존된 사용자 조건: '+json.dumps(payload['conversationState'],ensure_ascii=False)
+        messages[0]['content'] += '\n실시간 검색, 위치 조회, 저장, 예약을 실행할 도구가 없어. 실행했다고 주장하지 마. 최신 사실은 모른다고 밝혀.'
         return messages
 
     def torch_chat(self, messages, seed):
@@ -185,7 +237,7 @@ class Engine:
         task=payload['task'];history=payload.get('history',[])
         if not isinstance(history,list) or len(history)>6 or any(not isinstance(row,dict) or row.get('role') not in ['user','assistant'] or not isinstance(row.get('content'),str) or len(row['content'])>361 for row in history):
             raise ValueError('Invalid history')
-        context={'message':payload['message'],'history':history}
+        context={'message':payload['message'],'history':history,'confirmedRequest':payload.get('confirmedRequest',False)}
         if task=='understand':
             context['page']=payload.get('page','홈')
         else:
@@ -194,7 +246,7 @@ class Engine:
                 raise ValueError('Invalid database shortlist')
             context['conditions']=validate_plan(payload.get('conditions',{}))
             want=payload.get('want')
-            if isinstance(want,str) and 1<=len(want)<=60:context['want']=want  # Java's summary of the verified conditions
+            if isinstance(want,str) and 1<=len(want)<=120:context['want']=want  # Java's summary of the verified conditions
             context['candidates']=candidates
         started=time.perf_counter()
         profile=local_profile()
@@ -202,7 +254,7 @@ class Engine:
             value,version=llama_complete(task,context,profile)
         else:
             value,version=self.torch_structured(task,context),self.model_version
-        value=ground_plan(validate_plan(value),payload['message'],history) if task=='understand' else validate_selection(value,context['candidates'])
+        value=ground_plan(validate_plan(value),payload['message'],history,payload.get('conversationState')) if task=='understand' else validate_selection(value,context['candidates'])
         return {**value,'generationMode':'MODEL','modelVersion':version,'recommendationVersion':RECOMMENDATION_VERSION,
                 'elapsedMs':round((time.perf_counter()-started)*1000)}
 
@@ -210,7 +262,12 @@ class Engine:
         if self.model is None:
             raise ValueError('The recommendation GGUF profile was removed while chat runs on llama.cpp')
         if task=='understand':
+            intent={'action':'RECOMMEND'} if context.get('confirmedRequest') else self.torch_structured('intent',context)
+            if intent.get('action')=='CHAT':return {'action':'CHAT'}
+            if intent.get('action')!='RECOMMEND':raise ValueError('Invalid model intent')
             system,content,limit=PLAN_SYSTEM,plan_input(context['message'],context['history']),190
+        elif task=='intent':
+            system,content,limit=INTENT_SYSTEM,intent_input(context['message'],context['history']),40
         else:
             system,limit=SELECT_SYSTEM,270;content=json.dumps(selection_context(context),ensure_ascii=False,separators=(',',':'))
         messages=[{'role':'system','content':system},{'role':'user','content':content}]

@@ -2,10 +2,14 @@
 /target/
 .idea/
 .vscode/
+/.claude/
 *.iml
 .settings/
 .classpath
 .project
+
+# Portable JDK/Maven/Python installed by tools/setup-env.ps1
+/.tools/
 
 # Local credentials
 .env
@@ -24,3 +28,4 @@
 /ai/models/
 /ai/runs/
 __pycache__/
+.pytest_cache/

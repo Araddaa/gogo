@@ -13,6 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @ServerEndpoint(value="/ws/shared-trip/{room}",configurator=SharedTripEndpoint.Guard.class)
 public class SharedTripEndpoint {
     private static final Map<String,Set<Session>> ROOMS=new ConcurrentHashMap<>();
+    /** 개발자 화면용 현황: 접속 중인 방 수와 연결 수. */
+    public static Map<String,Integer> stats(){int connections=0;for(Set<Session> peers:ROOMS.values())connections+=peers.size();return Map.of("rooms",ROOMS.size(),"connections",connections);}
     public static class Guard extends ServerEndpointConfig.Configurator {
         @Override public void modifyHandshake(ServerEndpointConfig config,HandshakeRequest request,HandshakeResponse response){
             if(request.getHttpSession()!=null)config.getUserProperties().put("http",request.getHttpSession());String origin=request.getHeaders().entrySet().stream().filter(e->e.getKey().equalsIgnoreCase("Origin")).flatMap(e->e.getValue().stream()).findFirst().orElse(null);

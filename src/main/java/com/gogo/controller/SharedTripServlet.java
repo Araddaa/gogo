@@ -24,6 +24,7 @@ public class SharedTripServlet extends HttpServlet {
         // Mutations must pass /api/* CSRF protection; the page URL only serves GET.
         if(!req.getServletPath().equals("/api/shared-trips")){resp.sendError(405);return;}
         User u=user(req);var body=Json.body(req);String action=Json.string(body,"action","");
+        if(body.has("fromRoute")&&(!body.get("fromRoute").isJsonPrimitive()||!body.get("fromRoute").getAsJsonPrimitive().isBoolean()))throw new ApiException(400,"동선 가져오기 선택을 확인해주세요.");
         try{Database.initialize();
             if(action.equals("CREATE")){var seed=SharedTripService.initial();if(body.has("fromRoute")&&body.get("fromRoute").getAsBoolean()){Object source=req.getSession().getAttribute("sharedTripSeed");if(!(source instanceof com.google.gson.JsonObject))throw new ApiException(409,"동선 화면을 새로고침한 후 다시 만들어주세요.");seed=((com.google.gson.JsonObject)source).deepCopy();}String id=rooms.create(u.userId(),seed);resp.getWriter().write(Json.GSON.toJson(Map.of("roomId",id)));return;}
             String id=SharedTripService.room(Json.string(body,"room",""));

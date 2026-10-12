@@ -84,7 +84,7 @@ public class TravelNoteServlet extends HttpServlet {
         try { render(req,resp); }
         catch(ApiException e) { failure(req,resp,e.status,e.getMessage()); }
         catch(TravelNoteService.ValidationException e) { failure(req,resp,422,e.getMessage()); }
-        catch(SQLException e) { failure(req,resp,503,"게시판을 불러올 수 없어요. DB 연결 및 게시판 마이그레이션 적용 여부를 확인해 주세요."); }
+        catch(SQLException e) { failure(req,resp,503,"지금은 여행 팁을 불러올 수 없어요. 잠시 후 다시 시도해 주세요."); }
     }
     private static JsonObject body(HttpServletRequest req) {
         var body=new JsonObject();

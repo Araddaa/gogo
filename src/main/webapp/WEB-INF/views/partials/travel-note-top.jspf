@@ -1,18 +1,28 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<!doctype html><html lang="ko"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fbfaf5"><title><c:out value="${pageTitle}"/> — 감감 gogo</title>
-<link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
-<link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav"><link rel="stylesheet" href="${ctx}/assets/css/travel-notes.css?v=20261007-tip-photos">
-<script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
-<script src="${ctx}/assets/js/travel-notes.js?v=20261007-tip-photos" defer></script>
-<link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-clean-composer"><script src="${ctx}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${ctx}" defer></script>
-</head><body class="tn-page" data-note-context="${ctx}" data-csrf="<c:out value='${csrfToken}'/>">
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fbfaf5">
+    <title><c:out value="${pageTitle}"/> — 감감 gogo</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
+    <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
+    <link rel="stylesheet" href="${ctx}/assets/css/travel-notes.css?v=20261007-spacing-tips">
+    <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
+    <script src="${ctx}/assets/js/travel-notes.js?v=20261007-tip-photos" defer></script>
+    <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-menu-composer">
+    <script src="${ctx}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${ctx}" defer></script>
+    <%@ include file="mascot-assets.jspf" %>
+</head>
+<body class="tn-page" data-note-context="${ctx}" data-csrf="<c:out value='${csrfToken}'/>">
 <a class="skip-link" href="#tn-main">본문으로 바로가기</a>
 <c:set var="headerHome" value="false"/>
 <c:set var="headerSection" value="notes"/>
 <%@ include file="header.jspf" %>
 <main id="tn-main" class="tn-main">
-<div class="tn-way"><a href="${ctx}/travel-notes">여행 팁 모아보기</a><span><c:choose><c:when test="${not empty viewer}"><c:out value="${viewer.nickname()}"/> 님</c:when><c:otherwise><a href="${ctx}/#archive">로그인</a></c:otherwise></c:choose></span></div>
+<div class="tn-way">
+    <a href="${ctx}/travel-notes">여행 팁 모아보기</a><span><c:choose><c:when test="${not empty viewer}"><c:out value="${viewer.nickname()}"/> 님</c:when><c:otherwise><a href="${ctx}/#archive">로그인</a></c:otherwise></c:choose></span>
+</div>
 <c:if test="${not empty flash}"><p class="tn-notice" role="status"><c:out value="${flash}"/></p></c:if>

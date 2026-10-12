@@ -1,0 +1,105 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 관리자 콘솔 공통 틀: 왼쪽 메뉴, 위쪽 막대, 페이지 제목. 각 화면은 이 파일과 _bottom.jspf 사이에 본문만 쓴다. --%>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:set var="autoRefresh" value="${adminView == 'dashboard' or adminView == 'traffic' or adminView == 'system'}"/>
+<%-- 작업 폼 공통: CSRF 토큰, 돌아올 화면과 현재 필터·검색·페이지 --%>
+<c:set var="keep"><input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="view" value="${adminView}"><c:forEach items="${['filter','q','tab','status','type','page']}" var="k"><c:if test="${not empty param[k]}"><input type="hidden" name="${k}" value="<c:out value='${param[k]}'/>"></c:if></c:forEach></c:set>
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#16201c">
+    <title><c:out value="${adminTitle}"/> · 감감 관리자</title>
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css?v=20261011-console6">
+    <script src="${ctx}/assets/js/admin.js?v=20261011-console6" defer></script>
+</head>
+<body class="adm" data-view="${adminView}">
+<a class="adm-skip" href="#adm-main">본문으로 바로가기</a>
+<div class="adm-shell">
+    <aside class="adm-side" id="adm-side" aria-label="관리자 메뉴">
+        <a class="adm-brand" href="${ctx}/admin">
+            <span class="adm-logo" aria-hidden="true">ㄱㄱ</span>
+            <span class="adm-brand-text"><strong>감감</strong><small>Admin Console</small></span>
+        </a>
+        <nav class="adm-nav">
+            <p class="adm-nav-group">개요</p>
+            <a href="${ctx}/admin" ${adminView == 'dashboard' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/></svg>
+                <span>대시보드</span>
+            </a>
+            <a href="${ctx}/admin/traffic" ${adminView == 'traffic' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/></svg>
+                <span>트래픽</span>
+            </a>
+            <p class="adm-nav-group">운영</p>
+            <a href="${ctx}/admin/users" ${adminView == 'users' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.8 14.8c1.9.8 3.1 2.5 3.6 5.2"/></svg>
+                <span>회원 관리</span>
+            </a>
+            <a href="${ctx}/admin/reports" ${adminView == 'reports' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12.5l-2.5 4.5 2.5 4.5H5"/></svg>
+                <span>신고 관리</span>
+                <c:if test="${navReports > 0}"><span class="adm-nav-badge" aria-label="처리 대기 ${navReports}건">${navReports}</span></c:if>
+            </a>
+            <p class="adm-nav-group">시스템</p>
+            <a href="${ctx}/admin/system" ${adminView == 'system' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>
+                <span>서버 모니터링</span>
+                <c:if test="${navErrors > 0}"><span class="adm-nav-badge is-warn" aria-label="서버 오류 ${navErrors}건">${navErrors}</span></c:if>
+            </a>
+            <a href="${ctx}/admin/features" ${adminView == 'features' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="16.5" cy="12" r="2.8"/></svg>
+                <span>기능 설정</span>
+            </a>
+            <a href="${ctx}/admin/logs" ${adminView == 'logs' ? 'aria-current="page"' : ''}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+                <span>감사 로그</span>
+            </a>
+        </nav>
+        <div class="adm-side-foot">
+            <a href="${ctx}/">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4.5 12H20"/></svg>
+                <span>서비스로 돌아가기</span>
+            </a>
+        </div>
+    </aside>
+    <div class="adm-scrim" data-adm-close hidden></div>
+    <div class="adm-frame">
+        <header class="adm-top">
+            <button type="button" class="adm-icon-btn adm-menu" aria-controls="adm-side" aria-expanded="false" aria-label="메뉴 열기">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <nav class="adm-crumbs" aria-label="현재 위치">
+                <a href="${ctx}/admin">관리자</a><span aria-hidden="true">/</span><span aria-current="page"><c:out value="${adminTitle}"/></span>
+            </nav>
+            <div class="adm-top-right">
+                <span class="adm-updated">업데이트 <c:out value="${generatedAt}"/></span>
+                <c:if test="${autoRefresh}"><label class="adm-auto"><input type="checkbox" id="adm-auto"><span>30초 자동 새로고침</span></label></c:if>
+                <a class="adm-icon-btn" href="" aria-label="새로고침" title="새로고침">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>
+                </a>
+                <div class="adm-me">
+                    <span class="adm-avatar" aria-hidden="true"><c:out value="${fn:substring(me.nickname(), 0, 1)}"/></span>
+                    <span class="adm-me-text"><strong><c:out value="${me.nickname()}"/></strong><small>관리자 · @<c:out value="${me.loginId()}"/></small></span>
+                </div>
+            </div>
+        </header>
+        <main id="adm-main" class="adm-main" tabindex="-1">
+            <div class="adm-page-head">
+                <div>
+                    <h1><c:out value="${adminTitle}"/></h1>
+                    <p><c:out value="${adminLead}"/></p>
+                </div>
+            </div>
+            <c:if test="${dbError}">
+                <div class="adm-alert is-error" role="alert">
+                    <strong>데이터베이스를 읽지 못했어요.</strong>
+                    <span>일부 정보가 비어 보일 수 있어요. <a href="${ctx}/admin/system">서버 모니터링</a>에서 DB 연결을 확인해 주세요.</span>
+                </div>
+            </c:if>

@@ -30,7 +30,7 @@ def main():
     parser.add_argument('--threads', type=int, default=6)
     parser.add_argument('--adapter', help='Continue training an existing local LoRA adapter')
     parser.add_argument('--curriculum', action='store_true', help='Use grouped multi-turn v3 dialogue data')
-    parser.add_argument('--curriculum-version',choices=['v3','v4'],default='v3')
+    parser.add_argument('--curriculum-version',choices=['v3','v4','v5'],default='v3')
     parser.add_argument('--learning-rate', type=float)
     parser.add_argument('--eval-every', type=int, default=32)
     parser.add_argument('--max-length', type=int, default=512)
@@ -38,7 +38,9 @@ def main():
     parser.add_argument('--model-version')
     args = parser.parse_args()
     if args.curriculum:
-        if args.curriculum_version=='v4':
+        if args.curriculum_version=='v5':
+            import curriculum_v5 as curriculum
+        elif args.curriculum_version=='v4':
             import curriculum_v4 as curriculum
         else:
             import curriculum
@@ -99,7 +101,7 @@ def main():
         'baselineValidation': baseline, 'bestCheckpoint': trainer.state.best_model_checkpoint,
         'elapsedSeconds': time.perf_counter()-started, 'training': result.metrics, 'validation': validation,
         'trainCases': len(train), 'validationCases': len(valid), 'syntheticTokens': False,
-        'source': 'Original development examples based on doce/MASCOT.md', 'humanReviewed': False,
+        'source': 'Original development examples based on docs/감감-캐릭터.md', 'humanReviewed': False,
         'productionQualityEstablished': False, 'personaSha256': hashlib.sha256((output/'training-persona.py').read_bytes()).hexdigest(),
         'datasetSha256':hashlib.sha256((output/'training-data.json').read_bytes()).hexdigest()}
     (output/'training-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

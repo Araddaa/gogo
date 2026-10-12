@@ -21,7 +21,14 @@ $recommendationProbe=New-Object Net.Sockets.TcpClient
 try{if($recommendationProbe.ConnectAsync('127.0.0.1',8084).Wait(500) -and $recommendationProbe.Connected){throw 'Another service is using port 8084.'}}
 catch{if($_.Exception.Message -eq 'Another service is using port 8084.'){throw}}finally{$recommendationProbe.Dispose()}
 $recommendationRun=Join-Path $recommendationAi 'runs/mascot-recommendation';New-Item -ItemType Directory -Path $recommendationRun -Force | Out-Null
-$recommendationArguments=@('-m',('"'+$recommendationModel+'"'),'--lora',('"'+$recommendationAdapter+'"'),'--host','127.0.0.1','--port','8084','-t',$Threads,'-tb',$Threads,'-ngl','0','-np','1','--ctx-size','4096','--alias','gamgam-recommendation','--jinja','--reasoning','off','--no-webui','--log-disable')
+# A chat-only adapter is loaded second (id 1); every request names the adapter it uses, so the other stays off.
+$recommendationLoras=@('--lora',('"'+$recommendationAdapter+'"'))
+if($recommendationProfile.chatAdapter){
+    $recommendationChatAdapter=[IO.Path]::GetFullPath((Join-Path $recommendationAi $recommendationProfile.chatAdapter))
+    if(!$recommendationChatAdapter.StartsWith($recommendationRoot,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath $recommendationChatAdapter)){throw 'The chat adapter must exist inside ai.'}
+    $recommendationLoras+=@('--lora',('"'+$recommendationChatAdapter+'"'))
+}
+$recommendationArguments=@('-m',('"'+$recommendationModel+'"'))+$recommendationLoras+@('--host','127.0.0.1','--port','8084','-t',$Threads,'-tb',$Threads,'-ngl','0','-np','1','--ctx-size','4096','--alias','gamgam-recommendation','--jinja','--reasoning','off','--no-webui','--log-disable')
 $recommendationProcess=Start-Process -FilePath $recommendationBinary -ArgumentList $recommendationArguments -WorkingDirectory (Split-Path $recommendationBinary) -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $recommendationRun 'service.log') -RedirectStandardError (Join-Path $recommendationRun 'service-errors.log')
 $recommendationProcess.Id | Set-Content -LiteralPath (Join-Path $recommendationRun 'service.pid')
 for($recommendationAttempt=0;$recommendationAttempt -lt 60;$recommendationAttempt++){

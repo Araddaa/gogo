@@ -1,4 +1,4 @@
 <%@ page pageEncoding="UTF-8" %>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/mascot.css?v=20261001-gamgam-drag-2">
-<script src="${pageContext.request.contextPath}/assets/js/mascot.js?v=20261001-gamgam-drag-2" data-context="${pageContext.request.contextPath}" defer></script>
-<script src="${pageContext.request.contextPath}/assets/js/mascot-chat.js?v=20261001-chat-6" data-context="${pageContext.request.contextPath}" defer></script>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/mascot.css?v=20261007-merge">
+<script src="${pageContext.request.contextPath}/assets/js/mascot.js?v=20261007-merge" data-context="${pageContext.request.contextPath}" defer></script>
+<script src="${pageContext.request.contextPath}/assets/js/mascot-chat.js?v=20261007-merge" data-context="${pageContext.request.contextPath}" defer></script>

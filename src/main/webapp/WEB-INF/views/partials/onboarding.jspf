@@ -1,15 +1,89 @@
 <%@ page pageEncoding="UTF-8" %>
 <section id="screen-start" class="screen start-page is-full-photo-mode" data-photo-tone="light" aria-labelledby="start-title">
-    <div class="hero-copy"><span class="sticker">오늘 어디 가지?</span><h1 id="start-title" tabindex="-1">고민은 가볍게,<br>여행은 <em>감감</em>으로.</h1><p>조건과 취향을 알려주고 게임 한 판을 즐겨보세요.<br>당신도 몰랐던 전국의 여행지를 골라드릴게요.</p><div class="hero-actions"><button class="button primary" id="start-login">로그인하고 시작하기 <span>→</span></button><button class="button secondary" id="start-guest">비회원으로 시작</button></div><p class="micro">비회원도 모든 게임과 추천을 이용할 수 있어요.<br><span id="coverage-summary">전국으로 넓어진 여행의 발견</span></p><div class="hero-bottom"><button type="button" class="little-star egg-trigger" data-egg="star" aria-label="출발 전 작은 별" title="반짝이는 것에는 작은 이야기가 있어요">✳</button><span>우연한 선택이<br><b>특별한 여행이 되는 순간.</b></span><span class="hero-line"></span><small>LET’S GO, GOGO.</small></div></div>
-    <div class="hero-visual" id="hero-visual"><img class="hero-photo is-active" src="${pageContext.request.contextPath}/assets/images/busan-village.jpg" alt="부산의 알록달록한 산복마을 풍경" fetchpriority="high"><img class="hero-photo" alt="" aria-hidden="true"><button class="location-note hero-caption" id="hero-next" type="button" aria-label="다음 지역 사진 보기 · 현재 부산"><span>⌖</span><span>이번 주말<br><strong id="hero-region-name">부산 어때요?</strong></span><span class="note-arrow">↗</span></button><button type="button" class="photo-index hero-caption egg-trigger" id="hero-photo-index" data-egg="night" title="사진 속 풍경에도 밤은 찾아와요">01 — BUSAN, KOREA</button><a class="hero-credit hero-caption" id="hero-photo-credit" href="#" target="_blank" rel="noopener noreferrer" hidden></a></div>
+    <div class="hero-copy">
+        <span class="sticker">오늘 어디 가지?</span>
+        <h1 id="start-title" tabindex="-1">고민은 가볍게,<br>여행은 <em>감감</em>으로.</h1>
+        <p>조건과 취향을 알려주고 게임 한 판을 즐겨보세요.<br>당신도 몰랐던 전국의 여행지를 골라드릴게요.</p>
+        <div class="hero-actions">
+            <button class="button primary" id="start-login">로그인하고 시작하기 <span>→</span></button><button class="button secondary" id="start-guest">비회원으로 시작</button>
+        </div>
+        <p class="micro">비회원도 모든 게임과 추천을 이용할 수 있어요.<br><span id="coverage-summary">전국으로 넓어진 여행의 발견</span></p>
+        <div class="hero-bottom">
+            <button type="button" class="little-star egg-trigger" data-egg="star" aria-label="출발 전 작은 별" title="반짝이는 것에는 작은 이야기가 있어요">✳</button><span>우연한 선택이<br><b>특별한 여행이 되는 순간.</b></span><span class="hero-line"></span><small>LET’S GO, GOGO.</small>
+        </div>
+    </div>
+    <div class="hero-visual" id="hero-visual">
+        <img class="hero-photo is-active" src="${pageContext.request.contextPath}/assets/images/busan-village.jpg" alt="부산의 알록달록한 산복마을 풍경" fetchpriority="high"><img class="hero-photo" alt="" aria-hidden="true"><button class="location-note hero-caption" id="hero-next" type="button" aria-label="다음 지역 사진 보기 · 현재 부산"><span>⌖</span><span>이번 주말<br><strong id="hero-region-name">부산 어때요?</strong></span><span class="note-arrow">↗</span></button><button type="button" class="photo-index hero-caption egg-trigger" id="hero-photo-index" data-egg="night" title="사진 속 풍경에도 밤은 찾아와요">01 — BUSAN, KOREA</button><a class="hero-credit hero-caption" id="hero-photo-credit" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+    </div>
 </section>
-<section id="screen-preferences" class="screen page" hidden aria-labelledby="preferences-title"><div class="page-heading"><span class="eyebrow">STEP 1 · 취향 설정</span><h1 id="preferences-title" tabindex="-1">어떤 여행에 마음이 <mark>끌리나요?</mark></h1><p>좋아하는 취향을 3개 이상 골라주세요. 추천에 반영할게요.</p><span class="selection-count"><b id="preference-count">0</b>개 선택됨 · 최소 3개</span></div><div class="preference-grid" id="preference-grid"></div><div class="page-actions"><a class="text-button" href="#start">← 이전</a><button class="button primary" id="preferences-next" disabled>선택 완료 <span>→</span></button></div></section>
-<section id="screen-conditions" class="screen page narrow" hidden aria-labelledby="conditions-title"><div class="page-heading"><span class="eyebrow">STEP 2 · 이번 여행</span><h1 id="conditions-title" tabindex="-1">이번 여행의 <mark>조건</mark>을 알려주세요.</h1><p>대략 골라도 괜찮아요. 나만의 여행을 준비해 볼까요?</p></div><form id="conditions-form" class="conditions-panel"></form><p class="micro">여행 지역·테마·제외 지역은 추천에 반영돼요. 기간·예산·교통은 여행 메모이며 실제 비용·교통·반려동물 동반 가능 여부는 방문 전 확인해 주세요.</p><div class="page-actions"><a class="text-button" href="#preferences">← 이전</a><button class="button primary" id="conditions-next">게임 고르러 가기 <span>→</span></button></div></section>
-<section id="screen-games" class="screen page" hidden aria-labelledby="games-title"><div class="page-heading"><span class="eyebrow">GOGO PLAY CLUB · 여행 게임 라운지</span><h1 id="games-title" tabindex="-1">한 판 하고, <mark>떠나볼까요?</mark></h1><p>던지고, 돌리고, 뒤집고. 손끝에서 시작되는 네 가지 여행.</p></div><div class="games-grid">
-    <a class="game-card dart-card" href="${pageContext.request.contextPath}/dart"><span class="game-number">01</span><div class="game-art dart-art" aria-hidden="true"><i></i><b>↙</b><span>×3</span></div><div class="game-card-bottom"><div><small>당겼다 놓아 세 발 · 티켓 고르기</small><h2>다트 여행 지도</h2></div><span class="round-arrow">↗</span></div></a>
-    <a class="game-card roulette-card" href="#roulette"><span class="game-number">02</span><div class="game-art mini-wheel" aria-hidden="true"><b>GO</b></div><div class="game-card-bottom"><div><small>행운의 한 판 · 약 10초</small><h2>지역 룰렛</h2></div><span class="round-arrow">↗</span></div></a>
-    <a class="game-card mbti-card" href="#mbti"><span class="game-number">03</span><div class="game-art journal-art" aria-hidden="true"><div class="journal-book"><small>MY TRAVEL JOURNAL</small><span class="journal-book-symbol">✳</span><span class="journal-book-line"></span><span class="journal-book-line short"></span><span class="journal-book-footer">나만의 여행 기록 <i>gogo</i></span></div><span class="journal-sticker rhythm">나만의 리듬</span><span class="journal-sticker discovery">취향 발견 ↗</span></div><div class="game-card-bottom"><div><small>12번의 선택 · 여행 성향 찾기</small><h2>나를 닮은 여행</h2></div><span class="round-arrow">↗</span></div></a>
-    <a class="game-card tarot-card" href="${pageContext.request.contextPath}/tarot"><span class="game-number">04</span><div class="game-art mini-tarot" aria-hidden="true"><i class="tarot-back tarot-back-far"><span>✦</span></i><i class="tarot-back tarot-back-near"><span>✦</span></i><b class="tarot-face"><small>THE MOON</small><span class="tarot-moon">☾</span><small>XVIII · 여행의 직감</small></b><span class="tarot-glimmer tarot-glimmer-one">✧</span><span class="tarot-glimmer tarot-glimmer-two">✦</span><span class="tarot-glimmer tarot-glimmer-three">·</span></div><div class="game-card-bottom"><div><small>78장 섞고 떼고 세 장 뽑기 · 약 1분</small><h2>여행 타로</h2></div><span class="round-arrow">↗</span></div></a>
-</div><a href="#conditions" class="text-button back-link">← 조건 다시 보기</a></section>
+<section id="screen-preferences" class="screen page" hidden aria-labelledby="preferences-title">
+    <div class="page-heading">
+        <span class="eyebrow">STEP 1 · 취향 설정</span>
+        <h1 id="preferences-title" tabindex="-1">어떤 여행에 마음이 <mark>끌리나요?</mark></h1>
+        <p>좋아하는 취향을 3개 이상 골라주세요. 추천에 반영할게요.</p>
+        <span class="selection-count"><b id="preference-count">0</b>개 선택됨 · 최소 3개</span>
+    </div>
+    <div class="preference-grid" id="preference-grid"></div>
+    <div class="page-actions">
+        <a class="text-button" href="#start">← 이전</a><button class="button primary" id="preferences-next" disabled>선택 완료 <span>→</span></button>
+    </div>
+</section>
+<section id="screen-conditions" class="screen page narrow" hidden aria-labelledby="conditions-title">
+    <div class="page-heading">
+        <span class="eyebrow">STEP 2 · 이번 여행</span>
+        <h1 id="conditions-title" tabindex="-1">이번 여행의 <mark>조건</mark>을 알려주세요.</h1>
+        <p>대략 골라도 괜찮아요. 나만의 여행을 준비해 볼까요?</p>
+    </div>
+    <form id="conditions-form" class="conditions-panel"></form>
+    <p class="micro">여행 지역·테마·제외 지역은 추천에 반영돼요. 기간·예산·교통은 여행 메모이며 실제 비용·교통·반려동물 동반 가능 여부는 방문 전 확인해 주세요.</p>
+    <div class="page-actions">
+        <a class="text-button" href="#preferences">← 이전</a><button class="button primary" id="conditions-next">게임 고르러 가기 <span>→</span></button>
+    </div>
+</section>
+<section id="screen-games" class="screen page" hidden aria-labelledby="games-title">
+    <div class="page-heading">
+        <span class="eyebrow">GOGO PLAY CLUB · 여행 게임 라운지</span>
+        <h1 id="games-title" tabindex="-1">한 판 하고, <mark>떠나볼까요?</mark></h1>
+        <p>던지고, 돌리고, 뒤집고, 통통 튀고. 손끝에서 시작되는 여행.</p>
+    </div>
+    <div class="games-grid">
+        <a class="game-card dart-card" href="${pageContext.request.contextPath}/dart"><span class="game-number">01</span><div class="game-art dart-art" aria-hidden="true"><i></i><b>↙</b><span>×3</span></div><div class="game-card-bottom">
+            <div><small>당겼다 놓아 세 발 · 티켓 고르기</small><h2>다트 여행 지도</h2></div>
+            <span class="round-arrow">↗</span>
+        </div></a>
+        <a class="game-card roulette-card" href="#roulette"><span class="game-number">02</span><div class="game-art mini-wheel" aria-hidden="true"><b>GO</b></div><div class="game-card-bottom">
+            <div><small>행운의 한 판 · 약 10초</small><h2>지역 룰렛</h2></div>
+            <span class="round-arrow">↗</span>
+        </div></a>
+        <a class="game-card mbti-card" href="#mbti"><span class="game-number">03</span><div class="game-art journal-art" aria-hidden="true">
+            <div class="journal-book">
+                <small>MY TRAVEL JOURNAL</small><span class="journal-book-symbol">✳</span><span class="journal-book-line"></span><span class="journal-book-line short"></span><span class="journal-book-footer">나만의 여행 기록 <i>gogo</i></span>
+            </div>
+            <span class="journal-sticker rhythm">나만의 리듬</span><span class="journal-sticker discovery">취향 발견 ↗</span>
+        </div><div class="game-card-bottom">
+            <div><small>12번의 선택 · 여행 성향 찾기</small><h2>나를 닮은 여행</h2></div>
+            <span class="round-arrow">↗</span>
+        </div></a>
+        <a class="game-card tarot-card" href="${pageContext.request.contextPath}/tarot"><span class="game-number">04</span><div class="game-art mini-tarot" aria-hidden="true">
+            <i class="tarot-back tarot-back-far"><span>✦</span></i><i class="tarot-back tarot-back-near"><span>✦</span></i><b class="tarot-face"><small>THE MOON</small><span class="tarot-moon">☾</span><small>XVIII · 여행의 직감</small></b><span class="tarot-glimmer tarot-glimmer-one">✧</span><span class="tarot-glimmer tarot-glimmer-two">✦</span><span class="tarot-glimmer tarot-glimmer-three">·</span>
+        </div><div class="game-card-bottom">
+            <div><small>78장 섞고 떼고 세 장 뽑기 · 약 1분</small><h2>여행 타로</h2></div>
+            <span class="round-arrow">↗</span>
+        </div></a>
+        <a class="game-card slot-card" href="${pageContext.request.contextPath}/slot"><span class="game-number">05</span><div class="game-art slot-art" aria-hidden="true">
+            <svg class="slot-drawing" viewBox="0 0 240 188"><rect x="78" y="6" width="72" height="18" rx="8" fill="#fff" stroke="#fff" stroke-width="1.8"/><path d="M28 32h156a16 16 0 0 1 16 16v92a18 18 0 0 1-18 18H30a18 18 0 0 1-18-18V48a16 16 0 0 1 16-16z" fill="#3aaa6e" stroke="#2f9a64" stroke-width="1.8"/><rect x="42" y="48" width="128" height="72" rx="8" fill="#fff" stroke="#1c2924" stroke-width="1.6"/><path d="M84 48v72M128 48v72" stroke="#1c2924" stroke-width="1.3"/><path d="M48 108h32L64 76z" fill="none" stroke="#1c2924" stroke-width="1.6" stroke-linejoin="round"/><path d="M106 108V88" stroke="#1c2924" stroke-width="1.6" stroke-linecap="round"/><path d="M106 90c-10-2-16 6-14 12M106 86c2-12 12-14 16-6M106 90c10-4 16 4 12 12" fill="none" stroke="#1c2924" stroke-width="1.5" stroke-linecap="round"/><path d="M136 90c6-5 12-5 18 0s12 5 18 0M140 102c6-5 12-5 18 0s10 5 16 0M144 114c5-4 10-4 15 0" fill="none" stroke="#1c2924" stroke-width="1.5" stroke-linecap="round"/><path d="M46 150h120l12 16H34z" fill="#217a50" stroke="#217a50" stroke-width="1.6" stroke-linejoin="round"/><g class="slot-drawing-lever"><path d="M196 96V52" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="210" cy="42" r="14" fill="#ffe14a" stroke="#ffe14a" stroke-width="1.8"/></g></svg>
+        </div><div class="game-card-bottom">
+            <div><small>돌릴수록 가까워지는 여행</small><h2>여행 슬롯머신</h2></div>
+            <span class="round-arrow">↗</span>
+        </div></a>
+        <a class="game-card pinball-card" href="#pinball"><span class="game-number">06</span><div class="game-art mini-pinball" aria-hidden="true">
+            <i class="mini-marble marble-orange"></i><i class="mini-marble marble-blue"></i><i class="mini-marble marble-pink"></i><span>MARBLE RACE</span>
+        </div><div class="game-card-bottom">
+            <div><small>내 여행 조건 자동 적용 · 긴 구슬 경주</small><h2>마블 룰렛</h2></div>
+            <span class="round-arrow">↗</span>
+        </div></a>
+    </div>
+    <a href="#conditions" class="text-button back-link">← 조건 다시 보기</a>
+</section>
 
 

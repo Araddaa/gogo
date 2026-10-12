@@ -23,10 +23,10 @@ public class RouteServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");var session=req.getSession(false);
         if(session==null||session.getAttribute("csrfToken")==null||!session.getAttribute("csrfToken").equals(req.getParameter("_csrf"))){resp.sendError(403);return;}
         String key=req.getParameter("sourceKey");
-        if(key==null||!key.equals(session.getAttribute("routeSourceKey"))){resp.sendError(409,"동선이 만료됐어요. 새로고침해주세요.");return;}
+        if(key==null||!key.equals(session.getAttribute("routeSourceKey"))){notice(resp,session,409,"동선이 바뀌었어요. 지금 동선에서 다시 시도해주세요.");return;}
         try{
             if("edit".equals(req.getParameter("action"))){
-                if(!(session.getAttribute("routeSourceSnapshot") instanceof JsonObject source))throw new IllegalArgumentException();
+                if(!(session.getAttribute("routeSourceSnapshot") instanceof JsonObject source))throw new ApiException(409,"동선이 만료됐어요. 새로고침한 뒤 다시 시도해주세요.");
                 String ids=req.getParameter("placeIds");
                 Database.initialize();var expanded=RoutePlaceService.expand(source,ids,new com.gogo.repository.TravelRepository().places());
                 var chosen=RouteEditService.apply(expanded,ids);
@@ -37,20 +37,37 @@ public class RouteServlet extends HttpServlet {
                 session.setAttribute("routeExtraPlaces",extras);session.setAttribute("routeCustomIds",ids);
                 resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;
             }
+            // 숙소 고르기·빼기: 숙소 번호만 받고, 이름·좌표는 서버가 보여준 목록(RouteLodgings)에서 가져온다.
+            if("lodging".equals(req.getParameter("action"))){RouteLodgings.choose(session,req.getParameter("night"),req.getParameter("contentId"));resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;}
+            if("clearLodging".equals(req.getParameter("action"))){RouteLodgings.clear(session,req.getParameter("night"));resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;}
             if("resetEdit".equals(req.getParameter("action"))){session.removeAttribute("routeCustomIds");session.removeAttribute("routeExtraPlaces");resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));return;}
             RouteOrigin origin=null;
             if(!"true".equals(req.getParameter("clearOrigin"))){
-                String rawTime=req.getParameter("departureTime");if(rawTime==null||!rawTime.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))throw new IllegalArgumentException();
+                String rawTime=req.getParameter("departureTime");if(rawTime==null||!rawTime.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))throw new ApiException(400,"출발시간을 확인해주세요.");
                 String[] time=rawTime.split(":");
-                String duration=req.getParameter("intercityMinutes");Integer minutes=duration==null||duration.isBlank()?null:Integer.valueOf(duration);
-                origin=new RouteOrigin(req.getParameter("originName"),Double.parseDouble(req.getParameter("originLat")),Double.parseDouble(req.getParameter("originLng")),Integer.parseInt(time[0])*60+Integer.parseInt(time[1]),"on".equals(req.getParameter("returnHome")),minutes,"on".equals(req.getParameter("arrivalDayOnly")));
+                String duration=req.getParameter("intercityMinutes");Integer minutes;try{minutes=duration==null||duration.isBlank()?null:Integer.valueOf(duration);}catch(NumberFormatException e){throw new ApiException(400,"이동시간을 분 단위 숫자로 입력해주세요.");}
+                origin=new RouteOrigin(req.getParameter("originName"),number(req.getParameter("originLat"),ORIGIN),number(req.getParameter("originLng"),ORIGIN),Integer.parseInt(time[0])*60+Integer.parseInt(time[1]),"on".equals(req.getParameter("returnHome")),minutes,"on".equals(req.getParameter("arrivalDayOnly")));
                 var test=new JsonObject();test.add("routeOrigin",origin.json());RouteOrigin.read(test);
             }
             if(origin==null)session.removeAttribute("routeOrigin");else session.setAttribute("routeOrigin",origin.json());
             resp.sendRedirect((String)session.getAttribute("routeSourceUrl"));
-        }catch(SQLException e){resp.sendError(503,"여행지 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");}
-        catch(ApiException e){resp.sendError(e.status,e.getMessage());}
-        catch(RuntimeException e){resp.sendError(400,"출발지와 시간을 확인해주세요.");}
+        }catch(SQLException e){notice(resp,session,503,"여행지 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");}
+        catch(ApiException e){notice(resp,session,e.status,e.getMessage());}
+        // Any other RuntimeException is a bug: it reaches the container (logged, 500 page) instead of posing as bad input.
+    }
+    static final String NOTICE="routeNotice";
+    private static final String ORIGIN="출발지를 지도에서 다시 골라주세요.";
+    private static double number(String value,String message){
+        if(value==null)throw new ApiException(400,message);
+        try{double parsed=Double.parseDouble(value);if(!Double.isFinite(parsed))throw new NumberFormatException();return parsed;}
+        catch(NumberFormatException e){throw new ApiException(400,message);}
+    }
+    /** A form error goes back to the route with its message (a sendError message is never shown by the error page). */
+    private static void notice(HttpServletResponse resp,HttpSession session,int status,String message)throws IOException{
+        Object back=session.getAttribute("routeSourceUrl");
+        if(!(back instanceof String url)){resp.sendError(status);return;}
+        session.setAttribute(NOTICE,message);
+        resp.sendRedirect(url);
     }
     private final DartBoard board = DartBoard.get();
     private final RouteService routes = new RouteService(board);
@@ -60,6 +77,7 @@ public class RouteServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setHeader("Cache-Control", "no-store");
         HttpSession session = req.getSession();
+        if (session.getAttribute(NOTICE) instanceof String notice) { session.removeAttribute(NOTICE); req.setAttribute(NOTICE, notice); }
         Long savedId = id(req.getParameter("saved")), start = id(req.getParameter("start"));
         JsonObject snapshot = null;
         String problem = null;
@@ -111,12 +129,13 @@ public class RouteServlet extends HttpServlet {
         if (snapshot != null) {
             try {
                 String sourceKey=archiveToken!=null?"archive:"+archiveToken:savedId!=null?"saved:"+savedId:"result:"+snapshot.get("resultToken").getAsString();
-                if(!sourceKey.equals(session.getAttribute("routeSourceKey"))){session.removeAttribute("routeOrigin");session.removeAttribute("routeCustomIds");session.removeAttribute("routeExtraPlaces");}
+                if(!sourceKey.equals(session.getAttribute("routeSourceKey"))){session.removeAttribute("routeOrigin");session.removeAttribute("routeCustomIds");session.removeAttribute("routeExtraPlaces");session.removeAttribute(RouteLodgings.CHOSEN);}
                 session.setAttribute("routeSourceKey",sourceKey);
                 String sourceUrl=req.getContextPath()+"/route"+(archiveToken!=null?"?archive="+archiveToken:savedId!=null?"?saved="+savedId:"");
                 session.setAttribute("routeSourceUrl",sourceUrl);
                 if(session.getAttribute("csrfToken")==null)session.setAttribute("csrfToken",java.util.UUID.randomUUID().toString());
                 snapshot=snapshot.deepCopy();if(session.getAttribute("routeOrigin") instanceof JsonObject origin)snapshot.add("routeOrigin",origin.deepCopy());
+                JsonObject lodgings=RouteLodgings.chosen(session);if(lodgings!=null)snapshot.add("routeLodgings",lodgings.deepCopy());
                 var baseIds=new java.util.HashSet<Long>();for(var candidate:snapshot.getAsJsonArray("candidates"))baseIds.add(candidate.getAsJsonObject().get("placeId").getAsLong());session.setAttribute("routeBasePlaceIds",baseIds);
                 if(session.getAttribute("routeExtraPlaces") instanceof com.google.gson.JsonArray extras)RoutePlaceService.merge(snapshot,extras);
                 session.setAttribute("routeSourceSnapshot",snapshot.deepCopy());
@@ -171,25 +190,32 @@ public class RouteServlet extends HttpServlet {
 
     private static java.util.Set<String> routeLegKeys(TripRoute route) {
         java.util.Set<String> keys = new java.util.HashSet<>();
-        RouteStop previous = null;
-        for (RouteDay day : route.getDays()) for (RouteStop s : day.getStops()) {
-            if (previous != null) keys.add(legKey(previous.getLatitude(), previous.getLongitude(), s.getLatitude(), s.getLongitude()));
-            previous = s;
-        }
+        for (double[] leg : chain(route)) keys.add(legKey(leg[0], leg[1], leg[2], leg[3]));
         return keys;
     }
 
+    /** 루트의 모든 이동 구간 [출발 위도, 경도, 도착 위도, 경도]. 방문지 사이에 그날 밤 숙소가 끼면 숙소를 거쳐 간다. */
+    private static java.util.List<double[]> chain(TripRoute route) {
+        java.util.List<double[]> legs = new java.util.ArrayList<>();
+        double[] previous = null;
+        for (RouteDay day : route.getDays()) {
+            java.util.List<double[]> points = new java.util.ArrayList<>();
+            for (RouteStop s : day.getStops()) points.add(new double[]{s.getLatitude(), s.getLongitude()});
+            if (day.getLodging() != null) points.add(new double[]{day.getLodging().getLatitude(), day.getLodging().getLongitude()});
+            for (double[] p : points) {
+                if (previous != null) legs.add(new double[]{previous[0], previous[1], p[0], p[1]});
+                previous = p;
+            }
+        }
+        return legs;
+    }
     /** 루트의 모든 구간(다음 날 아침 이동 포함)의 도로 경로와, 걸을 만한 구간의 보행 경로를 병렬로 받는다. */
     private java.util.Map<String, LegPaths> fetchPaths(TripRoute route) {
         java.util.List<RouteGeometryService.Point[]> all = new java.util.ArrayList<>(), walkable = new java.util.ArrayList<>();
-        RouteStop previous = null;
-        for (RouteDay day : route.getDays()) for (RouteStop s : day.getStops()) {
-            if (previous != null) {
-                var leg = new RouteGeometryService.Point[]{new RouteGeometryService.Point(previous.getLatitude(), previous.getLongitude()), new RouteGeometryService.Point(s.getLatitude(), s.getLongitude())};
-                all.add(leg);
-                if (TravelRules.distanceKm(previous.getLatitude(), previous.getLongitude(), s.getLatitude(), s.getLongitude()) <= RouteGeometryService.WALKABLE_KM) walkable.add(leg);
-            }
-            previous = s;
+        for (double[] l : chain(route)) {   // 숙소를 거쳐 가는 구간도 실제 경로를 받는다
+            var leg = new RouteGeometryService.Point[]{new RouteGeometryService.Point(l[0], l[1]), new RouteGeometryService.Point(l[2], l[3])};
+            all.add(leg);
+            if (TravelRules.distanceKm(l[0], l[1], l[2], l[3]) <= RouteGeometryService.WALKABLE_KM) walkable.add(leg);
         }
         // 도로·도보를 한꺼번에 보내 같은 대기 시간 안에 받는다.
         var fetched = geometry.fetch(java.util.Map.of(RouteGeometryService.Profile.ROAD, all, RouteGeometryService.Profile.FOOT, walkable));
@@ -223,26 +249,38 @@ public class RouteServlet extends HttpServlet {
     /** 상세 지도(route-map.js)가 그릴 자료: 날짜별 방문지와 구간별 도로·도보 경로. */
     private static java.util.Map<String, Object> mapData(TripRoute route, java.util.Map<String, LegPaths> paths) {
         java.util.List<Object> days = new java.util.ArrayList<>();
-        RouteStop previous = null;
+        double[] previous = null;
         for (RouteDay day : route.getDays()) {
             java.util.List<Object> stops = new java.util.ArrayList<>(), legs = new java.util.ArrayList<>();
             for (RouteStop s : day.getStops()) {
                 stops.add(java.util.Map.of("order", s.getOrder(), "placeId",s.getPlaceId(), "name", s.getName(), "lat", s.getLatitude(), "lng", s.getLongitude(), "arrive", s.getArrive(), "leave", s.getLeave()));
-                if (previous != null) {
-                    LegPaths p = paths.get(legKey(previous.getLatitude(), previous.getLongitude(), s.getLatitude(), s.getLongitude()));
-                    java.util.Map<String, Object> leg = new java.util.LinkedHashMap<>();
-                    leg.put("from", new double[]{previous.getLatitude(), previous.getLongitude()});
-                    leg.put("to", new double[]{s.getLatitude(), s.getLongitude()});
-                    leg.put("overnight", s.isOvernightLeg());
-                    if (p != null && p.road() != null) leg.put("road", java.util.Map.of("km", p.road().km(), "min", p.road().minutes(), "coords", p.road().coords()));
-                    if (p != null && p.foot() != null) leg.put("foot", java.util.Map.of("km", p.foot().km(), "min", p.foot().minutes(), "coords", p.foot().coords()));
-                    legs.add(leg);
-                }
-                previous = s;
+                double[] here = {s.getLatitude(), s.getLongitude()};
+                if (previous != null) legs.add(leg(paths, previous, here, s.isOvernightLeg()));
+                previous = here;
             }
-            days.add(java.util.Map.of("number", day.getNumber(), "color", day.getColor(), "stops", stops, "legs", legs));
+            java.util.Map<String, Object> entry = new java.util.LinkedHashMap<>();
+            entry.put("number", day.getNumber()); entry.put("color", day.getColor()); entry.put("stops", stops); entry.put("legs", legs);
+            RouteLodging lodging = day.getLodging();
+            if (lodging != null) {   // 마지막 방문지 → 숙소. 다음 날 아침은 숙소에서 출발한다.
+                double[] here = {lodging.getLatitude(), lodging.getLongitude()};
+                if (previous != null) legs.add(leg(paths, previous, here, false));
+                previous = here;
+                entry.put("lodging", java.util.Map.of("name", lodging.getName(), "lat", here[0], "lng", here[1], "arrive", lodging.getArrive()));
+            }
+            days.add(entry);
         }
         return java.util.Map.of("travelMode", route.getTravelMode(), "days", days);
+    }
+
+    private static java.util.Map<String, Object> leg(java.util.Map<String, LegPaths> paths, double[] from, double[] to, boolean overnight) {
+        LegPaths p = paths.get(legKey(from[0], from[1], to[0], to[1]));
+        java.util.Map<String, Object> leg = new java.util.LinkedHashMap<>();
+        leg.put("from", from);
+        leg.put("to", to);
+        leg.put("overnight", overnight);
+        if (p != null && p.road() != null) leg.put("road", java.util.Map.of("km", p.road().km(), "min", p.road().minutes(), "coords", p.road().coords()));
+        if (p != null && p.foot() != null) leg.put("foot", java.util.Map.of("km", p.foot().km(), "min", p.foot().minutes(), "coords", p.foot().coords()));
+        return leg;
     }
 
     private static Long id(String value) {

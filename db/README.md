@@ -1,23 +1,12 @@
 # 데이터베이스 스크립트
 
-MySQL 통합 설계 v3.2 기준 **7개 영구 테이블** DDL과 테마 시드입니다.
+현재 서버 스키마와 초기화 절차는 [데이터베이스 안내](../docs/데이터베이스.md)를 확인합니다.
 
-| 파일 | 설명 |
-|------|------|
-| `schema.sql` | DROP + CREATE (개발 DB 초기화용). **운영 DB에는 그대로 실행하지 마세요.** |
-| `seed_themes.sql` | `THEME` 8행 |
+| 경로 | 용도 |
+|---|---|
+| [src/main/resources/db/](../src/main/resources/db/) | 서버가 사용하는 기본 스키마·후기·방문·공유 여행 SQL과 장소 자료 |
+| [migrations/20261006_travel_notes.sql](migrations/20261006_travel_notes.sql) | 별도로 적용하는 여행 주의노트 마이그레이션 |
+| [schema.sql](schema.sql) | 초기 부산 설계의 DROP + CREATE. 현재 서버 초기화에는 사용하지 않으며 데이터가 있는 DB에 실행 금지 |
+| [seed_themes.sql](seed_themes.sql) | 공통 테마 8종 시드 |
 
-## 실행 순서 (로컬·개발)
-
-```bash
-mysql -u ... -p ... gogo_dev < db/schema.sql
-mysql -u ... -p ... gogo_dev < db/seed_themes.sql
-```
-
-`TOURISM_REGION`(부산 구·군)과 KTO 배치 적재는 API 키·ldong 코드 확정 후 `batch` 모듈 또는 별도 SQL로 추가합니다.
-
-## 검증 상태
-
-PDF v3.2와 동일하게, **이 저장소의 SQL은 아직 팀 MySQL에서의 공식 실행 로그가 없습니다.** FK·CHECK·SRID 4326 `MULTIPOLYGON`은 버전별로 한 번씩 확인하세요.
-
-설계 설명: [`../doce/MYSQL_INTEGRATED_DESIGN_v3.2.md`](../doce/MYSQL_INTEGRATED_DESIGN_v3.2.md)
+여행 주의노트 적용 순서는 [여행 팁 문서](../docs/여행-팁.md#db-적용-순서)를 따릅니다. 외부 장소 데이터 적재는 [TourAPI 안내](../docs/관광데이터-적재.md)에 있습니다.

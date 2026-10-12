@@ -8,6 +8,40 @@ from guidance import ui_guidance
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_explicit_summary_skips_inference_and_is_labelled_as_guidance(self):
+        from unittest import mock
+        engine=self.llama_engine()
+        payload={'task':'understand','message':'방금 말한 여행 조건을 정리해줘.','history':[{'role':'user','content':'부산에서 혼자 이틀 숲 여행이 좋아.'}]}
+        with mock.patch.object(engine,'generate_chat',side_effect=AssertionError()),mock.patch.object(engine,'recommendation',side_effect=AssertionError()):
+            reply=engine.reply(payload)
+        self.assertEqual((reply['generationMode'],reply['modelVersion'],reply['fallbackReason']),('RULES','none','CONVERSATION_GUIDANCE'))
+        for word in ['부산','혼자','이틀','숲']:self.assertIn(word,reply['reply'])
+
+    def test_repeated_bad_support_reply_uses_labelled_safe_response(self):
+        from unittest import mock
+        engine=self.llama_engine()
+        with mock.patch.object(engine,'generate_chat',return_value='오늘의 발표를 잘听了고, 내 마음을 배려할 수 있어.') as generate:
+            reply=engine.reply({'task':'chat','message':'질문하지 말고 한마디만 응원해줘.','history':[]})
+        self.assertEqual(generate.call_count,0)
+        self.assertEqual(reply['fallbackReason'],'CONVERSATION_GUIDANCE')
+        self.assertIn('수고',reply['reply'])
+
+    def test_torch_understanding_classifies_before_extracting_conditions(self):
+        import json
+        captured=[]
+        class Tokenizer:
+            eos_token_id=0
+            def apply_chat_template(self,messages,**kwargs):
+                captured.append(messages)
+                return torch.zeros((1,2),dtype=torch.long)
+            def decode(self,*args,**kwargs):return json.dumps({'action':'CHAT'})
+        class Model:
+            def generate(self,encoded,**kwargs):return torch.cat((encoded,torch.ones((1,1),dtype=torch.long)),dim=1)
+        engine=Engine.__new__(Engine);engine.model=Model();engine.tokenizer=Tokenizer()
+        self.assertEqual(engine.torch_structured('understand',{'message':'안녕 감감아','history':[]}),{'action':'CHAT'})
+        self.assertEqual(len(captured),1)
+        self.assertIn('CHAT 또는 RECOMMEND',captured[0][0]['content'])
+
     def test_adapter_versions_cannot_cross_model_families(self):
         config=SimpleNamespace(model_type='qwen2',hidden_size=1536)
         self.assertEqual(family(config),'qwen2.5-1.5b')

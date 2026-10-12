@@ -26,6 +26,7 @@ public class AuthServlet extends HttpServlet {
         User user=(User)session.getAttribute("user");
         Map<String,Object> out=new LinkedHashMap<>();out.put("csrfToken",session.getAttribute("csrfToken"));out.put("user",user);out.put("preferences",session.getAttribute("sessionPreference"));out.put("tripCondition",session.getAttribute("tripCondition"));
         out.put("lastRecommendation",session.getAttribute("lastRecommendation"));
+        out.put("admin",user!=null&&Boolean.TRUE.equals(session.getAttribute(AdminAccess.SESSION_KEY)));
         resp.getWriter().write(Json.GSON.toJson(out));
     }
     @Override protected void doPost(HttpServletRequest req,HttpServletResponse resp)throws IOException{
@@ -57,9 +58,10 @@ public class AuthServlet extends HttpServlet {
             // 성공한 시도는 세지 않는다: 같은 공유기·학교망 뒤의 여러 사람이 정상 로그인만으로 막히지 않게.
             synchronized(ATTEMPTS){ATTEMPTS.remove(req.getRemoteAddr()+":"+loginId);long[] ip=IP_ATTEMPTS.get(req.getRemoteAddr());if(ip!=null&&ip[1]>0)ip[1]--;}
             req.changeSessionId();var session=req.getSession();session.setAttribute("user",user);
+            boolean admin=AdminAccess.refresh(session,user.userId());
             // Preserve guest trip/result so signing in to save does not lose the recommendation.
             if(session.getAttribute("sessionPreference")==null)session.setAttribute("sessionPreference",users.preferences(user.userId()));
-            resp.setStatus(register?201:200);resp.getWriter().write(Json.GSON.toJson(Map.of("user",user,"csrfToken",session.getAttribute("csrfToken"),"preferences",session.getAttribute("sessionPreference"))));
+            resp.setStatus(register?201:200);resp.getWriter().write(Json.GSON.toJson(Map.of("user",user,"csrfToken",session.getAttribute("csrfToken"),"preferences",session.getAttribute("sessionPreference"),"admin",admin)));
         }catch(SQLException e){ApiFilter.databaseError(resp,e);}
     }
     private void changeAccount(HttpServletRequest req,HttpServletResponse resp)throws IOException{

@@ -1,8 +1,9 @@
-"""SLM task prompts and bounded structured output; no keyword-based condition inference."""
+"""SLM task prompts with bounded output and explicit user-condition checks."""
 import json
 import re
 import urllib.request
 from pathlib import Path
+from conversation_context import conditions, THEME_CODES
 
 VERSION = 'gamgam-recommendation-v1'
 THEMES = {'NATURE','CITY','SEA','FOOD','CAFE','CULTURE','ACTIVITY','RELAX'}
@@ -25,7 +26,7 @@ CHAT: 인사, 감사, 감정, 자기소개, 게임·사이트 사용법, 캐릭�
 PLAN_SYSTEM = '''Extract conditions for this confirmed Korean travel recommendation request. Return only the complete JSON object with action RECOMMEND.
 Input has currentMessage and earlierUserMessages (oldest first). Use only these user messages. Retain earlier USER conditions for follow-ups, applying newer corrections. Never invent a region or menu.
 Missing region or theme MUST be the literal empty JSON string "", never "지역", "어디", "없음" or "none". A request without any conditions is {"action":"RECOMMEND","region":"","theme":"","kind":"PLACE","query":"","excludedThemes":[],"excludedRegions":[]}.
-Theme mapping: NATURE 자연/숲, CITY 도시, SEA 바다/바닷가/해변, FOOD 음식, CAFE 카페, CULTURE 박물관/문화, ACTIVITY 활동, RELAX 휴식.
+Theme mapping: NATURE 자연/숲, CITY 도시, SEA 바다/바닷가/해변, FOOD 음식, CAFE 카페, CULTURE 박물관/문화/역사/유적, ACTIVITY 활동, RELAX 휴식.
 음식점/식당/레스토랑/맛집/먹을 곳 means kind RESTAURANT and theme FOOD. 카페 means kind CAFE and theme CAFE. Otherwise kind PLACE.
 Disliked or removed themes MUST be listed in excludedThemes, never as the desired theme. Disliked or removed regions MUST be listed in excludedRegions. Do not omit negative preferences. A removed theme is NOT a removed region: changing 바다 to 숲 keeps the user's region and leaves excludedRegions empty unless they explicitly reject a region.
 query is empty unless the user explicitly requests a particular menu or place name. A category such as 음식점 is not a query.
@@ -96,9 +97,8 @@ def plan_input(message,history):
 _REJECTION=re.compile(r'말고|빼|싫|제외|없이|아닌|원하지|안\s*갈')
 
 
-def ground_plan(value,message,history):
-    """Drop model conditions the user never said: an unmentioned region, or exclusions with no rejection at all.
-    This removes invented conditions only; it never adds or infers one from keywords."""
+def ground_plan(value,message,history,saved_state=None):
+    """Keep explicit user exclusions even when the model forgets them on a follow-up."""
     if value.get('action')!='RECOMMEND':return value
     texts=[message]+[row['content'] for row in history if row.get('role')=='user']
     spoken=re.sub(r'\s+','',''.join(texts))
@@ -110,6 +110,26 @@ def ground_plan(value,message,history):
     if value['region'] and not said(value['region']):value['region']=''
     value['excludedRegions']=[name for name in value['excludedRegions'] if said(name)]
     if not any(_REJECTION.search(text) for text in texts):value['excludedThemes']=[]
+    state=saved_state if saved_state is not None else conditions(message,history)
+    excluded={THEME_CODES[name] for name in state.get('제외',[]) if name in THEME_CODES}
+    preferred={THEME_CODES[name] for name in state.get('선호',[]) if name in THEME_CODES}
+    value['excludedThemes']=sorted((set(value['excludedThemes'])-preferred)|excluded)
+    if saved_state is not None:
+        value['region']=state.get('지역',value['region'] if value['region'] not in state.get('제외지역',[]) else '')
+        value['excludedRegions']=state.get('제외지역',[])
+        value['excludedThemes']=sorted(excluded)
+        value['theme']=next((THEME_CODES[t] for t in reversed(state.get('선호',[])) if t in THEME_CODES),'')
+        # A query is a short menu or place name; a copied sentence ("오늘 저녁 메뉴 추천해줘.") is not one.
+        query=value['query'].strip()
+        explicit_query=query if query and query in message and len(query)<=12 and not re.search(r'\s|추천|알려|해줘|메뉴|[.?!]',query) else ''
+        value['kind']=value['kind'] if explicit_query else state.get('종류',value['kind'])
+        value['query']=state.get('검색어',explicit_query)
+        if value['kind']=='RESTAURANT':value['theme']='FOOD'
+        if value['kind']=='CAFE':value['theme']='CAFE'
+    if value['theme'] in value['excludedThemes']:
+
+        value['theme']=''
+        if value['kind'] in ('RESTAURANT','CAFE'):value['kind']='PLACE'
     return value
 
 
@@ -140,7 +160,7 @@ def llama_complete(task,context,profile=None):
     endpoint=profile['endpoint']
     if task=='understand':
         intent_schema={'type':'object','properties':{'action':{'type':'string','enum':['CHAT','RECOMMEND']}},'required':['action'],'additionalProperties':False}
-        intent=backend_complete(endpoint,'intent',INTENT_SYSTEM,intent_input(context['message'],context.get('history',[])),intent_schema,40)
+        intent={'action':'RECOMMEND'} if context.get('confirmedRequest') else backend_complete(endpoint,'intent',INTENT_SYSTEM,intent_input(context['message'],context.get('history',[])),intent_schema,40)
         if intent.get('action')=='CHAT':return {'action':'CHAT'},profile['modelVersion']
         if intent.get('action')!='RECOMMEND':raise ValueError('Invalid model intent')
         properties={'action':{'type':'string','enum':['RECOMMEND']},
@@ -152,12 +172,17 @@ def llama_complete(task,context,profile=None):
         value=backend_complete(endpoint,task,PLAN_SYSTEM,plan_input(context['message'],context.get('history',[])),schema,320)
         return value,profile['modelVersion']
     else:
-        # Every candidate already meets the user's conditions, so ask for three when three exist (the model otherwise stops at one).
-        properties={'selections':{'type':'array','minItems':min(3,len(context['candidates'])),'maxItems':3,
+        # Never fill an arbitrary quota: Java has already filtered the verified constraints.
+        properties={'selections':{'type':'array','minItems':1,'maxItems':3,
             'items':{'type':'object','properties':{'id':{'type':'integer','enum':[row['id'] for row in context['candidates']]},'reason':{'type':'string','maxLength':60}},'required':['id','reason'],'additionalProperties':False}}}
         schema={'type':'object','properties':properties,'required':list(properties),'additionalProperties':False};system=SELECT_SYSTEM
     value=backend_complete(endpoint,task,system,json.dumps(selection_context(context),ensure_ascii=False,separators=(',',':')),schema,200)
     return value,profile['modelVersion']
+
+
+def chat_lora(profile):
+    """llama-server applies only the adapters named per request: chat uses the chat adapter (id 1) when the profile has one."""
+    return {'id':1 if profile.get('chatAdapter') else 0,'scale':1}
 
 
 def local_profile():

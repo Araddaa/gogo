@@ -9,6 +9,19 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DistrictRouletteTest {
+    @Test void pinballUsesServerTicketAndKeepsItsLabelOnRecommendations()throws Exception{
+        var board=DartBoard.get();var service=new RecommendationService(List.of(place(1,board.sample("26350"),"해운대"),place(11,board.sample("11110"),"종로")),null);
+        var session=session();var body=JsonParser.parseString("{\"style\":\"PINBALL\",\"spinScope\":\"PROVINCE\",\"tripCondition\":{\"excludedProvinceCodes\":[\"11\"]}}").getAsJsonObject();
+        var spin=service.spin(body,session);assertEquals("26",spin.get("provinceCode"));assertEquals("PINBALL",spin.get("style"));
+        body.addProperty("gameType","ROULETTE");var payload=new com.google.gson.JsonObject();payload.addProperty("rouletteToken",spin.get("rouletteToken").toString());payload.addProperty("provinceCode","11");payload.addProperty("style","WHEEL");body.add("gamePayload",payload);
+        var result=service.recommend(body,session);assertEquals("PINBALL",result.gameSummary().get("variant"));assertEquals("26",result.gameSummary().get("provinceCode"));assertEquals(1L,result.candidates().get(0).placeId());
+        payload.addProperty("rouletteToken","forged");assertThrows(com.gogo.config.ApiException.class,()->service.recommend(body,session));
+    }
+    @Test void pinballRejectsUnknownStyleAndEmptyCandidates()throws Exception{
+        var service=new RecommendationService(List.of(),null);
+        for(String input:List.of("{\"style\":\"FAKE\"}","{\"style\":\"PINBALL\",\"spinScope\":\"PROVINCE\"}"))
+            assertThrows(com.gogo.config.ApiException.class,()->service.spin(JsonParser.parseString(input).getAsJsonObject(),session()));
+    }
     @Test void haeundaeTouchesSuyeongButNotTheFarSideOfBusan() {
         var board = DartBoard.get();
         double[] sample = board.sample("26350");

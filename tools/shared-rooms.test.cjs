@@ -34,4 +34,16 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  rooms.push({roomId:'new-room',title:'새 방',dayCount:1,role:'EDITOR'});timers[0]();await tick();assert.equal(widget.hidden,false);
  unauthorized=true;await window.events.focus();assert.equal(widget.hidden,true);
  console.log('Shared rooms: account list, reentry links, owner close, viewer leave, CSRF, errors and logout passed.');
-})().catch(error=>{console.error(error);process.exitCode=1;});
+})().then(async()=>{
+ // tarot.jsp, route.jsp and error.jsp have no <body data-context>: the context path comes from the script URL.
+ const body=new El('body');body.dataset={};const head=new El('head');const calls=[];
+ const document={body,head,hidden:false,currentScript:{src:'/gogo/assets/js/shared-rooms.js?v=5'},createElement:tag=>new El(tag),getElementById:()=>null,addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/shared-rooms.js','utf8'),{document,URL,location:{href:'http://localhost:8090/gogo/tarot'},window:{addEventListener(){}},setInterval(){},
+  fetch:async path=>{calls.push(path);return{ok:true,status:200,json:async()=>({items:[{roomId:'r1',title:'방',dayCount:1,role:'OWNER'}]})};}});
+ await tick();
+ assert.equal(head.children[0].href,'/gogo/assets/css/shared-rooms.css?v=4');
+ assert.deepEqual(calls,['/gogo/api/shared-trips']);
+ const link=body.children[0].children.find(child=>child.id==='shared-rooms-list-panel').children[2].children[0].children[0];
+ assert.equal(link.href,'/gogo/shared-trip?room=r1');
+ console.log('Shared rooms: pages without <body data-context> use the script context path.');
+}).catch(error=>{console.error(error);process.exitCode=1;});

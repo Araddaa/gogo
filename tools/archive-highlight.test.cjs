@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync('src/main/webapp/assets/js/app.js','utf8');
 function node(tag,cls,text){return {tag,cls,text,children:[],handlers:{},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},addEventListener(type,fn){this.handlers[type]=fn;}};}
 const roots={'#archive-highlight':node('section'),'#archive-review-nudge':node('section')};let opened;
-const c=vm.createContext({node,$:id=>roots[id],art:()=>node('span'),placeLocation:()=> '부산',showPlace:(...args)=>opened=args,savedItems:[]});
+const c=vm.createContext({window:{},node,$:id=>roots[id],art:()=>node('span'),placeLocation:()=> '부산',showPlace:(...args)=>opened=args,savedItems:[]});
 vm.runInContext(source.slice(source.indexOf('    function selectArchiveHighlight('),source.indexOf('    function updateArchiveRoute(')),c);
 const entry=(id,average,count,status='WISH',reviewedByMe=false)=>({savedId:id,visitStatus:status,reviewStats:{average,count,reviewedByMe},snapshot:{candidates:[{placeId:id,name:'장소'+id}]}});
 assert.equal(c.selectArchiveHighlight([]).entry,undefined);

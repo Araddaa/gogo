@@ -18,7 +18,7 @@ function harness() {
     const renderStart = source.indexOf('    function renderResult(');
     const renderEnd = source.indexOf('    async function saveResult(', renderStart);
     const api = runInNewContext(source.slice(nodeStart, nodeEnd) + '\n' + source.slice(renderStart, renderEnd) + '\n({ renderResult });',
-        { $, document, placeLocation: () => '부산 해운대구', placeCard: place => element(place.name), updateAccount() {},
+        { $, document, window: {}, placeLocation: () => '부산 해운대구', placeCard: place => element(place.name), updateAccount() {},
           catalog: { provinces: [] }, conditionFields: [], travelCharacters: {}, gameNames: { TAROT: '타로', DART: '다트' } });
     return { render: api.renderResult, $ };
 }

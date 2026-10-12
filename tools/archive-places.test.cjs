@@ -21,7 +21,7 @@ const get=selector=>{if(!controls.has(selector))controls.set(selector,element())
 get('#archive-sort').value='province';
 const row=(savedId,name,provinceName,provinceCode,regionName)=>({savedId,visitStatus:'WISH',snapshot:{candidates:[{placeId:savedId,name,provinceName,provinceCode,regionName}]}});
 const selection=new Set(['999','1']);
-const ui=vm.createContext({$:get,node:(tag,cls,text)=>element(text),placeCard:p=>p.name,user:{userId:1},renderArchiveHighlights(){},
+const ui=vm.createContext({window:{},$:get,node:(tag,cls,text)=>element(text),placeCard:p=>p.name,user:{userId:1},renderArchiveHighlights(){},
     savedItems:[row(1,'B','부산','26','해운대구'),row(2,'A','부산','26','수영구'),row(3,'C','서울','11','강남구')],archiveFilter:'all',archiveSelection:selection,archiveVisible:[],archivePage:0,archivePageKey:''});
 // Highlight rendering has its own test; exercise sorting, paging and selection together here.
 const renderStart=source.indexOf('    function renderArchive('),renderEnd=source.indexOf('    function selectArchiveHighlight(',renderStart);

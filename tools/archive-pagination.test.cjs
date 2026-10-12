@@ -8,7 +8,7 @@ class El{
 }
 const elements={},get=id=>elements[id]||(elements[id]=new El());get('#archive-sort').value='recent';
 const items=Array.from({length:20},(_,i)=>({savedId:i+1,visitStatus:'WISH',snapshot:{candidates:[{placeId:i+1,name:'장소'+i,provinceCode:'11',provinceName:'서울'}]}}));
-const context=vm.createContext({$:get,node:(tag,cls,text)=>new El(tag,text),renderArchiveHighlights(){},updateArchiveRoute(){},placeCard:p=>p,user:{userId:1},savedItems:items,archiveFilter:'all',archiveSelection:new Set(['1']),archivePage:0,archivePageKey:'',archiveVisible:[]});
+const context=vm.createContext({window:{},$:get,node:(tag,cls,text)=>new El(tag,text),renderArchiveHighlights(){},updateArchiveRoute(){},placeCard:p=>p,user:{userId:1},savedItems:items,archiveFilter:'all',archiveSelection:new Set(['1']),archivePage:0,archivePageKey:'',archiveVisible:[]});
 vm.runInContext(source.slice(source.indexOf('    function renderArchive()'),source.indexOf('    function selectArchiveHighlight(')),context);
 context.renderArchive();assert.equal(get('#archive-places').children.length,9);assert.equal(context.archiveVisible[0].savedId,1);
 get('#archive-pagination').children.find(n=>n.textContent==='다음 →').events.click();assert.equal(context.archivePage,1);assert.equal(context.archiveVisible[0].savedId,10);assert(context.archiveSelection.has('1'));assert(get('#archive-controls').scrolled);

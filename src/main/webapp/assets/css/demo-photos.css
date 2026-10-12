@@ -1,0 +1,4 @@
+.demo-photo-option{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;padding:7px 10px;border:1px solid #d6dfcb;border-radius:10px;background:#fffdf7;color:#617362;font-size:11px;white-space:nowrap;cursor:pointer}
+.demo-photo-option input{width:15px;height:15px;margin:0;accent-color:#34a580}.demo-photo-option:has(input:checked){background:#eef6df;color:#254737;border-color:#a7c38d}.demo-photo-option.is-floating{position:fixed;top:64px;right:20px;z-index:1000}
+@media(max-width:1100px){.topbar:has(.demo-photo-option){gap:14px}.demo-photo-option{font-size:10px;padding:6px}.shared-head-actions:has(.demo-photo-option){flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:760px){.demo-photo-option{position:fixed;right:12px;top:82px;z-index:1200;box-shadow:0 2px 10px #1c29241a}.shared-live .demo-photo-option{top:74px}}

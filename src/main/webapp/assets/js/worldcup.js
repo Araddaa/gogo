@@ -41,7 +41,7 @@ if (typeof window !== 'undefined') window.createGogoWorldcup = function (bridge)
     let snapshot = null, tournament = null, locked = false, timer = null;
     const savedWinners = new Map();
     const node = (tag, className, text) => { const el = document.createElement(tag); el.className = className; if (text != null) el.textContent = text; return el; };
-    const candidates = () => [...new Map((snapshot?.worldcupCandidates || snapshot?.candidates || []).filter(p => p && p.placeId != null).map(p => [String(p.placeId), p])).values()];
+    const candidates = () => [...new Map((snapshot?.worldcupCandidates || snapshot?.candidates || []).filter(p => p && p.placeId != null && (!window.GogoDemoPhotos?.enabled() || window.GogoDemoPhotos.hasPhoto(p))).map(p => [String(p.placeId), p])).values()];
     function resetLock() { clearTimeout(timer); locked = false; }
     function renderCard(place, winner = false) {
         const card = node(winner ? 'div' : 'button', 'worldcup-card' + (winner ? ' is-winner' : ''));
@@ -112,8 +112,8 @@ if (typeof window !== 'undefined') window.createGogoWorldcup = function (bridge)
         });
     });
     return {
-        setResult(value) {
-            if (value === snapshot) return;
+        setResult(value, force = false) {
+            if (value === snapshot && !force) return;
             snapshot = value; tournament = null; savedWinners.clear(); resetLock(); if (dialog.open) dialog.close();
             const available = candidates(), count = available.length;
             panel.hidden = count < 2;

@@ -25,3 +25,4 @@
         </c:otherwise>
     </c:choose>
 </header>
+<%@ include file="technical-ppt.jspf" %>

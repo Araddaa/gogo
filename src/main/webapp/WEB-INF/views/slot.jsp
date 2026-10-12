@@ -15,6 +15,7 @@
     <script src="${ctx}/assets/js/header.js?v=20261001-top-only" defer></script>
     <script src="${ctx}/assets/js/slot.js?v=20261007-slot-rail2" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
+    <%@ include file="partials/technical-ppt.jspf" %>
 </head>
 <body data-context="${ctx}">
 <a class="skip-link" href="#slot-main">본문으로 바로가기</a>

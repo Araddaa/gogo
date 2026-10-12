@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {chromium,request}=require('playwright');
 const base=process.env.GOGO_BASE_URL||'http://127.0.0.1:8080/gogo';
-const output=process.env.GOGO_WEB_VERIFY_OUTPUT||'docs/ai-audit/20261008-web-search-live';
+const output=process.env.GOGO_WEB_VERIFY_OUTPUT||'output/ai-audit/web-search-live';
 if(process.env.GOGO_WEB_SEARCH_LIVE!=='true')throw new Error('Set GOGO_WEB_SEARCH_LIVE=true to send live public searches.');
 fs.mkdirSync(output,{recursive:true});
 const report={checkedAt:new Date().toISOString(),base,readOnly:true,api:[],browser:[],failures:[],limitations:[

@@ -48,7 +48,7 @@ class MascotPlaceRecommendationsTest {
         assertEquals("NO_MATCHING_PLACES",helper.prepare(p,MascotSlmServiceTest.session(Map.of())).problem().fallbackReason());
     }
     @Test void aNewSearchForOnePlaceIsNotLimitedToThePreviousList()throws Exception{
-        // docs/ai-audit/20261007-review §6: "이번에는 서울로 바꿀게. 서울 박물관 한 곳만" failed inside the old Jeju list.
+        // Region-change regression: "이번에는 서울로 바꿀게. 서울 박물관 한 곳만" failed inside the old Jeju list.
         var session=MascotSlmServiceTest.session(Map.of("mascotLastPlaces",List.of(5L)));var p=plan("부산","FOOD","RESTAURANT");
         var fresh=catalog().prepare(p,session,"이번에는 바꿀게. 부산 음식점 한 곳만 추천해줘");
         assertTrue(fresh.candidates().stream().anyMatch(place->place.placeId()==4L));assertEquals(1,fresh.maxSelections());
@@ -146,6 +146,9 @@ class MascotPlaceRecommendationsTest {
         var lostQuery=plan("부산","FOOD","RESTAURANT");
         assertEquals("UNVERIFIED_FACT_GUIDANCE",catalog().prepare(lostQuery,MascotSlmServiceTest.session(Map.of()),"부산 우동 추천해줘").problem().fallbackReason());
         assertNull(catalog().prepare(lostQuery,MascotSlmServiceTest.session(Map.of()),"부산 음식점 추천해줘").problem());
+        // "뭐 먹지?"는 특정 메뉴가 아니라 먹을 곳 전반을 묻는 말이다.
+        for(String message:List.of("부산에서 뭐 먹지?","부산 뭘 먹을까","부산 가면 뭐 먹어야 해?"))
+            assertNull(catalog().prepare(lostQuery,MascotSlmServiceTest.session(Map.of()),message).problem(),message);
     }
     @Test void unselectedRegionsDoNotLetTheFirstProvinceCrowdOutOtherEligibleProvinces()throws Exception{
         List<Place> crowded=new ArrayList<>();

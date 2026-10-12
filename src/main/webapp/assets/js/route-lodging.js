@@ -24,6 +24,7 @@
     function tab(which) {
         dialog.querySelectorAll('[data-lodging-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.lodgingTab === which)));
         searchForm.hidden = which !== 'search';
+        version++;   // 이전 탭에서 아직 오고 있는 응답은 버린다
         results.replaceChildren();
         if (which === 'near') load(`lat=${encodeURIComponent(near.lat)}&lng=${encodeURIComponent(near.lng)}`, '근처 숙소를 찾는 중이에요…');
         else { status.textContent = '예약한 숙소 이름을 입력해주세요. 지역 이름을 같이 쓰면 더 잘 찾아요.'; query.focus(); }
@@ -79,7 +80,12 @@
     searchForm.addEventListener('submit', event => {
         event.preventDefault();
         const q = query.value.trim();
-        if (q.length < 2) { status.textContent = '숙소 이름을 두 글자 이상 입력해주세요.'; return; }
+        if (q.length < 2) {
+            version++;   // 이전 결과와 오고 있는 응답을 버려, 안내 아래에 예전 숙소가 남지 않게 한다
+            results.replaceChildren();
+            status.textContent = '숙소 이름을 두 글자 이상 입력해주세요.';
+            return;
+        }
         load(`q=${encodeURIComponent(q)}`, `'${q}' 숙소를 찾는 중이에요…`);
     });
 })();

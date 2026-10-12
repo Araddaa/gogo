@@ -86,7 +86,9 @@ final class MascotPlaceRecommendations {
         // A model may drop an unfamiliar menu entirely. Do not silently turn that request
         // into generic restaurants: only explicit general food requests may have no query.
         String foodRequest=message.replace(area,"").replaceFirst("^\\s*(?:에서|에|로|으로)\\s*","");
-        boolean generalFood=foodRequest.matches("(?s).*(?:^|\\s)(?:음식점|식당|맛집|레스토랑|먹을\\s*곳|뭐\\s*먹으러)(?:\\s|[을를만좀추알찾골로은는갈]|$).*");
+        boolean generalFood=foodRequest.matches("(?s).*(?:^|\\s)(?:음식점|식당|맛집|레스토랑|먹을\\s*곳|뭐\\s*먹으러)(?:\\s|[을를만좀추알찾골로은는갈]|$).*")
+            // "전주에서 뭐 먹지?", "뭘 먹을까": 특정 메뉴가 아니라 먹을 곳 전반을 묻는 말이다.
+            ||foodRequest.matches("(?s).*(?:뭐|뭘|무엇을)\\s*(?:먹지|먹을까|먹으면|먹어야).*");
         if(kind.equals("RESTAURANT")&&query.isEmpty()&&!message.isBlank()&&!more&&!one&&!generalFood)
             return problem("요청한 음식의 판매 여부를 확인할 메뉴 정보가 없어. 일반 음식점으로 바꾸어 추천하지 않고, 확인할 수 없다고 안내할게.","UNVERIFIED_FACT_GUIDANCE");
         if(!query.isEmpty()&&(kind.equals("RESTAURANT")||Set.of("초밥","비빔밥","국밥","막국수","삼겹살","파스타","피자","해산물","회").contains(query)))

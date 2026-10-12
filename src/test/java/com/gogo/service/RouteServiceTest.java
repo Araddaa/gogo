@@ -17,6 +17,21 @@ class RouteServiceTest {
         for(var day:route.getDays())assertTrue(day.getEnd().compareTo("18:00")<=0);
     }
 
+    @Test void dayWithLodgingEndsAtLodgingArrivalAndWarnsAfterSix(){
+        var input=snapshot("ONE_NIGHT","BALANCED","CAR");
+        input.add("routeLodgings",JsonParser.parseString("{\"1\":{\"contentId\":\"1\",\"name\":\"먼 숙소\",\"address\":\"강원\",\"tel\":\"\",\"lat\":37.20,\"lng\":128.50}}"));
+        // 관광지 사이는 5분, 숙소까지는 2시간 30분.
+        var route=routes.plan(input,null,(a,b,c,d,t)->new RouteService.Timing(c==37.20?60:1,c==37.20?150:5,"도로 실측"));
+        RouteDay first=route.getDays().get(0);
+        assertNotNull(first.getLodging());
+        assertEquals(first.getLodging().getArrive(),first.getEnd(),"숙소를 정한 날은 숙소 도착이 하루의 끝");
+        assertTrue(first.getEnd().compareTo(first.getStops().get(first.getStops().size()-1).getLeave())>0);
+        assertTrue(first.getEnd().compareTo("18:00")>0);
+        assertTrue(route.getNotes().stream().anyMatch(n->n.startsWith("1일차는 숙소 도착이 "+first.getEnd())),route.getNotes().toString());
+        assertNull(route.getDays().get(1).getLodging());
+        assertTrue(route.getNotes().stream().noneMatch(n->n.startsWith("2일차는 숙소 도착")));
+    }
+
     /** 강원 동해안 9곳 + 멀리 떨어진 춘천 1곳. 추천 순위는 일부러 남북으로 뒤섞었다. */
     private static JsonObject snapshot(String period, String style, String transport) {
         Object[][] places = {

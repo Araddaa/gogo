@@ -240,6 +240,21 @@ def conversation_guidance(message, history):
     return summarize(conditions(message,history))
 
 
+def place_seeking(message):
+    """장소(갈 곳·먹을 곳·코스)를 찾는 말투인지. 추천 경로로 갈지 애매할 때 의도 모델에 물어보는 기준이다."""
+    text=re.sub(r'\s+','',message)
+    return bool(re.search(r'(?:갈|가볼|놀|먹을|쉴|구경할|볼)(?:만한)?(?:곳|데)|여행지|관광지|명소|코스|맛집|식당|음식점|카페|놀거리|볼거리|먹거리|핫플'
+                          r'|뭐(?:먹|하고놀)|뭘먹|어디(?:가|갈|로|를|서|에서)',text))
+
+
+def invented_places(reply, message):
+    """장소를 찾는 질문에 일반 대화 모델이 확인되지 않은 장소 이름을 늘어놓았는지 (예: '구로구의 루시아나, 여주도의 라이브러리')."""
+    if not place_seeking(message):return False
+    named=re.search(r'[가-힣]{1,8}(?:시|군|구|도|동|읍|면)의\s*[가-힣A-Za-z]{2,}',reply)
+    listed=re.search(r'예를\s*들어|예컨대|등이\s*있|등을\s*(?:가|추천)|(?:곳|코스|맛집)(?:으)?로는',reply) and len(re.findall(r'[,·、]',reply))>=1
+    return bool(named or listed)
+
+
 def supportive_fallback(message):
     if encouragement_request(message):return '오늘도 정말 수고했어. 한 번의 결과가 네 노력의 가치를 지우지는 않아.'
     if listening_request(message):return '그런 일이 있었구나. 네 마음을 천천히 듣고 있을게.'
@@ -267,6 +282,8 @@ def describe(message, history):
 
 
 SPEAKER_RETRY='방금 답은 화자가 뒤바뀌었어. 너는 감감이고 친구에게 반말로 답해. 사용자 말을 그대로 따라 하거나 감감을 부르지 말고, 부탁하는 말투(~해줘) 대신 감감의 대답을 해.'
+GROUNDING_RETRY='확인된 자료가 없는 장소·가게·코스 이름을 지어내지 마. 특정 장소 이름 없이, 지역과 원하는 분위기를 말해 주면 확인된 여행지에서 골라 줄 수 있다고 짧게 답해.'
+PLACE_FALLBACK='실제 장소는 확인된 여행지 자료에서 골라 줄게. 지역과 원하는 분위기를 넣어서 "서울 실내 여행지 추천해줘"처럼 말해 줘!'
 FORMAT_RETRY='방금 답은 JSON처럼 보였어. 위의 조건 정리는 참고 자료일 뿐이야. 괄호나 따옴표 없이 자연스러운 한국어 반말 문장으로 답해.'
 _VOCATIVE=re.compile(r'(?:^|[\s,!.?~])감감(?:아|야|님)(?=[\s,!.?~]|$)|^\s*(?:안녕(?:하세요)?\s*[,!.~]*\s*)?감감\s*[!,.~]|안녕하세요')
 _COMPACT=re.compile(r'[\s.,!?~…·"\'“”‘’()\[\]-]+')
@@ -303,6 +320,8 @@ def reply_issue(reply, message, history=()):
         return 'support', '질문이나 행동 지시를 하지 말고 수고를 인정하는 짧은 응원만 해줘.'
     if listening_request(message) and (re.search(r'사과|오해|노력해|해야|네\s*탓|(?:내가|나의|내)\s*(?:말|얘기|이야기).{0,24}(?:들어|들었|듣)',reply) or not re.search(r'힘들|속상|그랬|그런|들어|듣|마음|괜찮',reply)):
         return 'support', '다른 사건을 만들어내거나 행동을 지시하지 말고 친구의 마음을 들어주는 짧은 한국어 답변을 해줘.'
+    if invented_places(reply, message):
+        return 'grounding', GROUNDING_RETRY
     issue = speaker_issue(reply, message, history)
     return (issue, SPEAKER_RETRY) if issue else None
 

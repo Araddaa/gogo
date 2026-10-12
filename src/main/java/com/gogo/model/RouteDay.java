@@ -47,7 +47,8 @@ public final class RouteDay {
     public String getKmText() { return Math.round(km) + "km"; }
     public String getMoveText() { return RouteDay.duration(moveMinutes); }
     public String getStart() { return departureOverride!=null?departureOverride:stops.get(0).isOvernightLeg() ? "10:00" : stops.get(0).getArrive(); }
-    public String getEnd() { return travelEnd!=null?travelEnd:stops.get(stops.size() - 1).getLeave(); }
+    /** 하루가 끝나는 시각. 숙소를 정한 날은 숙소 도착 시각이다 (이동 합계에 숙소까지 이동이 들어가므로 같이 맞춘다). */
+    public String getEnd() { return travelEnd!=null?travelEnd:lodging!=null?lodging.getArrive():stops.get(stops.size() - 1).getLeave(); }
     /** SVG polyline points (지도 좌표). */
     public String getPoints() {
         StringBuilder out = new StringBuilder();

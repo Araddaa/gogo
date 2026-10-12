@@ -1,6 +1,6 @@
 """Bounded, labelled answers for app facts and capabilities; no action execution."""
 import re
-from conversation_context import conditions, summarize, summary_request, recall_question, reset_intent
+from conversation_context import conditions, summarize, summary_request, recall_question, reset_intent, place_seeking
 from guidance import ui_guidance
 from question_scope import scope_guidance
 
@@ -184,7 +184,7 @@ def guide(message, history, state, previous):
     keys=TRAVEL_KEYS
     # A question ("…할 수 있어?", "어떻게 해?") asks for guidance; it is not a statement of trip conditions.
     question=re.search(r'[?？]|어떻게|할수있|수있어|방법|뭐야|어디서|되나|가능|조회|실행|말해줘|맞혀|써줘',text)
-    if (any(state.get(k)!=previous.get(k) for k in keys) or any(k in conditions(message,[]) for k in keys)) and not recommendation_request(message,history) and not question:
+    if (any(state.get(k)!=previous.get(k) for k in keys) or any(k in conditions(message,[]) for k in keys)) and not recommendation_request(message,history) and not possible_recommendation(message,history) and not question:
         if re.search(r'여행|가고싶|보고싶|갈거|갈게|갈래|안갈|안가|바꿀|바꿔|좋아|싫어|제외|빼|못먹|안먹|늘릴|줄일|취소|해제',text) and not re.search(r'추천|찾아|골라|알려|어디|갈곳|가볼곳|먹을곳',text):return summarize(state)
     return None
 
@@ -282,8 +282,22 @@ def recommendation_request(message, history):
     if scope_guidance(message):return False
     if recall_question(text) or summary_request(message):return False
     if re.search(r'추천(?:하지|말고|은말고)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있',text):return False
-    detailed=bool(re.search(r'초밥|비빔밥|박물관|미술관|음식점|카페|식당|숲|바다|여행지|맛집',text) and re.search(r'알려|찾|골라',text))
-    explicit=bool(re.search(r'추천|(?:갈|가볼|먹을|놀|쉴)곳.*(?:어디|알려|찾|좋|골라)|어디서.*(?:놀|먹)|뭐먹으러|어디(?:로|를)?(?:놀러)?(?:갈까|가지|가면좋|가볼까|놀러갈까)',text))
+    detailed=bool(re.search(r'초밥|비빔밥|박물관|미술관|음식점|카페|식당|숲|바다|여행지|관광지|명소|맛집|코스|데이트|놀거리|볼거리',text) and re.search(r'알려|찾|골라|짜줘|짜줄',text))
+    explicit=bool(re.search(r'추천|(?:갈|가볼|먹을|놀|쉴)곳.*(?:어디|알려|찾|좋|골라)|어디서.*(?:놀|먹)|뭐먹으러|어디(?:로|를)?(?:놀러)?(?:갈까|가지|가면좋|가볼까|놀러갈까)',text)
+        # "강릉 갈만한 곳 있어?", "가볼 데 없을까"
+        or re.search(r'(?:갈|가볼|놀|먹을|쉴|구경할)만한(?:곳|데).*(?:있|없|어디|좋|알려|\?)|(?:갈|가볼|놀|먹을)(?:곳|데)(?:좀)?(?:있|없)',text)
+        # "전주에서 뭐 먹지?", "부산 가서 뭐 하고 놀까"
+        or re.search(r'(?:뭐|뭘|무엇을)(?:먹지|먹을까|먹으면좋|먹어야|하고놀)',text)
+        # "경주 여행지 3곳만", "맛집 두 곳"
+        or re.search(r'(?:여행지|관광지|명소|맛집|식당|카페|장소|가볼곳|갈곳)(?:\d+|한|두|세|네|다섯)(?:곳|군데)',text))
     prior=any(row['role']=='assistant' and re.search(r'골라봤|추천한|추천지',row['content']) for row in history)
     follow=prior and bool(re.search(r'다른곳|다른장소|새로알려|(?:추천한|알려준|나온).*(?:빼|제외|말고)|중하나|한곳|하나만|바꿔|바꿀',text))
     return explicit or detailed or follow
+
+
+def possible_recommendation(message, history):
+    """정규식으로 확실하지 않지만 장소를 찾는 말투. 일반 대화 모델로 바로 보내지 않고 추천 의도 모델에 먼저 묻는다."""
+    text=re.sub(r'\s+','',message)
+    if scope_guidance(message) or recall_question(text) or summary_request(message):return False
+    if re.search(r'추천(?:하지|말고|은말고)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있|보관|타로|게임|로그인|후기|노트',text):return False
+    return place_seeking(message) and not recommendation_request(message,history)

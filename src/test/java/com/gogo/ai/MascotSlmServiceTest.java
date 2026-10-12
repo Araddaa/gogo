@@ -117,7 +117,7 @@ class MascotSlmServiceTest {
         assertThrows(ApiException.class,()->service.answer(body("가".repeat(241)),session(Map.of())));
     }
     @Test void askingWhetherOpeningHoursWereCheckedGetsADirectNo(){
-        // docs/ai-audit/20261007-review §10: "그곳이 내일 문을 여는지 확인했어?"
+        // Follow-up regression: "그곳이 내일 문을 여는지 확인했어?"
         var service=new MascotSlmService(()->ENABLED,(e,i,d)->{throw new AssertionError();});
         var answer=service.answer(body("그곳 운영시간 확인했어?"),session(Map.of()));
         assertEquals("UNVERIFIED_FACT_GUIDANCE",answer.fallbackReason());assertTrue(answer.reply().startsWith("아니, 확인하지 않았어."),answer.reply());

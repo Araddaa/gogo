@@ -137,6 +137,7 @@ public final class RouteService {
                 lodging = new RouteLodging(d + 1, lodge.contentId(), lodge.name(), lodge.address(), lodge.tel(), at.lat, at.lng, xy[0], xy[1],
                     time(clock + timing.minutes()), timing.km(), timing.minutes(), timing.source(), legUrl(previous, at, transit));
                 if (timing.km() > 30) notes.add((d + 1) + "일차 숙소(" + lodge.name() + ")가 마지막 방문지에서 약 " + Math.round(timing.km()) + "km 떨어져 있어요. 동선 근처 숙소도 살펴보세요.");
+                if (limitHours && (long) clock + timing.minutes() > DAY_END) notes.add((d + 1) + "일차는 숙소 도착이 " + time(clock + timing.minutes()) + "로 18시를 넘어요. 체크인 시간을 확인하거나 마지막 방문지를 줄여보세요.");
                 dayKm += timing.km(); dayMove += timing.minutes();
                 totalKm += timing.km(); totalMove += timing.minutes();
                 previous = at;

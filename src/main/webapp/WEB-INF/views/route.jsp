@@ -26,7 +26,7 @@
     <script src="${ctx}/assets/js/route-detail.js?v=20261007-menu" defer></script>
     <script src="${ctx}/assets/js/route-origin.js?v=20261001-permission" defer></script>
     <script src="${ctx}/assets/js/route-editor.js?v=20261002-selection" defer></script>
-    <script src="${ctx}/assets/js/route-lodging.js?v=1" data-context="${ctx}" defer></script>
+    <script src="${ctx}/assets/js/route-lodging.js?v=2" data-context="${ctx}" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>

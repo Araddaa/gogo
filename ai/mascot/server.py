@@ -10,10 +10,10 @@ import torch
 from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, StoppingCriteria, StoppingCriteriaList
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
-from verified_dialogue import guide, recommendation_request
+from verified_dialogue import guide, recommendation_request, possible_recommendation
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
-from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, normalize_typos, VERSION as CONTEXT_VERSION
+from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, normalize_typos, PLACE_FALLBACK, VERSION as CONTEXT_VERSION
 from recommendation import INTENT_SYSTEM, PLAN_SYSTEM, SELECT_SYSTEM, intent_input, parse_object, validate_plan, validate_selection, ground_plan, plan_input, selection_context, llama_complete, local_profile, post_backend, chat_lora, VERSION as RECOMMENDATION_VERSION
 
 SENTENCE_END = re.compile(r'[.!?。]+')
@@ -118,10 +118,11 @@ class Engine:
         response=guide(message,history,state,previous)
         if response:
             result=self.conversation_reply(response)
-        elif payload.get('task')=='understand' and not recommendation_request(message,history):
+        elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) and not possible_recommendation(message,history):
             result={'action':'CHAT','generationMode':'MODEL','modelVersion':self.chat_version}
         else:
-            enriched={**payload,'conversationState':state,'confirmedRequest':payload.get('task')=='understand'}
+            # 확실한 추천 요청만 의도 판별을 건너뛴다. 애매한 장소 질문("강릉 갈만한 곳 있어?")은 의도 모델이 CHAT/RECOMMEND를 정한다.
+            enriched={**payload,'conversationState':state,'confirmedRequest':payload.get('task')=='understand' and explicit}
             try:result=self._reply(enriched,False)
             except (ValueError, TimeoutError, OSError):
                 result=self.conversation_reply('지금 답변을 제대로 만들지 못했어. 질문을 조금 더 구체적으로 다시 말해 줄래?')
@@ -157,11 +158,13 @@ class Engine:
             # One regeneration with the matching reminder; a second failure is not shown as a model answer.
             messages[0]['content'] += '\n' + issue[1]
             reply = self.generate_chat(messages, 43)
-            if reply_issue(reply, message, history):
-                fallback=supportive_fallback(message)
+            again = reply_issue(reply, message, history)
+            if again:
+                # 장소를 지어낸 답이 반복되면 모델 답 대신 확인된 추천을 쓰는 방법을 안내한다.
+                fallback=PLACE_FALLBACK if again[0]=='grounding' else supportive_fallback(message)
                 if fallback:return self.conversation_reply(fallback)
                 raise ValueError('Reply in the wrong voice or format')
-            notes.append({'structured':'format-retry','language':'language-retry','support':'support-retry'}.get(issue[0],'speaker-retry'))
+            notes.append({'structured':'format-retry','language':'language-retry','support':'support-retry','grounding':'grounding-retry'}.get(issue[0],'speaker-retry'))
         aligned = align_listener_pronoun(reply, message)
         if aligned != reply:
             notes.append('listener-pronoun')

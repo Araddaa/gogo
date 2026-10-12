@@ -1,4 +1,4 @@
-"""Replays of docs/ai-audit/20261007-review: each turn carries conversationState like the Java service."""
+"""Conversation regressions: each turn carries conversationState like the Java service."""
 import unittest
 from unittest.mock import patch
 import test_runtime

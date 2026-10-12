@@ -86,20 +86,34 @@ public final class LodgingService {
         }
     }
 
-    /** 관광공사 응답(JSON)을 숙소 목록으로. 결과가 없으면 items가 빈 문자열로 오고, 한 건이면 배열이 아니라 객체로 온다. */
+    /**
+     * 관광공사 응답(JSON)을 숙소 목록으로. 결과가 없으면 items가 빈 문자열로 오고, 한 건이면 배열이 아니라 객체로 온다.
+     * 한도 초과 등 게이트웨이 오류는 response 없이 resultCode만 오기도 한다. 모양이 예상과 다르면 500 대신 Unavailable로 알린다.
+     */
     static List<Lodging> parse(String text) throws Unavailable {
-        JsonObject root;
         try {
-            if (text == null || !text.strip().startsWith("{")) throw new IllegalStateException();
-            root = JsonParser.parseString(text).getAsJsonObject().getAsJsonObject("response");
-        } catch (RuntimeException e) { throw new Unavailable("관광공사 숙소 정보를 읽지 못했어요. 잠시 후 다시 시도해주세요."); }
-        JsonObject header = root.getAsJsonObject("header");
-        if (header != null && header.has("resultCode") && !"0000".equals(header.get("resultCode").getAsString()))
-            throw new Unavailable("관광공사 숙소 정보를 지금 불러올 수 없어요 (" + header.get("resultCode").getAsString() + ").");
-        JsonObject body = root.getAsJsonObject("body");
-        if (body == null || !body.has("items") || !body.get("items").isJsonObject()) return List.of();
-        JsonElement list = body.getAsJsonObject("items").get("item");
-        if (list == null || list.isJsonNull()) return List.of();
+            if (text == null || !text.strip().startsWith("{")) throw new IllegalStateException("not JSON");
+            JsonObject top = JsonParser.parseString(text).getAsJsonObject();
+            JsonElement response = top.get("response");
+            if (response == null || !response.isJsonObject()) {
+                String code = string(top, "resultCode");
+                throw new Unavailable("관광공사 숙소 정보를 지금 불러올 수 없어요" + (code.isEmpty() ? "" : " (" + code + ")") + ". 잠시 후 다시 시도해주세요.");
+            }
+            JsonObject root = response.getAsJsonObject();
+            JsonObject header = object(root, "header");
+            String code = header == null ? "" : string(header, "resultCode");
+            if (!code.isEmpty() && !"0000".equals(code)) throw new Unavailable("관광공사 숙소 정보를 지금 불러올 수 없어요 (" + code + ").");
+            JsonObject body = object(root, "body");
+            JsonObject items = body == null ? null : object(body, "items");
+            JsonElement list = items == null ? null : items.get("item");
+            if (list == null || list.isJsonNull()) return List.of();
+            return lodgings(list);
+        } catch (RuntimeException e) {
+            throw new Unavailable("관광공사 숙소 정보를 읽지 못했어요. 잠시 후 다시 시도해주세요.");
+        }
+    }
+
+    private static List<Lodging> lodgings(JsonElement list) {
         List<JsonElement> rows = new ArrayList<>();
         if (list.isJsonArray()) for (JsonElement e : list.getAsJsonArray()) rows.add(e); else rows.add(list);
         List<Lodging> out = new ArrayList<>();
@@ -120,6 +134,12 @@ public final class LodgingService {
         return out;
     }
 
+    private static JsonObject object(JsonObject o, String key) {
+        return o.has(key) && o.get(key).isJsonObject() ? o.getAsJsonObject(key) : null;
+    }
+    private static String string(JsonObject o, String key) {
+        return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString().strip() : "";
+    }
     private static String text(JsonObject o, String key) {
         return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString().replaceAll("<[^>]*>", "").strip() : "";
     }

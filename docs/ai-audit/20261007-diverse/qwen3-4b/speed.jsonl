@@ -1,5 +1,0 @@
-{"name": "CPU 1.7B-Q8+v4", "requests": 8, "promptTokens": 510.5, "promptTokPerSec": 80.1, "genTokens": 30.5, "genTokPerSec": 12.4, "medianSeconds": 8.65, "maxSeconds": 13.47}
-{"name": "CPU 4B-Q4_K_M", "requests": 8, "promptTokens": 510.5, "promptTokPerSec": 60.0, "genTokens": 33.0, "genTokPerSec": 8.9, "medianSeconds": 12.97, "maxSeconds": 17.89}
-{"name": "GPU-Vulkan 4B-Q4_K_M", "requests": 8, "promptTokens": 510.5, "promptTokPerSec": 209.6, "genTokens": 40.0, "genTokPerSec": 36.4, "medianSeconds": 3.51, "maxSeconds": 5.7}
-{"name": "GPU-CUDA 4B-Q4_K_M", "requests": 8, "promptTokens": 510.5, "promptTokPerSec": 155.5, "genTokens": 45.5, "genTokPerSec": 42.8, "medianSeconds": 4.33, "maxSeconds": 20.35}
-{"name": "GPU-CUDA 4B-Q4_K_M (2nd)", "requests": 8, "promptTokens": 510.5, "promptTokPerSec": 155.6, "genTokens": 45.5, "genTokPerSec": 42.7, "medianSeconds": 4.33, "maxSeconds": 6.63}

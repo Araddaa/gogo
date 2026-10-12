@@ -6,7 +6,8 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 (async () => {
-  const root = path.resolve(process.argv[2] || 'docs/ai-audit/20261008-10000');
+  if (!process.argv[2]) throw new Error('Usage: node tools/verify-mascot-audit-viewer.cjs <historical-report-directory>');
+  const root = path.resolve(process.argv[2]);
   const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });

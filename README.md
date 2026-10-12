@@ -5,8 +5,8 @@
 - 전국 17개 시·도, 실제 관광지·음식점·카페 **31,343곳** (한국관광공사 TourAPI 등)
 - 회원가입·로그인, 비회원 세션, 추천 결과 보관과 방문 상태, 마이페이지
 - 실제 MySQL 연결, 서버에서 판정하는 게임, 보안 점검 반영
-- 여행 실패담·주의사항 공유 게시판 (`/travel-notes`): [기능·DB 적용·검증 안내](docs/travel-notes.md). 신규 스키마는 별도 승인 후 수동 적용합니다.
-- 관리자 콘솔 (`/admin`): 대시보드, 트래픽, 회원·신고 관리, 서버 모니터링, 기능 설정, 감사 로그. [자세한 안내](docs/admin-console.md)
+- 여행 실패담·주의사항 공유 게시판 (`/travel-notes`): [기능·DB 적용·검증 안내](docs/여행-팁.md). 신규 스키마는 별도 승인 후 수동 적용합니다.
+- 관리자 콘솔 (`/admin`): 대시보드, 트래픽, 회원·신고 관리, 서버 모니터링, 기능 설정, 감사 로그. [자세한 안내](docs/관리자-콘솔.md)
 
 ## 목차
 
@@ -249,7 +249,7 @@
 
 ## 데이터베이스
 
-처음 DB를 쓰는 요청에서 `src/main/resources/db/init.sql`(그리고 `reviews.sql`·`visits.sql`·`shared-trips.sql`)을 적용합니다(`Database.initialize()`). 기존 테이블은 지우거나 바꾸지 않고, **없는 테이블과 컬럼만 추가**합니다(보관함 방문 상태, 회원 활성 여부·탈퇴 시각 컬럼 등). `db/schema.sql`은 초기 설계용 DROP 구문이 있으므로 데이터가 있는 DB에 실행하지 마세요. 여행 팁 게시판 테이블은 자동으로 만들지 않습니다([안내](docs/travel-notes.md)).
+처음 DB를 쓰는 요청에서 `src/main/resources/db/init.sql`(그리고 `reviews.sql`·`visits.sql`·`shared-trips.sql`)을 적용합니다(`Database.initialize()`). 기존 테이블은 지우거나 바꾸지 않고, **없는 테이블과 컬럼만 추가**합니다(보관함 방문 상태, 회원 활성 여부·탈퇴 시각 컬럼 등). `db/schema.sql`은 초기 설계용 DROP 구문이 있으므로 데이터가 있는 DB에 실행하지 마세요. 여행 팁 게시판 테이블은 자동으로 만들지 않습니다([안내](docs/여행-팁.md)).
 
 | 테이블 | 내용 |
 |---|---|
@@ -284,13 +284,13 @@
 | `GOGO_BIND_HOST` | `run.bat` | 받을 주소. 기본 `127.0.0.1`, 같은 네트워크 공개는 `0.0.0.0` |
 | `GOGO_NO_PAUSE` | `run.bat` | 시작 실패 시 창 대기를 끔 |
 | `gogo.integration` | Maven 테스트(`-Dgogo.integration=true`) | 실행 중인 서버·DB가 필요한 Java 통합 테스트 켜기 |
-| `GOGO_MASCOT_WEB_SEARCH_ENABLED` (콘솔) | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/mascot-web-search.md) |
+| `GOGO_MASCOT_WEB_SEARCH_ENABLED` (콘솔) | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/감감-웹검색.md) |
 | `GOGO_DEV_DASHBOARD` | 서버 | `false`면 개발자 화면(`/dev`)을 끔. 기본은 켜짐이며 서버 PC에서 직접 접속할 때만 열림 |
 | `GOGO_VOLLEY_INTEGRATION`, `GOGO_VOLLEY_WS_URL` | `tools/volley-online.test.cjs` | 온라인 대전 통합 테스트 켜기와 대상 주소 |
 
 ## 관리자 콘솔
 
-관리자 계정(`APP_USER.USER_ROLE='ADMIN'`)으로 로그인하면 사이트 위쪽 메뉴에 **관리** 링크가 생기고, **http://localhost:8080/gogo/admin** 에서 서비스를 운영합니다. 자세한 내용은 [docs/admin-console.md](docs/admin-console.md)에 있습니다.
+관리자 계정(`APP_USER.USER_ROLE='ADMIN'`)으로 로그인하면 사이트 위쪽 메뉴에 **관리** 링크가 생기고, **http://localhost:8080/gogo/admin** 에서 서비스를 운영합니다. 자세한 내용은 [docs/관리자-콘솔.md](docs/관리자-콘솔.md)에 있습니다.
 
 | 화면 | 내용 |
 |---|---|
@@ -397,7 +397,7 @@ mvn clean package
 
 `target/`는 실행·빌드 시 생깁니다. `tmp/`(자료 수집 캐시, TourAPI `tmp/tourapi/`)와 `output/`(화면 검증·그림 적재 기록)은 서버 실행에 필요하지 않습니다.
 
-`tmp/`, `output/`, Python의 `__pycache__/`·`.pytest_cache/`는 필요할 때 삭제해도 됩니다. 화면 캡처와 가져오기 기록은 다음 검증·적재 실행에서 다시 생성합니다. `target/gogo.war`는 `mvn package`로 다시 만들 수 있습니다. 실행 중인 서버가 사용하는 `target/classes/`·`target/tmp/`와 AI 모델·가상환경은 유지하세요. 버전 관리 중인 `docs/`, `design/`, `artifacts/`는 설계·검증 기록입니다.
+`tmp/`, `output/`, Python의 `__pycache__/`·`.pytest_cache/`는 필요할 때 삭제해도 됩니다. 화면 캡처와 가져오기 기록은 다음 검증·적재 실행에서 다시 생성합니다. `target/gogo.war`는 `mvn package`로 다시 만들 수 있습니다. 실행 중인 서버가 사용하는 `target/classes/`·`target/tmp/`와 AI 모델·가상환경은 유지하세요. 현재 기능 안내와 미해결 문제는 `docs/`에서 관리합니다. 상세 검증 산출물은 `output/`에 보관합니다.
 
 ## 데이터 적재 배치와 도구
 
@@ -405,7 +405,7 @@ mvn clean package
 
 | 클래스 | 실행 | 내용 |
 |---|---|---|
-| `ImportTourApiPlaces` | `mvn -q compile exec:java -Dexec.mainClass=com.gogo.batch.ImportTourApiPlaces` (`--dry-run`, `--refresh`) | TourAPI 전국 적재. 테마 자동 매핑, 500m 안 중복 제외, 사라진 장소 비활성화. 자세한 내용은 `docs/TOURAPI_IMPORT.md` |
+| `ImportTourApiPlaces` | `mvn -q compile exec:java -Dexec.mainClass=com.gogo.batch.ImportTourApiPlaces` (`--dry-run`, `--refresh`) | TourAPI 전국 적재. 테마 자동 매핑, 500m 안 중복 제외, 사라진 장소 비활성화. 자세한 내용은 `docs/관광데이터-적재.md` |
 | `ImportNationalPlaces` | 〃 `-Dexec.mainClass=com.gogo.batch.ImportNationalPlaces` | `db/national-places.json`(전국관광지정보표준데이터 가공본) 적재 |
 | `ImportCuratedPlaces` | 〃 `-Dexec.mainClass=com.gogo.batch.ImportCuratedPlaces` | `db/curated-places.tsv`(부산 큐레이션) 적재, 기존 기록·수동 태그 보존 |
 
@@ -477,25 +477,16 @@ $env:GOGO_VOLLEY_INTEGRATION='true'; node --test tools/volley-online.test.cjs
 | `tools` | 데이터·지도·그림 도구와 Node 테스트 |
 | `config` | Jetty 개발 서버 설정(`/` → `/gogo/` 이동) |
 | `db` | 초기 설계 DDL·테마 시드(데이터가 있는 DB에 실행 금지) |
-| `docs` | 설계·기능·API 문서와 검증 기록 |
+| `docs` | 현재 기능·API·데이터 안내와 QA 요약 |
 
 ## 문서
 
-목차는 [`docs/README.md`](docs/README.md)에 있습니다.
+[문서 목차](docs/문서안내.md)에서 기능별 안내를 확인합니다.
 
 | 문서 | 내용 |
 |---|---|
-| [`docs/ai-audit/20261008-10000/README.md`](docs/ai-audit/20261008-10000/README.md) | 감감이 서로 다른 1만 질문의 실제 응답·수정 전후 비교·검증 범위 |
-| [`docs/admin-console.md`](docs/admin-console.md) | 관리자 콘솔: 권한, 화면, 작업, 기능 설정, 트래픽, DB 테이블 |
-| [`docs/JSP_IMPLEMENTATION.md`](docs/JSP_IMPLEMENTATION.md) | 실행 설정, API, 검증 범위 |
-| [`docs/GAME_ARCADE.md`](docs/GAME_ARCADE.md) | 게임 조작·상태·검증(다트, 룰렛, 스토리, 타로, 감귤 배구와 온라인·LAN 접속) |
-| [`docs/ROUTE_PLANNER.md`](docs/ROUTE_PLANNER.md) | 여행 루트 규칙과 상세 지도 |
-| [`docs/TOURAPI_IMPORT.md`](docs/TOURAPI_IMPORT.md) | TourAPI 적재 방법과 매핑 |
-| [`docs/NATIONWIDE_IMPLEMENTATION.md`](docs/NATIONWIDE_IMPLEMENTATION.md) | 첫 전국 713곳의 출처·전국 필터 |
-| [`docs/TAROT_ART.md`](docs/TAROT_ART.md) | 타로 카드 그림 제작 |
-| [`docs/ERROR_PAGES.md`](docs/ERROR_PAGES.md) | 오류 페이지 |
-| [`docs/API_SPEC.md`](docs/API_SPEC.md) | 초기 API 설계 |
-| [`docs/MYSQL_INTEGRATED_DESIGN_v3.2.md`](docs/MYSQL_INTEGRATED_DESIGN_v3.2.md) | MySQL 설계 v3.2 |
-| [`docs/FUNCTIONAL_DESIGN_BUSAN_SCOPE.md`](docs/FUNCTIONAL_DESIGN_BUSAN_SCOPE.md) | 기능설계서(부산 적용) |
-| [`docs/THEME_MAPPING_AND_TAGGING_MVP.md`](docs/THEME_MAPPING_AND_TAGGING_MVP.md) | 테마 태그 기준 (MBTI형 매핑은 여행 놀이 규칙이며 과학적 성격 진단이 아님) |
-| [`docs/IMPLEMENTATION_CHECKLIST.md`](docs/IMPLEMENTATION_CHECKLIST.md) | 구현 체크리스트 |
+| [데이터베이스](docs/데이터베이스.md) | 실제 스키마 소스와 마이그레이션 |
+| [게임 API](docs/게임-API.md) | 게임·추천·보관 API |
+| [관리자 콘솔](docs/관리자-콘솔.md) | 권한·작업·기능 설정·트래픽 |
+| [TourAPI 적재](docs/관광데이터-적재.md) | 관광지와 음식점 정보 적재 |
+| [QA](docs/테스트와-미해결-문제.md) | 테스트 실행·최근 결과·미해결 문제 |

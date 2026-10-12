@@ -1,4 +1,4 @@
-"""Replays of the 2026-10-07 diverse test (docs/ai-audit/20261007-diverse): site guidance, trip conditions and
+"""Diverse question regressions: site guidance, trip conditions and
 off-topic requests are answered from checked rules; recommendation requests reach the planner without the model's intent."""
 import unittest
 import test_review_20261007

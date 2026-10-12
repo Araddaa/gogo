@@ -1,6 +1,6 @@
 """Collect synthetic conversations through the real local Java API, without changing app data.
 
-Run: ai/.venv/Scripts/python.exe -B tools/collect-mascot-dialogues.py --output docs/ai-audit/20261006
+Run: ai/.venv/Scripts/python.exe -B tools/collect-mascot-dialogues.py --output output/ai-audit/new-run
 The JSONL log is append-only and resumable. Automated flags are review candidates, not quality scores.
 """
 import argparse

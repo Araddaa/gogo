@@ -51,6 +51,8 @@ public final class Database {
         properties.setProperty("socketTimeout", "15000");
         // 원격 DB에 수만 건을 적재할 때 addBatch를 여러 행 INSERT 한 번으로 묶어 보낸다 (일반 쿼리에는 영향 없음).
         properties.setProperty("rewriteBatchedStatements", "true");
+        // 원격 DB에서는 받는 양이 곧 대기 시간이다. 장소 목록(약 3만 곳)을 압축 없이 받으면 10초 넘게, 압축하면 1초 남짓 걸린다.
+        properties.setProperty("useCompression", "true");
         return DriverManager.getConnection(url, properties);
     }
 

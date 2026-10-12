@@ -253,4 +253,28 @@ class MascotSlmServiceTest {
         assertTrue(MascotSlmService.recommendationSpeakerIssue("아홉산숲은 자연 테마로 추천해줘",""));
         assertFalse(MascotSlmService.recommendationSpeakerIssue("해운대구 바다 테마 장소라 부산 바다를 찾는 너한테 맞아.","부산 바다 추천해줘"));
     }
+
+    /** 2026-10-12 answer-key evaluation: rules that fired on the wrong question. */
+    @Test void locationRuleSkipsTheUserAndFactQuestions(){
+        assertNull(MascotSlmService.locationSubject("지금 내가 어디 있는지 알아?"));
+        assertNull(MascotSlmService.locationSubject("대한민국의 수도는 어디야?"));
+        assertEquals("불국사",MascotSlmService.locationSubject("불국사는 어디에 있어?"));
+    }
+    @Test void usersOwnPetIsNotAVenuePolicyQuestion(){
+        assertFalse(MascotSlmService.factQuestion("우리 반려견 이름은 뭐였지?"));
+        assertTrue(MascotSlmService.factQuestion("이 카페 반려견 동반 가능해?"));
+        assertFalse(MascotSlmService.unverifiedClaim("반려견 이름이 두부구나, 기억할게!","우리 반려견 이름은 두부야. 이 대화에서 기억해줘."));
+        assertTrue(MascotSlmService.unverifiedClaim("두부랑 같이 가도 반려견 동반 가능해!","우리 반려견 이름은 두부야."));
+        assertTrue(MascotSlmService.unverifiedClaim("거기는 반려견 입장이 돼.","경주 여행 갈 거야"));
+        // The pet was introduced in an earlier user turn.
+        assertFalse(MascotSlmService.unverifiedClaim("반려견 이름은 이제 만두야.","두부가 아니라 만두였어. 지금 이름은 뭐야?\n우리 반려견 이름은 두부야."));
+        assertFalse(MascotSlmService.factQuestion("내 반려동물 종류와 정정한 이름을 함께 말해줘."));
+        assertFalse(MascotWebSearch.automatic("우리 반려견 이름은 뭐였지?"));
+    }
+    @Test void amountsFromTheUsersNumbersAreNotInventedPrices(){
+        assertFalse(MascotSlmService.inventedAmount("합계는 6000원이야.","3500원짜리와 2500원짜리를 하나씩 사면 합계는 얼마야?"));
+        assertFalse(MascotSlmService.inventedAmount("차이는 1,000원이야.","3500원과 2500원의 차이는?"));
+        assertFalse(MascotSlmService.inventedAmount("오늘은 맑아.","날씨 어때?"));
+        assertTrue(MascotSlmService.inventedAmount("입장료는 5000원이야.","경복궁 입장료 얼마야?"));
+    }
 }

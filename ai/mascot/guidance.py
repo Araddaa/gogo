@@ -9,6 +9,8 @@ def ui_guidance(message):
     if mascot and moving and '다트' not in text:
         if any(word in text for word in ['취소', 'Escape', 'escape', '이스케이프']):
             return '끌고 있는 동안 Escape를 누르면 원래 자리로 돌아가. 다시 옮기고 싶으면 내 몸을 잡아줘!'
+        if any(word in text for word in ['바뀌', '바꿔', '달라', '영향', '변해', '변하']):
+            return '나를 옮기면 화면에서 내 자리만 바뀌어. 게임 진행이나 추천 결과에는 영향을 주지 않아.'
         if any(word in text for word in ['쉬', '휴식']):
             return '쉬고 있을 때도 내 몸을 잡아 옮길 수 있어! 내려놓으면 새 자리에서 별 친구와 계속 쉴게.'
         if any(word in text for word in ['모바일', '손가락', '휴대폰', '터치']):

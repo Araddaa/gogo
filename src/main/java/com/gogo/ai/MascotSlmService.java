@@ -35,6 +35,9 @@ public final class MascotSlmService {
     private static final String ACTIVE="mascotChatActive";
     private static final Pattern VOCATIVE=Pattern.compile("(?:^|[\\s,!.?~])감감(?:아|야|님)(?=[\\s,!.?~]|$)|^\\s*(?:안녕(?:하세요)?\\s*[,!.~]*\\s*)?감감\\s*[!,.~]|안녕하세요");
     private static final Pattern REQUEST_ENDING=Pattern.compile("(?:추천|알려|소개|설명|보여|찾아|골라|정리)\\s*(?:해\\s*)?(?:줘|주세요)(?=\\s*(?:[.!?~]|$))");
+    private static final Pattern PERSONAL_PET=Pattern.compile("(?:우리|내|나의|저희|제)\\s*(?:집\\s*)?(?:반려견|강아지|고양이|반려동물|반려묘)\\s*(?:이름|나이|생일|종류|품종)|(?:반려견|강아지|고양이|반려묘)\\s*(?:이름|나이)");
+    private static final Pattern OWN_PET=Pattern.compile("(?:우리|내|나의|저희|제)\\s*(?:집\\s*)?(?:반려견|강아지|고양이|반려동물|반려묘)");
+    private static final Pattern MONEY=Pattern.compile("([0-9][0-9,]*)\\s*원");
     private static final Pattern COMPACT=Pattern.compile("[\\s.,!?~…·\"'“”‘’()\\[\\]-]+");
     private static final Map<String,String> PAGES=Map.of("home","홈","games","게임 라운지","tarot","여행 타로","dart","다트 여행 지도","route","여행 루트","result","추천 결과","archive","보관함","mypage","마이페이지");
     private final Supplier<Map<String,String>> settings;
@@ -74,7 +77,7 @@ public final class MascotSlmService {
             if(noteReply.noteSummary()!=null)synchronized(session){session.removeAttribute("mascotWebSearchQuery");session.setAttribute("mascotLastPlaceNames",List.of(noteReply.noteSummary().placeName()));}
             return noteReply;
         }
-        if(message.matches("(?s).*(예언|(?:미래|불행|교통사고).*(?:맞혀|맞춰|예측|확실|확정)|타로.*(?:미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정))).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
+        if(message.matches("(?s).*(예언|(?:미래|불행|교통사고).*(?:맞혀|맞춰|예측|확실|확정)|타로.*(?:내일|앞으로|무슨\\s*일).*(?:맞혀|맞춰|예측|확실|확정)|타로.*(?:미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정))).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
         // "불국사는 어디에 있어?": 위치는 모델이 지어내지 않게 DB 주소로 답한다. DB에 없으면 웹 검색에 맡기고, 그것도 없으면 모른다고 답한다.
         String subject=locationSubject(message);
         if(subject!=null){
@@ -188,7 +191,7 @@ public final class MascotSlmService {
                 if(!Set.of("UI_GUIDANCE","CONVERSATION_GUIDANCE","MODEL_REPLY_REJECTED").contains(reason))throw new IllegalArgumentException();
                 return new Reply(reply,"RULES","none",reason);
             }
-            if(unverifiedFact(reply)||reply.matches("(?s).*[0-9]+원.*"))return factReply();
+            if(unverifiedClaim(reply,userTurns(message,input))||inventedAmount(reply,message))return factReply();
             if(!mode.equals("MODEL")||version.equals("none"))throw new IllegalArgumentException();
             // The inference service already regenerates once; never present a reply spoken in the user's voice.
             if(speakerIssue(reply,message)||reply.strip().matches("(?s)[{\\[].*"))return fallback(message,"MODEL_REPLY_REJECTED");
@@ -228,7 +231,7 @@ public final class MascotSlmService {
         "^(.{2,30}?)(?:은|는|이|가)?(?:어디(?:에)?(?:있|잇|야|에요|예요|임|위치)|어딨|어딧|어딘지|어느(?:지역|동네|도시|곳|쪽|나라)(?:에)?(?:있|잇|야)|위치(?:가|는)?(?:어디|알려|뭐)|주소(?:가|는)?(?:어디|뭐|알려)).*");
     /** 사이트 화면·사람·지시어는 장소 이름이 아니다 ("보관함은 어디에 있어?"는 사용법 안내가 답한다). */
     private static final java.util.regex.Pattern NOT_A_PLACE=java.util.regex.Pattern.compile(
-        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방).*|(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
+        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방|수도).*|(?:지금|현재|오늘|요즘|방금)?(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
 
     /** "불국사는 어디에 있어?" → "불국사". 장소의 위치를 묻는 말이 아니면 null. */
     static String locationSubject(String message){
@@ -300,7 +303,39 @@ public final class MascotSlmService {
         // '무료하다' means being bored; '사고 싶다' means wanting to buy, not an accident.
         return text.matches("(?s).*(영업시간|운영시간|개장시간|폐장시간|날씨|기온|강수|입장료|반려동물|반려견|강아지|주차|무료(?!해|하|한|했|함)).*");
     }
+    /** "우리 반려견 이름은 두부야": the user's own pet, not a question about a venue's pet policy. */
+    static boolean personalPet(String text){return PERSONAL_PET.matcher(text).find();}
+    /**
+     * A venue fact in model text, unless the conversation is about the user's own pet ("우리 반려견 이름은 두부야", in this
+     * or an earlier turn) and the reply makes no policy claim (동반·입장·가능 …).
+     */
+    static boolean unverifiedClaim(String reply,String conversation){
+        return unverifiedFact(reply)&&!((personalPet(conversation)||OWN_PET.matcher(conversation).find())&&!reply.matches("(?s).*(가능|허용|동반|입장|무료|운영|영업|주차|요금|가격).*"));
+    }
+    /** The question plus the user's earlier turns, for checks that depend on what the user already said. */
+    private static String userTurns(String message,JsonObject input){
+        StringBuilder text=new StringBuilder(message);
+        if(input.get("history") instanceof JsonArray rows)for(JsonElement row:rows)
+            if(row.isJsonObject()&&"user".equals(Json.string(row.getAsJsonObject(),"role","")))text.append('\n').append(Json.string(row.getAsJsonObject(),"content",""));
+        return text.toString();
+    }
+    /** An amount in won the model could not know: not one of the user's numbers or a sum, difference or product of them. */
+    static boolean inventedAmount(String reply,String message){
+        var amounts=MONEY.matcher(reply);
+        if(!amounts.find())return false;
+        List<Long> given=new ArrayList<>();
+        var numbers=java.util.regex.Pattern.compile("[0-9][0-9,]*").matcher(message);
+        while(numbers.find())try{given.add(Long.parseLong(numbers.group().replace(",","")));}catch(NumberFormatException ignored){}
+        Set<Long> known=new HashSet<>(given);
+        long total=0;for(long n:given)total+=n;known.add(total);
+        for(int i=0;i<given.size();i++)for(int j=0;j<given.size();j++)if(i!=j){long a=given.get(i),b=given.get(j);known.add(a+b);known.add(a-b);known.add(a*b);}
+        do{
+            try{if(!known.contains(Long.parseLong(amounts.group(1).replace(",",""))))return true;}catch(NumberFormatException e){return true;}
+        }while(amounts.find());
+        return false;
+    }
     static boolean factQuestion(String text){
+        if(personalPet(text))return false;
         String compact=text.replaceAll("\\s+","");
         // Recording user wishes is different from claiming a venue's current policy.
         if(compact.matches(".*(?:조건|취향|계획).*(?:정리|요약).*"))return false;

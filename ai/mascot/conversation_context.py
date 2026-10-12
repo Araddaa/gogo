@@ -1,7 +1,7 @@
 """Tentative conditions from explicit user words; no assistant claims or stored identity."""
 import json
 import re
-from question_scope import scope_guidance
+from question_scope import scope_guidance, imagination
 
 VERSION='gamgam-user-context-v3'
 REGIONS=['서울','부산','대구','인천','광주','대전','울산','세종','제주','전주','강릉','춘천','수원','청주','경주','속초','여수','목포','포항','창원','천안','공주','안동','군산','순천','양양','태백','원주','경기도','강원도','충청북도','충청남도','전라북도','전라남도','경상북도','경상남도']
@@ -55,7 +55,7 @@ def checked_state(value):
 
 
 def recall_question(text):
-    return bool(re.search(r'내가.*(?:했(?:어|지)[?？]|말했)|어디였|뭐였|무엇이었|무슨.*있었다|기억해|내가.*(?:한|했던|말한|고른|뺀)(?:것|거)(?:은|는|이)?(?:뭐|무엇)',text))
+    return bool(re.search(r'(?:지금|현재|최종).{0,6}(?:여행)?(?:조건|지역|동행|기간|테마).{0,20}(?:다시)?(?:말해|알려)|내가.*(?:했(?:어|지)[?？]|말했)|어디였|뭐였|무엇이었|무슨.*있었다|기억해|내가.*(?:한|했던|말한|고른|뺀)(?:것|거)(?:은|는|이)?(?:뭐|무엇)',text))
 
 
 def reset_intent(message):
@@ -86,7 +86,7 @@ def conditions(message, history, initial=None):
     sentences=[part for part in re.split(r'(?<=[.!?。])\s+',message) if part.strip()] or [message]
     for text in [row['content'] for row in history if row.get('role')=='user']+sentences:
         compact=re.sub(r'\s+','',text)
-        if scope_guidance(text):continue
+        if scope_guidance(text) or imagination(compact):continue
         reset=reset_intent(text)
         if reset is not None:
             if reset:state={key:[] for key in STATE_LISTS}
@@ -100,10 +100,12 @@ def conditions(message, history, initial=None):
             name=match.group(1)
             if match.group(2)!='에서' and not re.match(r'\s*(?:여행|바꿀|바꾸|변경|갈|가고)',text[match.end():]):continue
             if name not in set(THEMES)|set(TRANSPORT)|NOT_PLACES:
+                changing=re.match(r'\s*(?:바꿀|바꾸|변경)',text[match.end():])
+                if changing and not re.search(r'여행|지역|목적지|떠나|놀러|가(?:자|고|볼|는|서)|갈',compact) and not (state.get('지역') and state['지역'] in compact):continue
                 locations.append((match.start(),name,re.sub(r'\s+','',text[match.end():])))
         for match in re.finditer('|'.join(re.escape(n) for n in sorted(set(REGIONS+[state.get('지역','')]+state.get('제외지역',[]))-{''},key=len,reverse=True)),compact):
             tail=compact[match.end():]
-            if REGION_CONTEXT.match(tail) or NEGATIVE.match(tail) or re.search(r'(?:지역|여행지)(?:은|는|을|를)?$',compact[:match.start()]):
+            if REGION_CONTEXT.match(tail) or NEGATIVE.match(tail) or re.search(r'(?:지역|여행지)(?:은|는|을|를)?$|(?:말고|대신(?:에)?)$',compact[:match.start()]):
                 locations.append((text.find(match.group()),match.group(),tail))
             elif re.search(r'(?<![가-힣])'+re.escape(match.group())+r'(?=\s)',text) and re.search(r'여행|조건|음식점|식당|맛집|카페|박물관|미술관|초밥|비빔밥|국밥|숲|바다|[1-9]\s?박|당일',text):
                 locations.append((text.find(match.group()),match.group(),tail))
@@ -243,7 +245,7 @@ def conversation_guidance(message, history):
 def place_seeking(message):
     """장소(갈 곳·먹을 곳·코스)를 찾는 말투인지. 추천 경로로 갈지 애매할 때 의도 모델에 물어보는 기준이다."""
     text=re.sub(r'\s+','',message)
-    return bool(re.search(r'(?:갈|가볼|놀|먹을|쉴|구경할|볼)(?:만한)?(?:곳|데)|여행지|관광지|명소|코스|맛집|식당|음식점|카페|놀거리|볼거리|먹거리|핫플'
+    return bool(re.search(r'(?:갈|가볼|놀|먹을|쉴|구경할|볼)(?:만한)?(?:곳|데)|여행지(?!역)|관광지|명소|코스|맛집|식당|음식점|카페|놀거리|볼거리|먹거리|핫플'
                           r'|뭐(?:먹|하고놀)|뭘먹|어디(?:가|갈|로|를|서|에서)',text))
 
 
@@ -264,9 +266,11 @@ def supportive_fallback(message):
 def describe(message, history):
     text=re.sub(r'\s+','',message)
     hints=[ROLE]
-    no_travel=any(word in text for word in ['여행말고','여행얘기말고','여행이야기말고','여행갈기분이아니','여행을권하지'])
+    no_travel=any(word in text for word in ['여행말고','여행얘기말고','여행이야기말고','여행갈기분이아니','여행을권하지','추천은하지말고','추천하지말고','추천은말고','추천말고'])
     if no_travel:
         hints.append('이번에는 여행을 권하거나 여행 이야기를 꺼내지 말고 사용자의 일상 이야기를 들어줘.')
+    if imagination(text):
+        hints.append('이번 질문은 재미있는 상상 질문이야. 현실 여부를 따지거나 되묻지 말고, 질문에 맞는 구체적인 상상 하나를 감감의 말로 짧게 답해.')
     if listening_request(message):
         hints.append('지금은 해결책이나 사과를 지시하지 말고 사용자가 말한 감정에 공감하며 들어줘. 사용자가 말하지 않은 다툼이나 오해를 만들어내지 마.')
     if '응원' in text and any(word in text for word in ['한마디','질문하지','하지말고']):

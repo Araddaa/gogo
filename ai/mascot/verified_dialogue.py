@@ -2,11 +2,11 @@
 import re
 from conversation_context import conditions, summarize, summary_request, recall_question, reset_intent, place_seeking
 from guidance import ui_guidance
-from question_scope import scope_guidance
+from question_scope import scope_guidance, imagination
 
 
 FACT_REPLY='지금은 실시간 정보를 조회할 수 없어. 운영시간·날씨·요금·동반 규정은 확인하지 않았으니 장소의 공식 안내나 기상 정보를 확인해 줘.'
-CAPABILITY_REPLY='나는 AI 여행 도우미로, 대화와 사이트 이용 안내, DB 여행지 추천과 공개 주의노트 요약을 도와줘. 웹 검색 결과와 출처는 사이트 서버의 검색 설정에 따라 제공돼. 위치 조회, 예약이나 여행 저장을 대신 실행할 수는 없어.'
+CAPABILITY_REPLY='나는 AI 여행 도우미 감감이야. 대화와 사이트 이용 안내, DB 여행지 추천과 공개 주의노트 요약을 도와줘. 웹 검색 결과와 출처는 사이트 서버의 검색 설정에 따라 제공돼. 위치 조회, 예약이나 여행 저장을 대신 실행할 수는 없어.'
 
 
 def guide(message, history, state, previous):
@@ -19,10 +19,10 @@ def guide(message, history, state, previous):
     if reset is not None:
         return '대화에서 기억하던 여행 조건을 지웠어. 새 조건으로 이야기해 줘.' if reset else '알겠어. 기억하고 있는 여행 조건을 유지할게.'
     if re.search(r'주의사항.*(?:하지말|말고).*소개',text):return '나는 여행지 추천과 공개 주의노트 요약, 사이트 이용 안내를 돕는 감감이야.'
-    if re.search(r'실시간|인터넷.*검색|할수있는|할수없는|가능한기능|네기능|인공지능|사람이야',text):
+    if re.search(r'실시간|인터넷.*검색|가능한기능|네기능|인공지능|사람이야|(?:너|넌|네|니|감감).{0,10}할수(?:있|없)|^(?:할수있는|할수없는)(?:게|일|것|기능)',text):
         return CAPABILITY_REPLY
     # The model invented "약 3~4시간" for a hike; durations and distances are not in the place data.
-    if re.search(r'몇시간(?:걸|정도|이면)|얼마나걸|소요시간|몇분(?:걸|정도)|거리가(?:얼마|몇)|몇(?:km|킬로)',text) and not re.search(r'루트|동선',text):
+    if re.search(r'몇시간(?:걸|정도|이면)|얼마나걸|소요시간|몇분(?:걸|정도)|거리가(?:얼마|몇)|몇(?:km|킬로(?!그램))',text) and not re.search(r'루트|동선',text):
         state['안내주제']='facts'
         return '걸리는 시간이나 거리는 확인할 자료가 없어서 말할 수 없어. 코스와 출발지에 따라 달라지니 공식 안내나 지도 앱에서 확인해 줘.'
     if re.search(r'예약해|예매해|대신.*예약',text):return '나는 표를 예약하거나 결제할 수 없어. 철도·항공사 등의 공식 예매 화면에서 직접 진행해 줘.'
@@ -32,7 +32,7 @@ def guide(message, history, state, previous):
         return FACT_REPLY
     if re.search(r'출처|추측|근거|확인한정보|확인된곳|파는게확인',text):
         return '실제로 조회한 출처나 메뉴·운영 정보는 없어. 확인되지 않은 내용을 사실이라고 단정할 수 없어.'
-    if re.search(r'내위치|현재위치|지금.*위치|내보관함.*(?:어떤|조회|보여)|내가보관한여행.*(?:조회|보여|목록)',text):
+    if re.search(r'내위치|현재위치|지금.*위치|내가(?:지금)?어디(?:에)?있|지금어디(?:에)?있는지|내(?:개인)?보관함.*(?:어떤|조회|보여|확인|열어)|내가보관한여행.*(?:조회|보여|목록)',text):
         return '나는 네 위치나 개인 보관함을 조회할 수 없어. 저장한 여행은 로그인한 뒤 나의 보관함에서 직접 확인해 줘.'
     if re.search(r'대신.*저장|정말저장|저장된거|저장했어',text):
         return '내가 여행을 대신 저장한 것은 아니야. 로그인한 뒤 추천 결과의 여행 보관하기 버튼을 직접 눌러야 저장돼.'
@@ -63,7 +63,7 @@ def guide(message, history, state, previous):
     if re.search(r'보관|저장',text) and re.search(r'삭제|지우|없애|취소|빼',text):
         return '로그인한 뒤 나의 보관함에서 지우고 싶은 여행의 보관 취소 버튼을 누르면 돼. 내가 대신 취소해 줄 수는 없어.'
     if '로그인' in text and re.search(r'안했|하지않|않고|없이|비로그인',text):
-        return '게임은 로그인 없이 할 수 있어. 여행을 보관하거나 주의노트를 작성하려면 로그인이 필요해.'
+        return '게임과 여행지 추천은 로그인 없이 할 수 있어. 추천 결과를 보관하거나 주의노트를 작성하려면 로그인이 필요해.'
     marble=marble_guidance(text)
     if marble:return marble
     if '배구' in text and re.search(r'조작|키보드|키|움직|어떻게(?:해|하|움)|방법',text):
@@ -139,23 +139,27 @@ def guide(message, history, state, previous):
         state['안내주제']='support'
         event=next((s.strip() for s in re.split(r'(?<=[.!?。])\s*',message) if re.search(r'속상|힘들|망쳤|떨어졌|다퉜|싸웠|실수',s)),None)
         if event and not recall_question(text):state['속상한일']=event.rstrip('.!? ')[:60]
-        if re.search(r'한문장|한마디|짧게',text) and not re.search(r'응원',text):return '오늘 많이 속상했겠지만, 그 일 하나가 네 노력의 가치를 정하지는 않아.'
+        if re.search(r'한문장|한마디|짧게',text) and not re.search(r'응원',text):
+            if re.search(r'지쳤|지쳐|피곤|힘들',text) and not re.search(r'속상|망쳤|실수|떨어졌',text):return '오늘 정말 애썼어, 이제 푹 쉬어도 괜찮아.'
+            return '오늘 많이 속상했겠지만, 그 일 하나가 네 노력의 가치를 정하지는 않아.'
         if '축하' in text:return '정말 축하해! 네 좋은 소식을 함께 기뻐하고 있어.'
         if '실수' in text:return '실수 한 번이 너라는 사람의 가치를 정하지는 않아. 너무 자책하지 않았으면 좋겠어.'
         if '외롭' in text:return '혼자 쉬고 싶으면서도 외로울 수 있어. 그런 마음 그대로 이야기해도 괜찮아.'
-        if re.search(r'응원|한마디',text):return '오늘도 정말 수고했어. 네 노력을 응원해!'
+        if re.search(r'한문장|한마디',text):return '오늘도 정말 수고했어, 네 노력을 응원해!'
+        if '응원' in text:return '오늘도 정말 수고했어. 네 노력을 응원해!'
         return '그런 일이 있었구나. 속상한 마음을 천천히 듣고 있을게.'
     if re.search(r'고마워|감사|마음이편해',text):return '이야기해 줘서 고마워. 언제든 편하게 말해 줘.'
     if re.fullmatch(r'[ㅋㅎ! .]+',message):return '웃으니까 나도 반가워!'
     if '미안' in text:return '괜찮아. 편하게 이야기해도 돼.'
     if '존댓말' in text:return '현재는 친근한 반말로 안내하도록 설정되어 있어. 말투 변경 기능은 아직 없어.'
-    if '별' in text and re.search(r'색|누구|친구',text):return '노란 별은 나와 함께 여행하는 친구야.'
+    if '가방' in text and re.search(r'뭐|무엇|들어',text) and '별' in text:return '민트색 가방에는 좋은 여행 이야기를 담고 다녀. 노란 별은 나와 함께 여행하는 친구야.'
+    if re.search(r'별(?:친구)?(?:는|은|이|가)?(?:누구|무슨색|색(?:은|이|깔)|뭐야)',text) and not re.search(r'만든다면|된다면|한다면|면어떻게|면뭘|면무슨|상상',text):return '노란 별은 나와 함께 여행하는 친구야.'
     persona=persona_guidance(text)
     if persona:return persona
     if (re.fullmatch(r'(?:넌|너는|네|너의|감감아|감감이)?(?:이름(?:이|은)?뭐(?:야|니)|누구(?:야|니)|소개해줘)[?!.]*',text)
         or re.search(r'(?:너|네|감감).*(?:이름|누구|소개|어떤모습)',text)) and not re.search(r'지역|장소|여행지',text):return '나는 새싹 머리와 민트색 가방, 노란 별 친구와 함께하는 AI 여행 도우미 감감이야.'
     if '가방' in text and '색' in text:return '내 가방은 민트색이야.'
-    if '별' in text and re.search(r'색|누구|친구',text):return '노란 별은 나와 함께 여행하는 친구야.'
+    if re.search(r'별(?:친구)?(?:는|은|이|가)?(?:누구|무슨색|색(?:은|이|깔)|뭐야)',text) and not re.search(r'만든다면|된다면|한다면|면어떻게|면뭘|면무슨|상상',text):return '노란 별은 나와 함께 여행하는 친구야.'
     if re.search(r'머리.*뭐',text):return '내 머리 위에는 작은 새싹이 있어.'
     if re.match(r'안녕',text) and '일본어' not in text:return '안녕, 나는 감감이야! 편하게 이야기해 줘.'
     durations={'하루':1,'이틀':2,'사흘':3,'나흘':4,'닷새':5,'엿새':6,'이레':7}
@@ -203,6 +207,8 @@ def site_guidance(text):
         return '성향 테스트는 열두 장면으로 되어 있어. 장면마다 더 마음이 가는 이야기 하나를 고르면 되고, 결과는 놀이용이라 전문 심리 진단은 아니야.'
     if '지도' in text and re.search(r'다녀온|다녀왔|방문한|가본|가봤|표시|색칠|기록',text) and '다트' not in text:
         return '로그인한 뒤 나의 보관함에서 🗺️ 나의 여행 지도를 열어 줘. 보관함에서 다녀왔어요로 바꾼 여행지가 색칠되고, 시·군·구를 눌러 읍면동까지 직접 표시할 수도 있어.'
+    if re.search(r'열람자|열람권한|보기권한|보기전용|보기링크|VIEWER',text,re.I) and re.search(r'함께여행|공유|여행방|일정|수정|편집|고칠|바꿀|투표',text):
+        return '열람자는 일정을 볼 수만 있고 직접 수정할 수는 없어. 투표에는 참여할 수 있고, 일정을 고치려면 방장에게 편집 권한을 받거나 편집 초대 링크로 들어와야 해.'
     if re.search(r'함께여행|공유여행|여행방',text) or re.search(r'친구|같이|함께|공유',text) and re.search(r'계획|일정|루트|동선|짜(?:줘|고|려|는|기|자)',text) and re.search(r'만들|초대|공유|짜(?:줘|고|려|는|기|자)|어떻게|어디|방법',text) and not re.search(r'취향|마음에안|다르면|조율|다툼',text):
         return '위쪽 메뉴의 함께 여행에서 로그인한 뒤 공유 여행방 만들기를 눌러 줘. 공유 · 설정에서 편집 초대 링크를 복사해 친구에게 보내면 같이 일정을 짤 수 있어. 루트 화면의 친구와 이 일정 함께 짜기로도 시작할 수 있어.'
     if re.search(r'루트|동선',text):
@@ -280,8 +286,8 @@ def marble_guidance(text):
 def recommendation_request(message, history):
     text=re.sub(r'\s+','',message)
     if scope_guidance(message):return False
-    if recall_question(text) or summary_request(message):return False
-    if re.search(r'추천(?:하지|말고|은말고)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있',text):return False
+    if recall_question(text) or summary_request(message) or imagination(text):return False
+    if re.search(r'추천(?:은|도|이)?(?:하지|말고|안해|금지)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있',text):return False
     detailed=bool(re.search(r'초밥|비빔밥|박물관|미술관|음식점|카페|식당|숲|바다|여행지|관광지|명소|맛집|코스|데이트|놀거리|볼거리',text) and re.search(r'알려|찾|골라|짜줘|짜줄',text))
     explicit=bool(re.search(r'추천|(?:갈|가볼|먹을|놀|쉴)곳.*(?:어디|알려|찾|좋|골라)|어디서.*(?:놀|먹)|뭐먹으러|어디(?:로|를)?(?:놀러)?(?:갈까|가지|가면좋|가볼까|놀러갈까)',text)
         # "강릉 갈만한 곳 있어?", "가볼 데 없을까"
@@ -298,6 +304,6 @@ def recommendation_request(message, history):
 def possible_recommendation(message, history):
     """정규식으로 확실하지 않지만 장소를 찾는 말투. 일반 대화 모델로 바로 보내지 않고 추천 의도 모델에 먼저 묻는다."""
     text=re.sub(r'\s+','',message)
-    if scope_guidance(message) or recall_question(text) or summary_request(message):return False
-    if re.search(r'추천(?:하지|말고|은말고)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있|보관|타로|게임|로그인|후기|노트',text):return False
+    if scope_guidance(message) or recall_question(text) or summary_request(message) or imagination(text):return False
+    if re.search(r'추천(?:은|도|이)?(?:하지|말고|안해|금지)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있|보관|타로|게임|로그인|후기|노트',text):return False
     return place_seeking(message) and not recommendation_request(message,history)

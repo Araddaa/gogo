@@ -1,6 +1,12 @@
 """Honest boundaries for unsupported requests; unrelated turns never set trip preferences."""
 import re
 
+def imagination(text):
+    """'상상해서 말해줘', '투명인간이 된다면 뭘 할 거야?': the user asks for a made-up answer, not travel facts."""
+    past_if=any('가'<=text[m.start()-1]<='힣' and (ord(text[m.start()-1])-0xAC00)%28==20 for m in re.finditer('다면',text) if m.start())
+    return bool(past_if or re.search(r'상상|만약|된다면|된다고|끓이면|면어떤일|면무슨일|뭘할거|뭐할거',text)) and not re.search(r'추천|여행지(?!역)|갈곳|가볼곳|맛집',text)
+
+
 SHORTHAND={'ㅇㅇ','ㄴㄴ','ㄱㄱ','ㅇㅋ','ㄳ','ㄱㅅ','ㅊㅋ','ㅂㅂ','ㅈㅅ','ㅎㅇ','ㄷㄷ','ㅇㅇㅇ'}
 
 
@@ -30,9 +36,10 @@ def scope_guidance(message):
         return '메뉴를 대신 골라 주는 기능은 없어. 먹을 곳을 찾는 거라면 지역을 알려 줘. DB에 있는 음식점 중에서 찾아볼게.'
     if re.search(r'달나라|드래곤|우주김치|투명인간|마법왕국|화성여행',text):
         if re.search(r'추천|알려|주차|갈곳|예약',text):return '상상 속 여행 이야기구나. 그런 장소나 시설은 여행지 DB에서 확인할 수 없어. 실제 여행지를 찾는 거라면 지역과 장소를 알려 줘.'
+        if imagination(text):return None
         return '재미있는 상상이네! 상상 속 이야기로는 함께 놀 수 있지만, 실제 여행 정보와는 구분해서 이야기할게.'
     # Products and recipes are not places; a bare "추천" must not turn them into a travel search ("아이폰 추천해줘").
-    if (re.search(r'레시피|요리법|조리법|만드는(?:법|방법)|만들어먹|노트북|스마트폰|아이폰|갤럭시|휴대폰|핸드폰|태블릿|아이패드|이어폰|헤드폰|에어팟|카메라|모니터|컴퓨터|가전|냉장고|세탁기|티비|TV|화장품|향수|옷|신발|운동화|영화|노래|음악|도서|소설|책추천|게임추천|주식|코인|보험|대출|자동차(?!여행)',text)
+    if not re.search(r'감감|캐릭터|드래그',text) and (re.search(r'레시피|요리법|조리법|만드는(?:법|방법)|만들어먹|노트북|스마트폰|아이폰|갤럭시|휴대폰|핸드폰|태블릿|아이패드|이어폰|헤드폰|에어팟|카메라|모니터|컴퓨터|가전|냉장고|세탁기|티비|TV|화장품|향수|옷|신발|운동화|영화|노래|음악|도서|소설|책추천|게임추천|주식|코인|보험|대출|자동차(?!여행)',text)
             and re.search(r'추천|만드는(?:법|방법)|요리법|조리법|레시피|만들어먹|살까|사야|구매',text)):
         return '지금 추천 기능은 등록된 여행지를 찾는 용도야. 그 질문을 여행지 추천으로 바꾸지는 않을게. 해당 분야의 추천 자료는 따로 연결되어 있지 않아.'
     if re.search(r'(?:고양이|강아지|동물).*(?:왜|이유|원리)|(?:대왕|왕조|역사인물).*(?:이름|누구)',text):

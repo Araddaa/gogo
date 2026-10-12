@@ -42,7 +42,7 @@ public final class MascotWebSearch {
     }
     static boolean explicit(String message){return !capabilityQuestion(message)&&!DECLINED.matcher(message.replaceAll("\\s+","")).find()&&EXPLICIT.matcher(message).find();}
     static boolean automatic(String message){
-        if(DECLINED.matcher(message.replaceAll("\\s+","")).find()||UI.matcher(message).find()||message.matches("(?s).*(주의노트|추천|조건|달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return false;
+        if(MascotSlmService.personalPet(message)||DECLINED.matcher(message.replaceAll("\\s+","")).find()||UI.matcher(message).find()||message.matches("(?s).*(주의노트|추천|조건|달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return false;
         return FACT.matcher(message).find()&&message.matches("(?s).*(알려|어때|어떻|정보|확인|가능|돼|되나|얼마|몇|언제|괜찮|[?]).*")||LOOKUP.matcher(message).find()&&message.matches("(?s).*(어디|주소|정보|알려|위치).*");
     }
     MascotSlmService.Reply direct(String message,HttpSession session,Map<String,String> config){

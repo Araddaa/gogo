@@ -35,8 +35,8 @@
         bounds.extend([data.origin.lat,data.origin.lng]);
     }
 
-    for (const day of data.days) {
-        for (const leg of day.legs) {
+    function drawLegs(days) {
+        for (const day of days) for (const leg of day.legs) {
             const tip = label => `${leg.overnight ? '다음 날 아침 · ' : ''}${label}`;
             if (leg.road) {
                 L.polyline(leg.road.coords, { color: day.color, weight: 5, opacity: .9, dashArray: leg.overnight ? '8 8' : null })
@@ -49,6 +49,9 @@
                 leg.foot.coords.forEach(c => bounds.extend(c));
             }
         }
+    }
+    drawLegs(data.days);
+    for (const day of data.days) {
         for (const stop of day.stops) {
             const icon = L.divIcon({ className: 'rt-pin', html: `<span style="background:${day.color}">${stop.order}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
             const marker = L.marker([stop.lat, stop.lng], { icon, title: stop.name, riseOnHover: true })
@@ -75,6 +78,31 @@
     }
     document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => show(b.dataset.layer)));
     show(document.querySelector('[data-layer][aria-pressed="true"]')?.dataset.layer || 'road');
+
+    // 길찾기 서버를 쉬는 동안 그려진 페이지면, 30초마다 같은 페이지를 다시 받아 도로 경로가 생기면 지도만 바꾼다.
+    // 새로고침하지 않으므로 보고 있던 위치와 편집 중인 내용이 그대로 남는다. 5분(10번) 뒤에는 멈춘다.
+    const status = document.getElementById('rt-route-status');
+    if (status?.dataset?.routingRetry) {
+        let tries = 0;
+        const retry = async () => {
+            if (++tries > 10) return;
+            if (document.hidden) { window.setTimeout(retry, 30000); return; }
+            try {
+                const html = await fetch(location.href, { credentials: 'same-origin' }).then(r => r.ok ? r.text() : '');
+                const json = html.match(/<script type="application\/json" id="rt-map-data">([\s\S]*?)<\/script>/)?.[1];
+                const fresh = json && JSON.parse(json);
+                const legs = fresh?.days?.flatMap(day => day.legs) || [];
+                if (legs.some(leg => leg.road)) {
+                    road.clearLayers(); foot.clearLayers(); drawLegs(fresh.days);
+                    status.textContent = `도로 ${legs.filter(l => l.road).length}구간 · 보행 ${legs.filter(l => l.foot).length}구간. 조회된 경로만 지도에 표시해요.`;
+                    delete status.dataset.routingRetry;
+                    return;
+                }
+            } catch { /* 다음 차례에 다시 */ }
+            window.setTimeout(retry, 30000);
+        };
+        window.setTimeout(retry, 30000);
+    }
 
     // 일정표의 번호를 누르면 지도에서 그 장소로 이동한다.
     document.querySelectorAll('[data-focus]').forEach(button => button.addEventListener('click', () => {

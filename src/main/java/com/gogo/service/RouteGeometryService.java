@@ -49,9 +49,10 @@ public final class RouteGeometryService {
 
     /** 한 페이지를 그리려고 기다리는 최대 시간. 늦은 구간은 이번엔 직선으로 그리고, 다 받으면 캐시돼 다음에 쓰인다. */
     private static final long PAGE_WAIT_MILLIS = 6000;
-    /** 공개 서버가 멈췄을 때 페이지마다 기다리지 않도록: 연속 3번 실패하면 5분 동안 요청하지 않는다. */
+    /** 공개 서버가 멈췄을 때 페이지마다 기다리지 않도록: 연속 3번 실패하면 1분 동안 요청하지 않는다.
+     *  길게 쉬면 서버가 금방 살아나도 그동안 지도가 비므로 짧게 둔다. 화면(route-map.js)도 그동안 다시 확인한다. */
     private static final int TRIP_AFTER = 3;
-    private static final long PAUSE_MILLIS = Duration.ofMinutes(5).toMillis();
+    private static final long PAUSE_MILLIS = Duration.ofMinutes(1).toMillis();
     private static final Map<Profile,java.util.concurrent.atomic.AtomicInteger> FAILURES = new ConcurrentHashMap<>();
     private static final Map<Profile,Long> PAUSED_UNTIL = new ConcurrentHashMap<>();
 

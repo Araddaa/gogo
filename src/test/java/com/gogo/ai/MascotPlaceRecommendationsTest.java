@@ -138,6 +138,101 @@ class MascotPlaceRecommendationsTest {
         var prepared=catalog().prepare(plan("전주","NATURE","PLACE"),MascotSlmServiceTest.session(stored));assertEquals("NO_MATCHING_PLACES",prepared.problem().fallbackReason());assertEquals(before,stored);
         var p=plan("부산","","PLACE");p.add("excludedThemes",JsonParser.parseString("[\"FOOD\"]"));prepared=catalog().prepare(p,MascotSlmServiceTest.session(Map.of()));assertEquals(List.of(6L),prepared.candidates().stream().map(Place::placeId).toList());
     }
+    /** 위치 질문은 모델이 지어내지 않게 DB 주소로 답하고, DB에 없으면 모른다고 답한다 (모델을 부르지 않는다). */
+    @Test void locationQuestionsAreAnsweredFromTheCatalogNotTheModel(){
+        var places=new ArrayList<>(PLACES);
+        places.add(place(20,"경북","경북","47","불국사","경상북도 경주시 불국로 385","12","CULTURE"));
+        places.add(place(21,"경북","경북","47","[백년가게] 월성 매운탕","경상북도 포항시 남구 오천읍","39","FOOD"));
+        var service=new MascotSlmService(()->Map.of("GOGO_MASCOT_SLM_ENABLED","true"),(e,input,d)->{throw new AssertionError("location must not reach the model");},new MascotPlaceRecommendations(()->places));
+        var found=service.answer(MascotSlmServiceTest.body("불국사는 어디에 있어?"),MascotSlmServiceTest.session(Map.of()));
+        assertEquals("불국사는 경상북도 경주시 불국로 385에 있어. 여행지 자료(한국관광공사 등)에 등록된 주소야.",found.reply());
+        assertEquals("PLACE_LOCATION",found.fallbackReason());
+        assertTrue(service.answer(MascotSlmServiceTest.body("월성 매운탕 위치 알려줘"),MascotSlmServiceTest.session(Map.of())).reply().contains("포항시"));
+        var unknown=service.answer(MascotSlmServiceTest.body("동의대학교는 어디에 있어?"),MascotSlmServiceTest.session(Map.of()));
+        assertEquals("UNVERIFIED_FACT_GUIDANCE",unknown.fallbackReason());
+        assertTrue(unknown.reply().startsWith("동의대학교의 위치는 내가 가진 여행지 자료에서 확인되지 않아"),unknown.reply());
+        assertFalse(unknown.reply().contains("성남"));
+        assertTrue(unknown.reply().contains("'동의대학교'를 검색"),unknown.reply());
+        // 같은 이름이 여러 곳이면 모두 알려 주고, "(서울)"처럼 구분 표시가 붙은 곳과 이름이 이어지는 식당은 뒤로 둔다.
+        var many=new ArrayList<>(PLACES);
+        many.add(place(30,"서울","서울","11","불국사(서울)","서울특별시 강남구","12","CULTURE"));
+        many.add(place(31,"경북","경북","47","경주 불국사 [유네스코 세계유산]","경상북도 경주시 불국로 385","12","CULTURE"));
+        many.add(place(32,"경북","경북","47","불국사밀면","경상북도 경주시","39","FOOD"));
+        var ambiguous=new MascotSlmService(()->Map.of("GOGO_MASCOT_SLM_ENABLED","true"),(e,input,d)->{throw new AssertionError();},new MascotPlaceRecommendations(()->many))
+            .answer(MascotSlmServiceTest.body("불국사는 어디에 있어?"),MascotSlmServiceTest.session(Map.of())).reply();
+        assertTrue(ambiguous.indexOf("경주시 불국로")<ambiguous.indexOf("강남구"),ambiguous);
+        assertFalse(ambiguous.contains("밀면"),ambiguous);
+    }
+    /** 별칭(place-aliases.tsv)과 흔한 접미어 차이로도 DB 여행지를 찾고, 등록된 이름을 함께 알려 준다. */
+    @Test void locationQuestionsFindAliasesAndSuffixVariants(){
+        var places=new ArrayList<>(PLACES);
+        places.add(place(40,"서울","서울","11","남산서울타워","서울특별시 용산구 남산공원길 105","12","CITY"));
+        places.add(place(41,"강원","강원","51","경포해수욕장","강원특별자치도 강릉시 창해로 514","12","SEA"));
+        places.add(place(42,"부산","부산","26","자갈치시장","부산광역시 중구 자갈치해안로 52","38","CITY"));
+        places.add(place(43,"경북","경북","47","경주 동궁과 월지","경상북도 경주시 원화로 102","12","CULTURE"));
+        places.add(place(44,"서울","서울","11","동대문디자인플라자(DDP)","서울특별시 중구 을지로 281","14","CULTURE"));
+        places.add(place(45,"경기","경기","41","수원 화성 [유네스코 세계유산]","경기도 수원시 팔달구 정조로 825","12","CULTURE"));
+        var service=new MascotSlmService(()->Map.of("GOGO_MASCOT_SLM_ENABLED","true"),(e,input,d)->{throw new AssertionError("location must not reach the model");},new MascotPlaceRecommendations(()->places));
+        java.util.function.Function<String,String> ask=q->service.answer(MascotSlmServiceTest.body(q),MascotSlmServiceTest.session(Map.of())).reply();
+        assertEquals("남산타워는 여행지 자료에 '남산서울타워'로 등록돼 있어. 서울특별시 용산구 남산공원길 105에 있어.",ask.apply("남산타워는 어디에 있어?"));
+        assertEquals("안압지는 여행지 자료에 '경주 동궁과 월지'로 등록돼 있어. 경상북도 경주시 원화로 102에 있어.",ask.apply("안압지 어디야?"));
+        assertEquals("DDP는 여행지 자료에 '동대문디자인플라자(DDP)'로 등록돼 있어. 서울특별시 중구 을지로 281에 있어.",ask.apply("DDP 위치 알려줘"));
+        assertEquals("수원 화성 [유네스코 세계유산]은 경기도 수원시 팔달구 정조로 825에 있어. 여행지 자료(한국관광공사 등)에 등록된 주소야.",ask.apply("수원화성은 어디에 있어?"));
+        assertTrue(ask.apply("경포해변 어디에 있어?").contains("'경포해수욕장'으로 등록돼 있어. 강원특별자치도 강릉시"));
+        {String r=ask.apply("자갈치는 어디에 있어?");assertTrue(r.startsWith("자갈치시장은 부산광역시 중구 자갈치해안로 52에 있어."),r);}
+        assertTrue(ask.apply("서울타워 어디야").contains("남산서울타워"));
+    }
+    /** 오타는 자모 단위로 비슷한 이름을 찾고, 추측이라는 걸 먼저 말한다. 비슷한 곳이 없으면 여전히 모른다고 답한다. */
+    @Test void locationQuestionsToleratesTypos(){
+        var places=new ArrayList<>(PLACES);
+        places.add(place(50,"경북","경북","47","경주 불국사 [유네스코 세계유산]","경상북도 경주시 불국로 385","12","CULTURE"));
+        places.add(place(51,"서울","서울","11","남산서울타워","서울특별시 용산구 남산공원길 105","12","CITY"));
+        places.add(place(52,"부산","부산","26","해운대해수욕장","부산광역시 해운대구 해운대해변로 264","12","SEA"));
+        var service=new MascotSlmService(()->Map.of("GOGO_MASCOT_SLM_ENABLED","true"),(e,input,d)->{throw new AssertionError("location must not reach the model");},new MascotPlaceRecommendations(()->places));
+        java.util.function.Function<String,String> ask=q->service.answer(MascotSlmServiceTest.body(q),MascotSlmServiceTest.session(Map.of())).reply();
+        assertEquals("혹시 '경주 불국사 [유네스코 세계유산]' 말이야? 경상북도 경주시 불국로 385에 있어. 이름이 조금 달라서 비슷한 곳을 찾았으니 맞는지 확인해 줘.",ask.apply("불극사는 어디에 있어?"));
+        assertTrue(ask.apply("남선타워 어딨어?").startsWith("혹시 '남산서울타워' 말이야? 서울특별시 용산구"),"별칭의 오타");
+        assertTrue(ask.apply("해운데해수욕장 어디 잇어?").startsWith("혹시 '해운대해수욕장' 말이야?"),"이름과 질문의 오타");
+        assertTrue(ask.apply("동의대학교는 어디에 있어?").startsWith("동의대학교의 위치는 내가 가진 여행지 자료에서 확인되지 않아"));
+        assertTrue(ask.apply("부산숲 어디야?").startsWith("부산숲의 위치는"),"두 글자 차이는 다른 곳(전주숲·군산숲)으로 추측하지 않는다");
+    }
+    /** 지역 이름은 오타로 보고 다른 여행지를 고르지 않고, 지역이라고 답한다. 주소가 같은 중복 등록은 하나로 보여 준다. */
+    @Test void regionNamesAreNotGuessedAndSameAddressDuplicatesCollapse(){
+        var places=new ArrayList<>(PLACES);
+        places.add(place(60,"부산","부산","26","감천문화마을","부산광역시 사하구 감내2로 203","12","CULTURE"));
+        places.add(place(61,"부산","부산","26","부산 감천문화마을","부산광역시 사하구 감내2로 203 (감천동)","12","CULTURE"));
+        places.add(place(62,"경기","경기","41","제부도","경기도 화성시 서신면 해안길 421-12","12","SEA"));
+        var service=new MascotSlmService(()->Map.of("GOGO_MASCOT_SLM_ENABLED","true"),(e,input,d)->{throw new AssertionError("location must not reach the model");},new MascotPlaceRecommendations(()->places));
+        java.util.function.Function<String,String> ask=q->service.answer(MascotSlmServiceTest.body(q),MascotSlmServiceTest.session(Map.of())).reply();
+        assertEquals("전주는 여행지가 아니라 지역 이름이야(전북특별자치도 전주시). 그 지역에서 가볼 곳이 궁금하면 '전주 여행지 추천해줘'라고 말해 줘!",ask.apply("전주는 어디에 있어?"));
+        assertTrue(ask.apply("부산은 어디에 있어?").startsWith("부산은 여행지가 아니라 지역 이름이야"));
+        places.add(place(63,"전북","전북","52","아르떼뮤지엄 전주","전북특별자치도 전주시 완산구","14","CULTURE"));
+        assertTrue(ask.apply("전주 어디에 있어?").startsWith("전주는 여행지가 아니라 지역 이름이야"),"지역 이름이 뒤에 붙은 여행지보다 지역을 먼저 본다");
+        String gamcheon=ask.apply("감천문화마을 어디야?");
+        assertTrue(gamcheon.contains("부산광역시 사하구 감내2로 203에 있어")||gamcheon.contains("감내2로 203 (감천동)에 있어"),gamcheon);
+        assertFalse(gamcheon.contains("여러 곳"),gamcheon);
+    }
+    @Test void jamoDistanceCountsOneSyllableTypoAsOneLetter(){
+        assertEquals(1,MascotPlaceRecommendations.distance(MascotPlaceRecommendations.jamo("불극사"),MascotPlaceRecommendations.jamo("불국사"),2));
+        assertEquals(1,MascotPlaceRecommendations.distance(MascotPlaceRecommendations.jamo("남선타워"),MascotPlaceRecommendations.jamo("남산타워"),2));
+        assertEquals(3,MascotPlaceRecommendations.distance(MascotPlaceRecommendations.jamo("동의대학교"),MascotPlaceRecommendations.jamo("남산서울타워"),2),"limit을 넘으면 limit+1");
+    }
+    @Test void aliasFileIsLoadedAndSuffixesAreNotAddedToTwoLetterNames(){
+        assertTrue(MascotPlaceRecommendations.ALIASES.size()>=20);
+        assertEquals(Set.of("남산서울타워"),MascotPlaceRecommendations.ALIASES.get(MascotPlaceRecommendations.nameKey("N 서울타워")));
+        assertFalse(MascotPlaceRecommendations.ALIASES.containsKey("화성"),"화성은 행성·화성시와 헷갈린다");
+        assertEquals(Set.of("우도"),MascotPlaceRecommendations.variants("우도"));
+        assertTrue(MascotPlaceRecommendations.variants("경포해변").contains("경포해수욕장"));
+        assertTrue(MascotPlaceRecommendations.variants("자갈치").contains("자갈치시장"));
+    }
+    @Test void locationSubjectSkipsSiteScreensAndPronouns(){
+        assertEquals("불국사",MascotSlmService.locationSubject("불국사는 어디에 있어?"));
+        assertEquals("부산 시민공원",MascotSlmService.locationSubject("부산 시민공원 어디야"));
+        assertEquals("동의대학교",MascotSlmService.locationSubject("동의대학교 주소 알려줘"));
+        assertEquals("해운대",MascotSlmService.locationSubject("해운대는 어느 지역에 있어?"));
+        for(String message:List.of("보관함은 어디에 있어?","로그인 버튼 어디에 있어?","너는 어디에 있어?","거기 어디야?","타로 게임은 어디에 있어?","부산 바다 추천해줘","어디 갈까?"))
+            assertNull(MascotSlmService.locationSubject(message),message);
+    }
     @Test void unverifiedMenuIsNotProvenByRestaurantName()throws Exception{
         for(String menu:List.of("국밥","라멘","우동")){
             var p=plan("부산","FOOD","RESTAURANT");p.addProperty("query",menu);

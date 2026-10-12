@@ -7,6 +7,10 @@
 .gm-roamer[data-moving="true"] .gm-body,.gm-roamer[data-pass-through="true"] .gm-body { pointer-events:none; }
 .gm-roamer[data-pose="happy"] .gm-sprite { animation:gm-cheer .8s ease-in-out 2; }
 .gm-roamer[data-pose="sleep"] .gm-sprite { animation:gm-breathe 3s ease-in-out infinite; }
+.gm-roamer[data-pose="look"] .gm-body { transform-origin:50% 92%; animation:gm-look 1.04s ease-in-out; }
+.gm-roamer[data-pose="turn"] .gm-body { transform-origin:50% 92%; animation:gm-turn .32s ease-in-out both; }
+.gm-roamer[data-turning="left"] { --gm-turn-angle:58deg; }
+.gm-roamer[data-turning="right"] { --gm-turn-angle:-58deg; }
 .gm-bubble { position:absolute; bottom:calc(100% - 9px); left:50%; translate:-50% 0; width:210px; padding:12px 14px; border:1px solid #98cbbb; border-radius:17px 17px 17px 5px; background:#fffffb; color:#355d50; box-shadow:0 5px 20px #305f5010; font:12px/1.7 'Noto Sans KR','Malgun Gothic',sans-serif; pointer-events:auto; }
 .gm-bubble:after { content:''; position:absolute; bottom:-6px; left:calc(50% - 6px); width:10px; height:10px; border-bottom:1px solid #98cbbb; border-right:1px solid #98cbbb; background:#fffffb; transform:rotate(45deg); }
 .gm-roamer[data-bubble-vertical="below"] .gm-bubble { bottom:auto; top:calc(100% - 9px); }
@@ -51,5 +55,7 @@ body:has(dialog[open]) .gm-chat-panel { visibility:hidden; }
 body:has(dialog[open]) .gm-roamer,body:has(dialog[open]) .gm-launch { visibility:hidden; }
 @keyframes gm-cheer { 0%,100% { transform:translateY(0) rotate(0); } 40% { transform:translateY(-9px) rotate(-4deg); } 70% { transform:translateY(-3px) rotate(3deg); } }
 @keyframes gm-breathe { 0%,100% { transform:scale(1); } 50% { transform:scale(1.025); } }
+@keyframes gm-look { 0%,100% { transform:rotate(0); } 30% { transform:rotate(-5deg); } 70% { transform:rotate(5deg); } }
+@keyframes gm-turn { from { transform:perspective(400px) rotateY(0); } to { transform:perspective(400px) rotateY(var(--gm-turn-angle,-58deg)); } }
 @media(max-width:760px) { .gm-roamer { width:84px; height:84px; }.gm-bubble { width:184px; font-size:11px; padding:10px 12px; }.gm-launch { bottom:10px; right:10px; padding:5px 9px; font-size:9px; } }
-@media(prefers-reduced-motion:reduce) { .gm-sprite { animation:none!important; } }
+@media(prefers-reduced-motion:reduce) { .gm-sprite,.gm-body { animation:none!important; } }

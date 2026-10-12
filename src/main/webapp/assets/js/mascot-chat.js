@@ -134,8 +134,9 @@
             status.textContent = result.fallbackReason?.startsWith('WEB_SEARCH_') ? (result.fallbackReason==='WEB_SEARCH_RESULTS'?'웹 검색 자료의 발췌예요. 최신 정보는 출처에서 확인해 주세요.':result.reply) :
                 result.fallbackReason === 'VERIFIED_NOTE_SUMMARY' ? (summary?.sampledPosts===0 ? '이 여행지의 공개 주의노트가 아직 없어요.' : '공개 주의노트의 태그와 원문 발췌를 정리했어요. 최신 사실의 확인 결과는 아니에요.') :
                 result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
+                result.fallbackReason === 'PLACE_LOCATION' ? '여행지 DB에 등록된 주소로 답했어요.' :
                 result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 로컬 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
-            if (result.generationMode === 'MODEL' || ['WEB_SEARCH_RESULTS','UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'].includes(result.fallbackReason)) {
+            if (result.generationMode === 'MODEL' || ['WEB_SEARCH_RESULTS','UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','PLACE_LOCATION','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'].includes(result.fallbackReason)) {
                 const answerContext=(result.reply+suggestions.map(place=>`\n${place.name}: ${place.reason}`).join('')).slice(0,361);
                 history = [...history, { role: 'user', content: question }, { role: 'assistant', content: answerContext }].slice(-6);
             }

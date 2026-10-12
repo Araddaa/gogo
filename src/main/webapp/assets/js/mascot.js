@@ -60,11 +60,14 @@
     const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), Math.max(lo, hi));
     function remember() { try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* optional */ } }
     function drawFrame(sheet, index) {
-        if (sheet === currentSheet && index === currentIndex && renderedSize === size()) return;
+        const walking = sheet === 'walk' || roamer.dataset.pose === 'walk';
+        const mirror = walking && facing === 'right' ? '-1 1' : '1';
+        if (sheet === currentSheet && index === currentIndex && renderedSize === size() && sprite.style.scale === mirror) return;
         const atlas = frames[sheet] || frames.classic;
         const [sx, sy, w, h] = atlas.frames[index] || atlas.frames[0];
         // 걷는 동안 크기를 매 프레임 다시 맞추면 머리와 가방까지 늘어났다 줄어든다.
-        const referenceHeight = sheet === 'walk' ? Math.max(...atlas.frames.map(f => f[3])) : h;
+        const walkFrames = sheet === 'motion' ? atlas.frames.slice(0, 8) : sheet === 'classic' ? atlas.frames.slice(1, 3) : atlas.frames;
+        const referenceHeight = walking ? Math.max(...walkFrames.map(f => f[3])) : h;
         const scale = size() * .88 / referenceHeight;
         const padding = 4;
         const changingPose = renderedSize && sheet !== currentSheet && !motion.matches;
@@ -89,14 +92,14 @@
         sprite.style.backgroundImage = `url("${context}/assets/images/mascot/${atlas.file}")`;
         sprite.style.backgroundSize = `${atlas.width * scale}px ${atlas.height * scale}px`;
         sprite.style.backgroundPosition = `${(padding - sx) * scale}px ${(padding - sy) * scale}px`;
-        sprite.style.scale = ['walk', 'classic'].includes(sheet) && (sheet === 'walk' || roamer.dataset.pose === 'walk') && facing === 'right' ? '-1 1' : '1 1';
+        sprite.style.scale = mirror;
         roamer.dataset.frame = `${sheet}:${index}`;
     }
     function clip(sequence, durations, done) {
         let index = 0;
         function next() {
             drawFrame('motion', sequence[index]);
-            actionTimer = setTimeout(() => { if (++index < sequence.length) next(); else done?.(); }, durations[index]);
+            actionTimer = setTimeout(() => { actionTimer = 0; if (++index < sequence.length) next(); else done?.(); }, durations[index]);
         }
         next();
     }
@@ -107,8 +110,14 @@
     }
     function pose(value, force = false) {
         if (!force && roamer.dataset.pose === value) return;
-        clearTimeout(actionTimer); clearTimeout(idleTimer);
+        clearTimeout(actionTimer); actionTimer = 0; clearTimeout(idleTimer);
         roamer.dataset.pose = value;
+        // 새 이벤트의 같은 표정도 이미 끝난 점프를 다시 시작한다.
+        if (force && value === 'happy') {
+            sprite.style.animation = 'none';
+            void sprite.offsetWidth;
+            sprite.style.removeProperty('animation');
+        }
         if (value === 'settle' && walkReady && !motion.matches) {
             drawFrame('walk', Math.floor(gait) % 2 ? 5 : 1);
             actionTimer = setTimeout(() => { pose('idle', true); schedule(); }, 220);
@@ -116,7 +125,7 @@
             const sequences = {
                 blink: [[8,9,10,9,8], [60,65,95,65,150]],
                 look: [[8,11,11,8], [100,360,420,160]],
-                wave: [[12,13,14,13,14,15,8], [100,140,140,130,140,150,160]],
+                wave: [[12,13,14,15,13,15,12,8], [100,140,120,130,140,130,130,160]],
                 turn: [[8,11], [140,180]]
             };
             const [sequence, durations] = sequences[value];
@@ -165,7 +174,7 @@
     }
     function stop() {
         cancelAnimationFrame(frame); frame = 0; lastFrame = 0; destination = null;
-        clearTimeout(nextWalk); nextWalk = 0; clearTimeout(actionTimer); clearTimeout(idleTimer); speed = 0;
+        clearTimeout(nextWalk); nextWalk = 0; clearTimeout(actionTimer); actionTimer = 0; clearTimeout(idleTimer); speed = 0;
         roamer.dataset.moving = 'false';
         // 좁은 화면에서 안전한 빈자리가 없으면 아래 링크·버튼으로 클릭이 통과한다.
         roamer.dataset.passThrough = String(mounted && obstacles().some(b => x < b.right && x + size() > b.left && y < b.bottom && y + size() > b.top));
@@ -211,6 +220,7 @@
             pose('walk', true); frame = requestAnimationFrame(step);
         }
         if (motionReady && direction !== facing) {
+            roamer.dataset.turning = direction;
             roamer.dataset.pose = 'turn';
             clip([8,11], [140,180], start);
         } else start();
@@ -227,7 +237,7 @@
     function say(text, expression = 'idle', duration = 3800) {
         if (drag || blocked() || menuOpen || document.body.classList.contains('gm-chat-open')) return;
         stop(); clearTimeout(bubbleTimer); clearTimeout(reactionTimer);
-        reacting = true; pose(expression);
+        reacting = true; pose(expression, true);
         message.textContent = text; bubble.hidden = false;
         bubbleTimer = setTimeout(() => { if (!menuOpen) bubble.hidden = true; }, duration);
         reactionTimer = setTimeout(() => {
@@ -256,7 +266,7 @@
         menuOpen = true; body.setAttribute('aria-expanded', 'true');
         launch.setAttribute('aria-expanded', 'true');
         controls.hidden = false; bubble.hidden = false;
-        pose(settings.paused || motion.matches ? 'sleep' : 'wave');
+        pose(settings.paused || motion.matches ? 'sleep' : 'wave', true);
         message.textContent = settings.paused ? '별 친구와 쉬고 있어요. 다시 같이 걸을까요?' : '안녕! 나는 감감이야. 좋은 마음으로 같이 여행해요 ♡';
     }
     function finishDrag(cancelled = false) {
@@ -353,7 +363,8 @@
     function refresh() {
         if (drag) { if (blocked()) finishDrag(true); else return; }
         if (blocked()) { stop(); return; }
-        if (!destination && ['walk', 'turn', 'settle'].includes(roamer.dataset.pose)) pose('idle', true);
+        // 탭·모달 때문에 취소된 짧은 클립은 중간 그림에 남겨 두지 않는다.
+        if (!destination && !actionTimer && ['walk', 'turn', 'settle', 'blink', 'look', 'wave'].includes(roamer.dataset.pose)) pose('idle', true);
         if (!manuallyPlaced && !destination && available()) {
             const spot = safeSpot(x, y);
             if (Math.hypot(spot.x - x, spot.y - y) > 4) { beginWalk(spot); return; }
@@ -375,12 +386,16 @@
     addEventListener('pageshow', () => { if (mounted) refresh(); });
     motion.addEventListener('change', update);
     const observer = new MutationObserver(records => {
-        if (records.some(r => r.target.matches?.('dialog'))) refresh();
+        let dialogChanged = records.some(r => r.target.matches?.('dialog'));
         for (const record of records) for (const added of record.addedNodes) {
             if (added.nodeType !== 1) continue;
-            if (added.tagName === 'DIALOG') observer.observe(added, { attributes: true, attributeFilter: ['open'] });
+            if (added.tagName === 'DIALOG') {
+                observer.observe(added, { attributes: true, attributeFilter: ['open'] });
+                dialogChanged ||= added.open;
+            }
             if (added.classList.contains('egg-toast')) say('와! 작은 비밀을 찾았네요 ✦', 'happy');
         }
+        if (dialogChanged) refresh();
         if (records.some(r => r.target.id === 'toast') && !document.getElementById('toast').hidden
             && document.getElementById('toast').textContent.includes('여행을 저장')) say('추억 하나를 소중히 챙겼어요 ♡', 'happy');
     });
@@ -392,7 +407,7 @@
         });
     }
     Promise.all([
-        fetch(context + '/assets/images/mascot/gamgam-frames.json?v=20260930-walk-4').then(response => response.ok ? response.json() : fallbackFrames).catch(() => fallbackFrames),
+        fetch(context + '/assets/images/mascot/gamgam-frames.json?v=20261012-wave-sparkle').then(response => response.ok ? response.json() : fallbackFrames).catch(() => fallbackFrames),
         imageReady('gamgam-atlas.png'), imageReady('gamgam-motion-atlas.png'), imageReady('gamgam-walk-atlas.png')
     ]).then(([metadata, classicLoaded, motionLoaded, walkLoaded]) => {
         if (!classicLoaded) return;

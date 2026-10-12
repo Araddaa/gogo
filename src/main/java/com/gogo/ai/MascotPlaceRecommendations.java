@@ -130,6 +130,157 @@ final class MascotPlaceRecommendations {
         Set<String> excludedLabels=new HashSet<>();excludedThemes.forEach(code->excludedLabels.add(TravelRules.LABELS.get(code)));
         return new Prepared(List.copyOf(shortlist),candidates,null,want,label,theme,Set.copyOf(excludedLabels),areaNames,one?1:two?2:3);
     }
+    /**
+     * "불국사는 어디에 있어?"의 이름과 같은 DB 여행지 (최대 3곳). 이름이 같은 곳이 먼저이고, 없으면
+     * "[백년가게] 월성 매운탕"·"경주 불국사"처럼 앞에 꾸밈말이나 지역명만 붙은 이름을 찾는다.
+     */
+    /** 위치 질문의 찾은 여행지. guessed=true면 이름이 정확히 맞지 않아 오타로 보고 비슷한 이름을 고른 것이다. */
+    record Lookup(List<Place> places,boolean guessed,String area){}
+    Lookup locate(String name)throws Exception{
+        // 순서: 같은 이름 → 별칭 → 지역 이름 → 앞말·접미어만 다른 이름 → 오타
+        // "강릉"은 "아르떼뮤지엄 강릉"보다 지역으로, "제주도"는 오타로 보고 "제부도"를 고르지 않는다.
+        var found=named(name,false);
+        if(!found.isEmpty())return new Lookup(found,false,null);
+        String area=area(name);
+        if(area!=null)return new Lookup(List.of(),false,area);
+        found=named(name,true);
+        if(!found.isEmpty())return new Lookup(found,false,null);
+        return new Lookup(similar(name),true,null);
+    }
+    /** 지역(시·도, 시·군·구) 이름이면 주소 앞부분("제주특별자치도", "부산광역시 해운대구"), 아니면 null. */
+    String area(String name)throws Exception{
+        List<Place> all=catalog.places();Index index=index(all);
+        String key=normalize(name);
+        Set<Long> ids=index.aliases().get(key);
+        if(ids==null&&key.matches(".+[시군구]$")&&key.length()>2)ids=index.aliases().get(key.substring(0,key.length()-1));
+        if(ids==null||ids.isEmpty())return null;
+        for(Place p:all){
+            if(!ids.contains(p.placeId())||p.address()==null||p.address().isBlank())continue;
+            String[] parts=p.address().strip().split("\\s+");
+            boolean province=normalize(p.provinceName()).equals(key)||normalize(parts[0]).equals(key);
+            return province||parts.length<2?parts[0]:parts[0]+" "+parts[1];
+        }
+        return null;
+    }
+
+    /**
+     * 오타로 보고 비슷한 이름을 찾는다 ("불극사" → "경주 불국사 [유네스코 세계유산]", "남선타워" → 별칭 "남산타워").
+     * 글자를 자모로 나눠 비교하고, 3글자 이름은 자모 1개, 4글자 이상은 2개까지 다른 것을 허용한다. 2글자 이하는 너무 넓어 찾지 않는다.
+     * 앞에 붙은 지역명을 뺀 이름("경주 불국사" → "불국사")과도 비교하고, 가장 가까운 것들만 최대 3곳 돌려준다.
+     */
+    List<Place> similar(String name)throws Exception{
+        String key=nameKey(name);int syllables=key.length();
+        if(syllables<3)return List.of();
+        int limit=syllables==3?1:2;String target=jamo(key);
+        // 별칭의 오타: "남선타워" → "남산타워" → "남산서울타워"
+        String bestAlias=null;int aliasDistance=limit+1;
+        for(String alias:ALIASES.keySet()){
+            if(Math.abs(alias.length()-syllables)>1)continue;
+            int d=distance(target,jamo(alias),limit);
+            if(d<aliasDistance){aliasDistance=d;bestAlias=alias;}
+        }
+        List<Place> all=catalog.places();
+        if(bestAlias!=null){
+            Set<String> targets=ALIASES.get(bestAlias);
+            var aliased=all.stream().filter(p->targets.contains(p.name())).limit(3).toList();
+            if(!aliased.isEmpty())return aliased;
+        }
+        int best=limit+1;List<Place> closest=new ArrayList<>();
+        for(Place p:all){
+            int d=limit+1;
+            for(String form:forms(p.name())){
+                if(Math.abs(form.length()-syllables)>1)continue;
+                d=Math.min(d,distance(target,jamo(form),limit));
+            }
+            if(d<best){best=d;closest.clear();}
+            if(d==best&&d<=limit)closest.add(p);
+        }
+        return closest.stream().sorted(Comparator.comparing((Place p)->p.eatery()).thenComparing(p->p.name().contains("(")).thenComparingInt(p->p.name().length()))
+            .limit(3).toList();
+    }
+    /** 비교할 이름 형태: 전체("경주불국사"), 지역명 같은 앞 단어를 뺀 것("불국사"). */
+    private static List<String> forms(String name){
+        String core=name.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)","").strip();
+        String full=nameKey(core);
+        int space=core.indexOf(' ');
+        return space>0?List.of(full,nameKey(core.substring(space+1))):List.of(full);
+    }
+    /** 한글 음절을 초성·중성·종성으로 나눈다. 한 글자 오타가 자모 1개 차이가 되도록. */
+    static String jamo(String text){
+        StringBuilder out=new StringBuilder(text.length()*3);
+        for(char c:text.toCharArray()){
+            if(c>='가'&&c<='힣'){int i=c-'가';out.append((char)(0x1100+i/588)).append((char)(0x1161+(i%588)/28));if(i%28!=0)out.append((char)(0x11A7+i%28));}
+            else out.append(c);
+        }
+        return out.toString();
+    }
+    /** 편집 거리. limit을 넘으면 limit+1을 돌려 일찍 끝낸다. */
+    static int distance(String a,String b,int limit){
+        if(Math.abs(a.length()-b.length())>limit)return limit+1;
+        int[] previous=new int[b.length()+1],current=new int[b.length()+1];
+        for(int j=0;j<=b.length();j++)previous[j]=j;
+        for(int i=1;i<=a.length();i++){
+            current[0]=i;int rowMin=current[0];
+            for(int j=1;j<=b.length();j++){
+                current[j]=Math.min(Math.min(current[j-1]+1,previous[j]+1),previous[j-1]+(a.charAt(i-1)==b.charAt(j-1)?0:1));
+                rowMin=Math.min(rowMin,current[j]);
+            }
+            if(rowMin>limit)return limit+1;
+            int[] swap=previous;previous=current;current=swap;
+        }
+        return Math.min(previous[b.length()],limit+1);
+    }
+
+    List<Place> named(String name)throws Exception{return named(name,true);}
+    /** loose=false면 같은 이름과 별칭만, true면 앞말·접미어만 다른 이름까지 찾는다. */
+    List<Place> named(String name,boolean loose)throws Exception{
+        String key=nameKey(name);if(key.length()<2)return List.of();
+        String raw=name.replaceAll("\\s+","").toLowerCase(Locale.ROOT);
+        List<Place> all=catalog.places();
+        var exact=all.stream().filter(p->p.name().replaceAll("\\s+","").toLowerCase(Locale.ROOT).equals(raw)).limit(3).toList();
+        if(!exact.isEmpty())return exact;
+        // 별칭: "남산타워" → "남산서울타워" (place-aliases.tsv)
+        Set<String> targets=ALIASES.getOrDefault(key,Set.of());
+        if(!targets.isEmpty()){
+            var aliased=all.stream().filter(p->targets.contains(p.name())).limit(3).toList();
+            if(!aliased.isEmpty())return aliased;
+        }
+        if(!loose)return List.of();
+        // "불국사" → "경주 불국사 [유네스코 세계유산]"과 "불국사(서울)"을 함께 보여 준다. "불국사밀면"처럼 뒤에 붙은 다른 이름은 제외.
+        // "자갈치" → "자갈치시장", "경포해변" ↔ "경포해수욕장"처럼 흔한 접미어만 다른 이름도 찾는다.
+        // 식당보다 관광지를, "(서울)"처럼 구분 표시가 붙은 이름보다 그렇지 않은 이름을 먼저 둔다.
+        Set<String> variants=variants(key);
+        return all.stream().filter(p->{String n=nameKey(p.name());return variants.stream().anyMatch(v->n.endsWith(v)&&n.length()-v.length()<=6);})
+            .sorted(Comparator.comparing((Place p)->p.eatery()).thenComparing(p->p.name().contains("(")).thenComparingInt(p->p.name().length()))
+            .limit(3).toList();
+    }
+    private static final List<String> SUFFIXES=List.of("해수욕장","해변","시장","공원","마을","폭포","관광지","유원지","국립공원","도립공원");
+    /** 이름 그대로, 흔한 접미어를 붙인 것, 해수욕장↔해변을 바꾼 것. 두 글자 이름에는 접미어를 붙이지 않는다(너무 넓다). */
+    static Set<String> variants(String key){
+        Set<String> out=new LinkedHashSet<>();out.add(key);
+        for(String[] pair:new String[][]{{"해수욕장","해변"},{"해변","해수욕장"}})
+            if(key.endsWith(pair[0])&&key.length()>pair[0].length()+1)out.add(key.substring(0,key.length()-pair[0].length())+pair[1]);
+        if(key.length()>=3&&SUFFIXES.stream().noneMatch(key::endsWith))for(String suffix:SUFFIXES)out.add(key+suffix);
+        return out;
+    }
+    /** 별칭(nameKey) → DB 여행지 이름들. */
+    static final Map<String,Set<String>> ALIASES=loadAliases();
+    private static Map<String,Set<String>> loadAliases(){
+        Map<String,Set<String>> out=new HashMap<>();
+        try(var in=MascotPlaceRecommendations.class.getResourceAsStream("/place-aliases.tsv")){
+            if(in==null)return Map.of();
+            for(String line:new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).split("\\R")){
+                if(line.isBlank()||line.startsWith("#"))continue;
+                String[] cols=line.split("\t");
+                if(cols.length==2&&!cols[0].isBlank()&&!cols[1].isBlank())out.computeIfAbsent(nameKey(cols[0].strip()),k->new LinkedHashSet<>()).add(cols[1].strip());
+            }
+        }catch(java.io.IOException e){return Map.of();}
+        return Map.copyOf(out);
+    }
+    static String nameKey(String name){
+        return name.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)","").replaceAll("[\\s·ㆍ\\-]","").toLowerCase(Locale.ROOT);
+    }
+
     /** Region aliases and area names of one catalog snapshot. */
     private record Index(List<Place> places,Map<String,Set<Long>> aliases,Set<String> areaNames){}
     private volatile Index index;

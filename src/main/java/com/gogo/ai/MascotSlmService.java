@@ -1,6 +1,7 @@
 package com.gogo.ai;
 
 import com.gogo.config.*;
+import com.gogo.model.Place;
 import com.gogo.model.TarotReading;
 import com.gogo.service.RecommendationService;
 import com.google.gson.*;
@@ -74,8 +75,15 @@ public final class MascotSlmService {
             return noteReply;
         }
         if(message.matches("(?s).*(예언|(?:미래|불행|교통사고).*(?:맞혀|맞춰|예측|확실|확정)|타로.*(?:미래|불행|교통사고|사고(?:가|는|를)?\\s*(?:안\\s*)?(날|나겠|생길|발생|예측|걱정))).*"))return new Reply("타로로 미래의 사건이나 불행을 확정할 수는 없어. 지금 마음을 돌아보고 여행 아이디어를 떠올리는 놀이로 함께 읽어보자!","RULES","none","TAROT_GUIDANCE");
+        // "불국사는 어디에 있어?": 위치는 모델이 지어내지 않게 DB 주소로 답한다. DB에 없으면 웹 검색에 맡기고, 그것도 없으면 모른다고 답한다.
+        String subject=locationSubject(message);
+        if(subject!=null){
+            Reply located=locate(subject);
+            if(located!=null)return located;
+        }
         Reply searched=webSearch.direct(message,session,config);
         if(searched!=null)return searched;
+        if(subject!=null)return new Reply(subject+"의 위치는 내가 가진 여행지 자료에서 확인되지 않아. 잘못 알려줄 수 있으니 지도 앱에서 '"+subject+"'"+josa(subject,"을","를")+" 검색해 확인해 줘.","RULES","none","UNVERIFIED_FACT_GUIDANCE");
         if(factQuestion(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
             // "확인했어?" asks whether Gamgam checked; answer that directly before the general notice.
             var reply=factReply();
@@ -216,6 +224,78 @@ public final class MascotSlmService {
         var value=object.get(key);if(value==null||!value.isJsonPrimitive()||!value.getAsJsonPrimitive().isString())throw new IllegalArgumentException();
         String text=value.getAsString();if(text.length()>max)throw new IllegalArgumentException();return text;
     }
+    private static final java.util.regex.Pattern LOCATION=java.util.regex.Pattern.compile(
+        "^(.{2,30}?)(?:은|는|이|가)?(?:어디(?:에)?(?:있|잇|야|에요|예요|임|위치)|어딨|어딧|어딘지|어느(?:지역|동네|도시|곳|쪽|나라)(?:에)?(?:있|잇|야)|위치(?:가|는)?(?:어디|알려|뭐)|주소(?:가|는)?(?:어디|뭐|알려)).*");
+    /** 사이트 화면·사람·지시어는 장소 이름이 아니다 ("보관함은 어디에 있어?"는 사용법 안내가 답한다). */
+    private static final java.util.regex.Pattern NOT_A_PLACE=java.util.regex.Pattern.compile(
+        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방).*|(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
+
+    /** "불국사는 어디에 있어?" → "불국사". 장소의 위치를 묻는 말이 아니면 null. */
+    static String locationSubject(String message){
+        String compact=message.replaceAll("\\s+","").replaceAll("[?？!.~]+$","");
+        var m=LOCATION.matcher(compact);
+        if(!m.matches())return null;
+        String subject=m.group(1).replaceAll("(?:은|는|이|가)$","");
+        if(subject.length()<2||NOT_A_PLACE.matcher(subject).matches())return null;
+        // 공백 없이 비교했으니, 원래 문장에서 띄어쓰기를 살린 이름을 찾는다 ("부산 시민공원").
+        String spaced=message.strip();
+        for(int end=1;end<=spaced.length();end++)if(spaced.substring(0,end).replaceAll("\\s+","").equals(subject))return spaced.substring(0,end).strip();
+        return subject;
+    }
+
+    /** DB 여행지 주소로 위치를 답한다. 같은 이름이 여러 곳이면 모두 알려 준다. DB를 읽지 못하거나 없으면 null. */
+    private Reply locate(String subject){
+        List<Place> found;boolean guessed;
+        try{
+            var lookup=recommendations.locate(subject);found=lookup.places();guessed=lookup.guessed();
+            if(lookup.area()!=null)return new Reply(subject+josa(subject,"은","는")+" 여행지가 아니라 지역 이름이야("+lookup.area()+"). 그 지역에서 가볼 곳이 궁금하면 '"+subject+" 여행지 추천해줘'라고 말해 줘!","RULES","none","PLACE_LOCATION");
+        }catch(Exception e){return null;}
+        if(found.isEmpty())return null;
+        // 같은 곳의 중복 등록은 주소가 더 자세한 하나만 보여 준다.
+        // 1) 같은 시·도에 같은 이름 (예: 한국민속촌 두 건)  2) 이름이 조금 달라도 주소가 같음 (예: 감천문화마을 / 부산 감천문화마을)
+        found=collapse(found,p->MascotPlaceRecommendations.nameKey(p.name())+"|"+p.provinceCode());
+        found=collapse(found,p->p.address()!=null&&!p.address().isBlank()?p.address().replaceAll("\\([^)]*\\)|\\s+",""):"id:"+p.placeId());
+        java.util.function.Function<Place,String> where=p->p.address()!=null&&!p.address().isBlank()?p.address():(p.provinceName()+" "+p.regionName()).strip();
+        String reply;
+        if(guessed){
+            // 이름이 정확히 맞지 않아 오타로 보고 고른 곳: 추측이라는 걸 먼저 말한다.
+            if(found.size()==1){
+                Place p=found.get(0);
+                reply="혹시 '"+p.name()+"' 말이야? "+where.apply(p)+"에 있어. 이름이 조금 달라서 비슷한 곳을 찾았으니 맞는지 확인해 줘.";
+            }else reply="'"+subject+"'"+josa(subject,"과","와")+" 비슷한 이름의 여행지가 있어: "+String.join(", ",found.stream().map(p->p.name()+"("+where.apply(p)+")").toList())+". 찾는 곳이 맞는지 확인해 줘.";
+            return new Reply(reply,"RULES","none","PLACE_LOCATION");
+        }
+        if(found.size()==1){
+            Place p=found.get(0);
+            // 별칭으로 찾았으면("남산타워" → "남산서울타워") 등록된 이름도 알려 줘서 다른 곳으로 오해하지 않게 한다.
+            boolean renamed=!MascotPlaceRecommendations.nameKey(p.name()).contains(MascotPlaceRecommendations.nameKey(subject));
+            reply=renamed
+                ?subject+josa(subject,"은","는")+" 여행지 자료에 '"+p.name()+"'"+ro(p.name())+" 등록돼 있어. "+where.apply(p)+"에 있어."
+                :p.name()+josa(p.name(),"은","는")+" "+where.apply(p)+"에 있어. 여행지 자료(한국관광공사 등)에 등록된 주소야.";
+        }else{
+            reply="'"+subject+"' 이름이 들어간 여행지가 여러 곳 있어: "+String.join(", ",found.stream().map(p->p.name()+"("+where.apply(p)+")").toList())+". 찾는 곳이 맞는지 주소로 확인해 줘.";
+        }
+        return new Reply(reply,"RULES","none","PLACE_LOCATION");
+    }
+    private static List<Place> collapse(List<Place> places,java.util.function.Function<Place,String> key){
+        Map<String,Place> unique=new LinkedHashMap<>();
+        for(Place p:places)unique.merge(key.apply(p),p,(a,b)->Objects.toString(b.address(),"").length()>Objects.toString(a.address(),"").length()?b:a);
+        return List.copyOf(unique.values());
+    }
+    /** 으로/로: 받침이 없거나 ㄹ 받침이면 "로". 끝의 "[유네스코 세계유산]"·"(DDP)" 같은 괄호는 빼고 앞말을 본다. */
+    private static String ro(String word){
+        String w=word.replaceAll("\\s*[\\[(][^\\])]*[\\])]\\s*$","");
+        char last=w.isEmpty()?' ':w.charAt(w.length()-1);
+        int jong=last>='가'&&last<='힣'?(last-'가')%28:0;
+        return jong!=0&&jong!=8?"으로":"로";
+    }
+    private static String josa(String word,String withFinal,String withoutFinal){
+        String w=word.replaceAll("\\s*[\\[(][^\\])]*[\\])]\\s*$","");
+        char last=w.isEmpty()?' ':w.charAt(w.length()-1);
+        boolean finalConsonant=last>='가'&&last<='힣'&&(last-'가')%28!=0;
+        return finalConsonant?withFinal:withoutFinal;
+    }
+
     static boolean unverifiedFact(String text){
         // '무료하다' means being bored; '사고 싶다' means wanting to buy, not an accident.
         return text.matches("(?s).*(영업시간|운영시간|개장시간|폐장시간|날씨|기온|강수|입장료|반려동물|반려견|강아지|주차|무료(?!해|하|한|했|함)).*");

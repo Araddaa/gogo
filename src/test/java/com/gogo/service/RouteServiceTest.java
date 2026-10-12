@@ -17,7 +17,7 @@ class RouteServiceTest {
         for(var day:route.getDays())assertTrue(day.getEnd().compareTo("18:00")<=0);
     }
 
-    @Test void dayWithLodgingEndsAtLodgingArrivalAndWarnsAfterSix(){
+    @Test void dayWithLodgingReservesTransferTimeAndIncludesHotelInDayLinkAndBounds(){
         var input=snapshot("ONE_NIGHT","BALANCED","CAR");
         input.add("routeLodgings",JsonParser.parseString("{\"1\":{\"contentId\":\"1\",\"name\":\"먼 숙소\",\"address\":\"강원\",\"tel\":\"\",\"lat\":37.20,\"lng\":128.50}}"));
         // 관광지 사이는 5분, 숙소까지는 2시간 30분.
@@ -26,8 +26,13 @@ class RouteServiceTest {
         assertNotNull(first.getLodging());
         assertEquals(first.getLodging().getArrive(),first.getEnd(),"숙소를 정한 날은 숙소 도착이 하루의 끝");
         assertTrue(first.getEnd().compareTo(first.getStops().get(first.getStops().size()-1).getLeave())>0);
-        assertTrue(first.getEnd().compareTo("18:00")>0);
-        assertTrue(route.getNotes().stream().anyMatch(n->n.startsWith("1일차는 숙소 도착이 "+first.getEnd())),route.getNotes().toString());
+        assertTrue(first.getEnd().compareTo("18:00")<=0,first.getEnd());
+        assertTrue(first.getDayUrl().endsWith(",37.200000,128.500000"),first.getDayUrl());
+        assertTrue(route.getDays().get(1).getDayUrl().contains(",37.200000,128.500000/"));
+        assertEquals("먼 숙소",route.getDays().get(1).getMorningFrom());
+        var bounds=routes.viewBox(route);var hotel=first.getLodging();
+        assertTrue(hotel.getX()>bounds[0]&&hotel.getX()<bounds[0]+bounds[2]);
+        assertTrue(hotel.getY()>bounds[1]&&hotel.getY()<bounds[1]+bounds[3]);
         assertNull(route.getDays().get(1).getLodging());
         assertTrue(route.getNotes().stream().noneMatch(n->n.startsWith("2일차는 숙소 도착")));
     }

@@ -146,6 +146,13 @@ public class RouteServlet extends HttpServlet {
                 var estimate = routes.planForRouting(snapshot, start);
                 var paths = fetchPaths(estimate);
                 var route = routes.plan(snapshot, start, timer(paths));
+                // Actual travel times can move a day boundary. That creates different
+                // last-stop → hotel / hotel → first-stop legs than the preview queried.
+                for(int pass=0;pass<2&&!paths.keySet().containsAll(routeLegKeys(route));pass++){
+                    paths.putAll(fetchPaths(route));
+                    route=routes.plan(snapshot,start,timer(paths));
+                }
+                if(!paths.keySet().containsAll(routeLegKeys(route)))paths.putAll(fetchPaths(route));
                 var mapData=new java.util.LinkedHashMap<String,Object>(mapData(route,paths));
                 RouteOrigin origin=RouteOrigin.read(snapshot);
                 if(origin!=null)mapData.put("origin",java.util.Map.of("name",origin.name(),"lat",origin.lat(),"lng",origin.lng(),"returnHome",origin.returnHome()));

@@ -31,13 +31,16 @@ public final class RouteGeometryService {
     private static final long TTL = Duration.ofHours(24).toMillis();
     private static final int MAX_CACHE = 3000;
     private static final Map<String, Cached> CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, CompletableFuture<Path>> IN_FLIGHT = new ConcurrentHashMap<>();
     private record Cached(Path path, long at) {}
 
     private final HttpClient http;
     private final boolean online;
+    private final java.util.function.BiFunction<Profile,Point[],Path> requester;
 
     public RouteGeometryService() { this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build(), true); }
-    RouteGeometryService(HttpClient http, boolean online) { this.http = http; this.online = online; }
+    RouteGeometryService(HttpClient http, boolean online) { this.http = http; this.online = online;this.requester=null; }
+    RouteGeometryService(java.util.function.BiFunction<Profile,Point[],Path> requester){this.http=null;this.online=true;this.requester=requester;}
 
     /** 공개 서버가 한꺼번에 많은 요청을 거절하지 않도록, 서버 전체에서 동시에 3개까지만 보낸다. */
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3, runnable -> {
@@ -49,33 +52,45 @@ public final class RouteGeometryService {
     /** 공개 서버가 멈췄을 때 페이지마다 기다리지 않도록: 연속 3번 실패하면 5분 동안 요청하지 않는다. */
     private static final int TRIP_AFTER = 3;
     private static final long PAUSE_MILLIS = Duration.ofMinutes(5).toMillis();
-    private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
-    private static volatile long pausedUntil;
+    private static final Map<Profile,java.util.concurrent.atomic.AtomicInteger> FAILURES = new ConcurrentHashMap<>();
+    private static final Map<Profile,Long> PAUSED_UNTIL = new ConcurrentHashMap<>();
 
     /** 길찾기 서버를 잠시 쉬는 중인지 (화면 안내용). */
-    public static boolean paused() { return System.currentTimeMillis() < pausedUntil; }
-    private static void failed() { if (FAILURES.incrementAndGet() >= TRIP_AFTER) { pausedUntil = System.currentTimeMillis() + PAUSE_MILLIS; FAILURES.set(0); } }
-    private static void succeeded() { FAILURES.set(0); }
+    public static boolean paused() { return Arrays.stream(Profile.values()).anyMatch(RouteGeometryService::paused); }
+    private static boolean paused(Profile profile) { return System.currentTimeMillis() < PAUSED_UNTIL.getOrDefault(profile,0L); }
+    private static void failed(Profile profile) { var failures=FAILURES.computeIfAbsent(profile,p->new java.util.concurrent.atomic.AtomicInteger());if (failures.incrementAndGet() >= TRIP_AFTER) { PAUSED_UNTIL.put(profile,System.currentTimeMillis() + PAUSE_MILLIS); failures.set(0); } }
+    private static void succeeded(Profile profile) { FAILURES.computeIfAbsent(profile,p->new java.util.concurrent.atomic.AtomicInteger()).set(0); }
+    public static boolean pending(Profile profile,Point from,Point to){return IN_FLIGHT.containsKey(key(profile,from,to));}
 
     public Map<String, Path> fetch(List<Point[]> legs, Profile profile) { return fetch(Map.of(profile, legs)); }
 
     /** 여러 구간을 받는다(동시 3개, 모든 경로 종류를 한꺼번에). 결과 맵의 키는 key(profile, from, to). 실패·시간 초과 구간은 빠진다. */
     public Map<String, Path> fetch(Map<Profile, List<Point[]>> jobs) {
         Map<String, Path> out = new ConcurrentHashMap<>();
-        List<Future<?>> pending = new ArrayList<>();
-        for (var job : jobs.entrySet()) for (Point[] leg : job.getValue()) {
-            Profile profile = job.getKey();
+        Map<String,CompletableFuture<Path>> pending = new LinkedHashMap<>();
+        // Roads first: optional walking requests must not delay the main itinerary.
+        for (Profile profile : Profile.values()) for (Point[] leg : jobs.getOrDefault(profile,List.of())) {
             String key = key(profile, leg[0], leg[1]);
             Cached cached = CACHE.get(key);
             if (cached != null && System.currentTimeMillis() - cached.at < TTL) { if (cached.path != null) out.put(key, cached.path); continue; }
-            if (!online || paused()) continue;
-            pending.add(POOL.submit(() -> { if (paused()) return; Path path = request(profile, leg); if (path != null) out.put(key, path); }));
+            if (!online || paused(profile)) continue;
+            var future=IN_FLIGHT.computeIfAbsent(key,k->CompletableFuture.supplyAsync(()->{
+                if(paused(profile))return null;
+                Path path=requester==null?request(profile,leg):requester.apply(profile,leg);
+                if(path!=null)remember(key,path);return path;
+            },POOL));
+            pending.put(key,future);
+            future.whenComplete((path,error)->IN_FLIGHT.remove(key,future));
         }
         long deadline = System.currentTimeMillis() + PAGE_WAIT_MILLIS;
-        for (Future<?> f : pending) {
-            try { f.get(Math.max(1, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS); }
+        for (var entry : pending.entrySet()) {
+            try { Path path=entry.getValue().get(Math.max(1, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS);if(path!=null)out.put(entry.getKey(),path); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
             catch (ExecutionException | TimeoutException ignored) { /* 받은 구간만 쓴다. 남은 요청은 뒤에서 마저 받아 캐시한다 */ }
+        }
+        // An earlier queued future may finish while a later one is being awaited.
+        for(var entry:pending.entrySet())if(entry.getValue().isDone()&&!entry.getValue().isCompletedExceptionally()){
+            Path path=entry.getValue().getNow(null);if(path!=null)out.put(entry.getKey(),path);
         }
         return new HashMap<>(out);
     }
@@ -89,14 +104,14 @@ public final class RouteGeometryService {
         for (int attempt = 1; attempt <= 2; attempt++) {
             try {
                 HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() == 200) { succeeded(); Path path = parse(response.body()); remember(key, path); return path; }
-                if (response.statusCode() != 429 && response.statusCode() < 500) { succeeded(); remember(key, null); return null; }
+                if (response.statusCode() == 200) { succeeded(profile); Path path = parse(response.body()); remember(key, path); return path; }
+                if (response.statusCode() != 429 && response.statusCode() < 500) { succeeded(profile); remember(key, null); return null; }
             } catch (java.io.IOException e) { /* 한 번 더 */ }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); return null; }
-            if (paused()) return null;
+            if (paused(profile)) return null;
             try { Thread.sleep(700); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return null; }
         }
-        failed();
+        failed(profile);
         return null; // 일시적 실패는 캐시하지 않는다 (다음에 다시 시도)
     }
 

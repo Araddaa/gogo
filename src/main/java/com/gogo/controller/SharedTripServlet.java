@@ -38,7 +38,15 @@ public class SharedTripServlet extends HttpServlet {
                     SharedTripEndpoint.changed(id,u.nickname()+"님이 숙소를 변경했어요.");
                     resp.getWriter().write(Json.GSON.toJson(rooms.view(id,u.userId())));return;
                 }
-                com.google.gson.JsonObject place=null;if(action.equals("ADD")||action.equals("PROPOSE")){long placeId=Json.positiveId(body,"placeId");var p=new TravelRepository().places().stream().filter(candidate->candidate.placeId()==placeId).findFirst().orElseThrow(()->new ApiException(404,"등록된 여행지를 찾을 수 없어요."));place=RoutePlaceService.candidate(p);}
+                com.google.gson.JsonObject place=null;
+                if(action.equals("AUTO_FILL")){
+                    var current=rooms.get(id,u.userId());SharedTripService.requireOpen(current.state());
+                    if(!SharedTripService.editable(current.role()))throw new ApiException(403,"편집 권한이 필요해요.");
+                    if(current.revision()!=revision)throw new ApiException(409,"일정이 바뀌었어요. 최신 일정을 확인해주세요.");
+                    // Compute outside the database lock; change() rechecks permissions and revision atomically.
+                    place=SharedTripFillService.fill(current.state(),new TravelRepository().places());
+                }
+                if(action.equals("ADD")||action.equals("PROPOSE")){long placeId=Json.positiveId(body,"placeId");var p=new TravelRepository().places().stream().filter(candidate->candidate.placeId()==placeId).findFirst().orElseThrow(()->new ApiException(404,"등록된 여행지를 찾을 수 없어요."));place=RoutePlaceService.candidate(p);}
                 rooms.change(id,u.userId(),revision,body,place);SharedTripEndpoint.changed(id,u.nickname()+"님이 "+(action.equals("ROLE")?"참여자 권한을 변경했어요.":action.equals("ROTATE")?"편집 링크를 재발급했어요.":action.equals("VOTE")?"여행지 투표에 참여했어요.":action.equals("DECIDE")?"여행지 확정 상태를 변경했어요.":"여행 일정을 수정했어요."));}
             resp.getWriter().write(Json.GSON.toJson(rooms.view(id,u.userId())));
         }catch(SQLException e){ApiFilter.databaseError(resp,e);}

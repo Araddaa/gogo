@@ -12,8 +12,16 @@ public final class SharedTripService {
     public static JsonObject apply(JsonObject source,JsonObject op,JsonObject trustedPlace,long user){
         requireOpen(source);
         var s=source.deepCopy();var stops=s.getAsJsonArray("stops");String action=Json.string(op,"action","");
-        if(Set.of("ADD","REMOVE","MOVE","SETTINGS","POLL_DECIDE").contains(action))s.remove("optimizationWarning");
+        if(Set.of("ADD","REMOVE","MOVE","SETTINGS","POLL_DECIDE","LODGING","CLEAR_LODGING").contains(action))s.remove("optimizationWarning");
+        if(Set.of("ADD","REMOVE","MOVE","SETTINGS","POLL_DECIDE","LODGING","CLEAR_LODGING","OPTIMIZE").contains(action))s.remove("fillNotice");
         switch(action){
+            case "AUTO_FILL"->{
+                if(trustedPlace==null||!trustedPlace.has("stops"))throw new ApiException(400,"자동 채우기를 다시 실행해주세요.");
+                s.add("stops",trustedPlace.getAsJsonArray("stops").deepCopy());
+                s.addProperty("fillNotice",trustedPlace.get("fillNotice").getAsString());
+                s.remove("optimizationWarning");
+                if(trustedPlace.has("optimizationWarning"))s.add("optimizationWarning",trustedPlace.get("optimizationWarning").deepCopy());
+            }
             case "LODGING","CLEAR_LODGING"->{
                 int nights=s.has("nightCount")?s.get("nightCount").getAsInt():s.get("dayCount").getAsInt()-1;
                 int night=integer(op,"night",1,nights);

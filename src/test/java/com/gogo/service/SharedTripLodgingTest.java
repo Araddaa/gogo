@@ -33,4 +33,18 @@ class SharedTripLodgingTest {
         var plain=SharedTripOrderService.plan(places,2);var withHotel=SharedTripOrderService.plan(places,2,hotels);
         assertEquals(2,withHotel.stops().size());assertTrue(withHotel.busiestMinutes()>plain.busiestMinutes());assertEquals(1,hotels.size());
     }
+    @Test void hotelAnchorsInfluenceOrderInsteadOfOnlyAppendingTransfers(){
+        var places=List.of(json("{\"placeId\":1,\"latitude\":37,\"longitude\":127}"),
+            json("{\"placeId\":2,\"latitude\":37,\"longitude\":127.1}"),
+            json("{\"placeId\":3,\"latitude\":37,\"longitude\":127.2}"),
+            json("{\"placeId\":4,\"latitude\":37,\"longitude\":127.3}"));
+        var hotels=new JsonObject();hotels.add("1",json("{\"latitude\":37,\"longitude\":126.9}"));
+        var plan=SharedTripOrderService.plan(places,2,hotels);
+        assertEquals(Set.of(1L,2L,3L,4L),new HashSet<>(plan.stops().stream().map(p->p.get("placeId").getAsLong()).toList()));
+        assertNotEquals(SharedTripOrderService.plan(places,2).stops(),plan.stops(),"숙소 없는 관광지 순서와 날짜를 그대로 재사용하지 않는다");
+        var reversed=new ArrayList<>(places);Collections.reverse(reversed);
+        assertEquals(plan,SharedTripOrderService.plan(reversed,2,hotels));
+        assertEquals(1L,SharedTripOrderService.plan(places,2,hotels,1L).stops().get(0).get("placeId").getAsLong());
+        assertTrue(places.stream().noneMatch(p->p.has("day")),"입력 장소를 수정하지 않는다");
+    }
 }

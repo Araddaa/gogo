@@ -287,7 +287,7 @@ https://github.com/user-attachments/assets/8e938162-7a28-4fbd-bf54-a1a43674f34c
 | `GOGO_FOOD_INFO_BACKFILL` (콘솔) | 서버 | `false`면 3시간마다 도는 음식점 메뉴 채우기 회차를 건너뜀. 기본 켜짐 |
 | `GOGO_SECURE_COOKIE` | 서버 | `true`면 세션 쿠키에 Secure(HTTPS 배포용) |
 | `GOGO_ALLOWED_ORIGINS` | 감귤 배구 온라인 | 추가로 허용할 접속 출처(쉼표 구분) |
-| `GOGO_BIND_HOST` | `run.bat` | 받을 주소. 기본 `127.0.0.1`, 같은 네트워크 공개는 `0.0.0.0` |
+| `GOGO_BIND_HOST` | `run.bat` | 받을 주소. Windows 환경변수 → `.env`(`GOGO_ENV_FILE`) → 기본 `127.0.0.1` 순. 같은 네트워크 공개는 `0.0.0.0` |
 | `GOGO_NO_PAUSE` | `run.bat` | 시작 실패 시 창 대기를 끔 |
 | `gogo.integration` | Maven 테스트(`-Dgogo.integration=true`) | 실행 중인 서버·DB가 필요한 Java 통합 테스트 켜기 |
 | `GOGO_MASCOT_WEB_SEARCH_ENABLED` (콘솔) | 감감 대화 서버 | `true`이면 API 키 없이 네이버 공개 검색에서 출처·발췌를 조회. 미설정 시 꺼짐. [설정·제약·검증](docs/감감-웹검색.md) |
@@ -352,8 +352,8 @@ https://github.com/user-attachments/assets/8e938162-7a28-4fbd-bf54-a1a43674f34c
 Windows에서는 프로젝트 루트의 **`run.bat`을 더블클릭**하면 개발용 Jetty 서버가 실행됩니다. 별도 Tomcat 설치나 WAR 복사는 필요하지 않습니다. 콘솔에 `Started ServerConnector`가 표시되면 **http://localhost:8080/** 으로 접속하세요.
 
 - **실행 도구 찾기**: JDK 17 이상과 DB 설정을 확인하고, `MAVEN_HOME` → `M2_HOME` → PATH → `Program Files/JetBrains`의 IntelliJ 내장 Maven → 프로젝트의 Maven Wrapper(`mvnw.cmd`) 순서로 찾습니다. 다른 폴더에서 실행해도 프로젝트 위치를 기준으로 `.env`와 설정을 읽고, 서버 시작 시 테스트 컴파일·실행은 생략합니다.
-- **같은 와이파이의 다른 기기에서 접속**: `$env:GOGO_BIND_HOST='0.0.0.0'; .\run.bat`로 켜고 `http://<이 PC의 IP>:8080/gogo/`로 접속합니다. 서버는 하나만 켜야 모든 기기가 같은 방 목록을 봅니다.
-- **`Cannot assign requested address` 오류**: `GOGO_BIND_HOST`에 지정한 IP가 현재 PC에 없는 경우입니다. 기본값은 `127.0.0.1`이며, 오래된 IP를 환경변수에 지정했다면 PowerShell에서 `$env:GOGO_BIND_HOST='127.0.0.1'; .\run.bat`로 다시 실행하세요. 실행 도우미가 현재 PC에 없는 주소를 미리 검사합니다. 실행 중인 창의 Enter는 기존 설정을 사용하므로 주소를 바꾼 뒤에는 창을 닫고 다시 실행해야 합니다.
+- **같은 와이파이의 다른 기기에서 접속**: `.env`에 `GOGO_BIND_HOST=0.0.0.0`을 넣고 `run.bat`으로 켠 뒤 `http://<이 PC의 IP>:8080/gogo/`로 접속합니다. Windows 환경변수에 같은 항목이 있으면 환경변수가 우선하며, `GOGO_ENV_FILE`을 지정했다면 그 파일을 읽습니다. 서버는 하나만 켜야 모든 기기가 같은 방 목록을 봅니다.
+- **`Cannot assign requested address` 오류**: `GOGO_BIND_HOST`에 지정한 IP가 현재 PC에 없는 경우입니다. 기본값은 `127.0.0.1`이며, 오래된 IP를 지정했다면 `.env` 또는 우선 적용되는 Windows 환경변수를 수정하세요. 실행 도우미가 현재 PC에 없는 주소를 미리 검사합니다. 실행 중인 창의 Enter는 기존 설정을 사용하므로 주소를 바꾼 뒤에는 창을 닫고 다시 실행해야 합니다.
 - **다시 빌드하고 재시작**: 서버 창에서 **Enter**를 누르면 서버를 끄고 Java를 다시 컴파일한 뒤 새로 켭니다(`tools/run-server.ps1`). Java 코드를 고친 뒤 쓰면 됩니다. 컴파일에 실패하면 오류를 보여 주고 기다리며, 고친 뒤 Enter를 누르면 다시 빌드합니다. 재시작하면 로그인·게임 진행·배구 방처럼 메모리에 있던 상태는 사라집니다.
 - **종료**: **Ctrl+C**를 누르고, Windows가 묻으면 **Y**를 입력합니다. 시작에 실패하면 창을 유지하며, `GOGO_NO_PAUSE=1`로 이 대기를 끌 수 있습니다.
 

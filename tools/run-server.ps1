@@ -3,13 +3,16 @@
 # so this script stops the whole Maven process and runs jetty:run again (compile included).
 param(
     [Parameter(Mandatory = $true)][string]$Maven,
-    [string]$BindHost = '127.0.0.1',
+    [string]$BindHost,
     [int]$Port = 8080
 )
 
 # A DHCP address may change when the PC reconnects. Fail before launching Maven/SLM
 # rather than reporting Jetty's misleading build failure for a missing local IP.
 try {
+    . (Join-Path $PSScriptRoot 'server-settings.ps1')
+    $serverEnvironmentFile = if ($env:GOGO_ENV_FILE) { $env:GOGO_ENV_FILE } else { Join-Path $PSScriptRoot '../.env' }
+    $BindHost = Resolve-GogoBindHost -BindHost $BindHost -EnvFile $serverEnvironmentFile
     if ($Port -lt 1 -or $Port -gt 65535) { throw 'Port must be between 1 and 65535.' }
     if ($BindHost -notmatch '^[a-zA-Z0-9.:-]+$') { throw 'BindHost must be an IP address or a local hostname.' }
     $literalBind = $null
@@ -25,12 +28,18 @@ try {
         $_.Equals([System.Net.IPAddress]::IPv6Any) -or $localAddresses -contains $_.IPAddressToString
     })
     if ($validBind.Count -eq 0) {
-        throw "Bind address $BindHost is not assigned to this PC. Active addresses: $($localAddresses -join ', '). Use 127.0.0.1 for local access, or explicitly set GOGO_BIND_HOST=0.0.0.0 for LAN access."
+        throw "Bind address $BindHost is not assigned to this PC. Active addresses: $($localAddresses -join ', '). Use 127.0.0.1 for local access, or set GOGO_BIND_HOST=0.0.0.0 in .env for LAN access."
     }
 } catch {
     Write-Host "[ERROR] $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
+
+try { [Console]::Title = "GOGO server - ${BindHost}:$Port" } catch { }
+$browserHost = if ($BindHost -in @('0.0.0.0', '::')) { 'localhost' } elseif ($BindHost.Contains(':')) { "[$BindHost]" } else { $BindHost }
+Write-Host "  Bind : $BindHost"
+Write-Host "  URL  : http://${browserHost}:$Port/gogo/"
+if ($BindHost -in @('0.0.0.0', '::')) { Write-Host "  LAN  : http://<this PC's LAN IP>:$Port/gogo/" }
 
 $mavenArgs = "-B -ntp -Dmaven.test.skip=true -Djetty.scan=-1 -Djetty.http.port=$Port `"-Djetty.http.host=$BindHost`" jetty:run"
 
@@ -74,7 +83,7 @@ function Wait-Enter {
 $server = $null
 try {
     $mascotLauncher = Join-Path $PSScriptRoot '../ai/start-mascot.ps1'
-    $mascotEnvironmentFile = if ($env:GOGO_ENV_FILE) { $env:GOGO_ENV_FILE } else { Join-Path $PSScriptRoot '../.env' }
+    $mascotEnvironmentFile = $serverEnvironmentFile
     $mascotEnabled = $env:GOGO_MASCOT_SLM_ENABLED -eq 'true'
     if (!$env:GOGO_MASCOT_SLM_ENABLED -and (Test-Path -LiteralPath $mascotEnvironmentFile)) {
         $mascotEnabled = [bool](Select-String -LiteralPath $mascotEnvironmentFile -Pattern '^\s*GOGO_MASCOT_SLM_ENABLED\s*=\s*["'']?true["'']?\s*$' -Quiet)

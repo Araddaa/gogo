@@ -5,8 +5,7 @@ set "GOGO_MAVEN="
 set "GOGO_JAVA_VERSION="
 set "GOGO_JAVA_MAJOR="
 set "GOGO_PUSHED="
-if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=127.0.0.1"
-title GOGO server - %GOGO_BIND_HOST%:8080
+title GOGO server
 
 rem Always run from this project's directory, even when launched elsewhere.
 pushd "%~dp0"
@@ -59,8 +58,6 @@ goto config_missing
 echo.
 echo ==================================================
 echo  GOGO server
-echo  URL  : http://%GOGO_BIND_HOST%:8080/gogo/
-echo  Bind : %GOGO_BIND_HOST%
 echo  Stop : Ctrl+C, then Y if Windows asks to terminate
 echo  Enter: rebuild [compile] and restart the server
 echo ==================================================
@@ -71,7 +68,8 @@ echo Starting the server. The first run may download dependencies.
 echo Wait for "Started ServerConnector" before opening the URL.
 echo.
 rem Enter: stop, rebuild (compile) and restart the server. See tools\run-server.ps1.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\run-server.ps1" -Maven "%GOGO_MAVEN%" -BindHost "%GOGO_BIND_HOST%" -Port 8080
+rem The PowerShell helper resolves GOGO_BIND_HOST from environment, then .env, then the local default.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\run-server.ps1" -Maven "%GOGO_MAVEN%" -Port 8080
 set "GOGO_EXIT_CODE=%ERRORLEVEL%"
 goto finish
 

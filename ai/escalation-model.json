@@ -6,5 +6,6 @@
   "source": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
   "license": "Apache-2.0",
   "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
-  "alias": "gamgam-escalation"
+  "alias": "gamgam-escalation",
+  "mode": "all"
 }

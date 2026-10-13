@@ -1,7 +1,9 @@
 """Second opinion from a larger local model (Qwen3-4B Q4_K_M, base, llama.cpp :8086) for open questions.
 The 1.7B LoRA keeps the character voice for everyday chat; imagination and empathy questions go to
 the 4B first, and any other chat reaches it only when the 1.7B reply is weak or rejected. Without the model file the
-service runs exactly as before (2026-10-12 evaluation: 4B answered most imagination and memory questions the 1.7B missed)."""
+service runs exactly as before (2026-10-12 evaluation: 4B answered most imagination and memory questions the 1.7B missed).
+With "mode": "all" in escalation-model.json, every chat question that reaches a model goes to the 4B first and the
+1.7B is the fallback; recommendations keep using the 1.7B LoRA."""
 import json
 import re
 from pathlib import Path
@@ -18,7 +20,9 @@ SYSTEM = '''너는 국내 여행 서비스 gogo의 캐릭터 감감이야. 구�
 - 공감을 원하면 조언이나 해결책, 여행 추천 없이 마음을 알아주는 말만 해.
 - 사실 질문은 정확하게 답하고, 확실하지 않으면 모른다고 해.
 - 사용자가 여행 이야기를 꺼내지 않았으면 여행이나 사이트 기능을 권하지 마.
-- 실제 장소·가게 이름, 운영시간, 가격을 지어내지 마. 검색·예약·저장을 했다고 말하지 마.'''
+- 실제 장소·가게 이름, 운영시간, 가격을 지어내지 마. 검색·예약·저장을 했다고 말하지 마.
+- 사용자가 자기 이름·물건·경험을 말하면 사용자의 것으로 받아들여. 네 것이라고 하거나 사용자 말투로 따라 하지 마.
+- 앞의 대화에서 사용자가 말한 사실과 정정한 값을 기억해서 답해.'''
 
 # Short examples in the character's voice; none of them is an evaluation question.
 EXAMPLES = [('바람이 노래를 부르면 어떤 노래일까?', '휘이잉~ 하는 시원한 휘파람 노래일 것 같아! 나뭇잎들이 박수 치며 따라 부르겠지.'),
@@ -85,10 +89,18 @@ def formal(reply):
     return bool(re.search(r'(?:요|니다|세요|죠)[.!?~]*(?:\s|$)', reply))
 
 
-def messages(message, history, facts=None):
+def every_chat(profile):
+    """mode "all" (2026-10-13, option 1): every chat question that reaches a model goes to the 4B first."""
+    return bool(profile) and profile.get('mode') == 'all'
+
+
+def messages(message, history, facts=None, state=None):
     system = SYSTEM + '\n' + describe(message, history)
     if facts:
         system += '\n확인된 정보: ' + json.dumps(facts, ensure_ascii=False)
+    if state:
+        system += '\n서버에 보존된 사용자 조건: ' + json.dumps(state, ensure_ascii=False)
+    system += '\n실시간 검색, 위치 조회, 저장, 예약을 실행할 도구가 없어. 실행했다고 주장하지 마. 최신 사실은 모른다고 밝혀.'
     rows = [{'role': 'system', 'content': system}]
     for question, answer in EXAMPLES:
         rows += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': answer}]

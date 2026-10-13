@@ -79,6 +79,20 @@ class Cascade(unittest.TestCase):
                                    FOUR_B: ['그럼, 오늘 있었던 일 편하게 이야기해 줘. 다 들어줄게.']})
         self.assertIn(FOUR_B, calls)
 
+    def test_mode_all_sends_ordinary_chat_to_the_4b_first(self):
+        engine = self.engine()
+        engine.escalation['mode'] = 'all'
+        result, calls = self.chat(engine, '오늘 점심으로 김밥 먹었어', {FOUR_B: ['김밥 맛있었겠다. 든든하게 먹었구나.']})
+        self.assertEqual(result['postprocessing'], 'escalated-4b')
+        self.assertEqual(calls, [FOUR_B])
+
+    def test_mode_all_falls_back_to_the_1_7b(self):
+        engine = self.engine()
+        engine.escalation['mode'] = 'all'
+        result, calls = self.chat(engine, '오늘 점심으로 김밥 먹었어', {'http://127.0.0.1:8084/v1/chat/completions': ['김밥 맛있었겠다!']})
+        self.assertEqual(result['reply'], '김밥 맛있었겠다!')
+        self.assertEqual(calls[0], FOUR_B)
+
     def test_without_the_model_file_nothing_changes(self):
         engine = test_runtime.RuntimeTest().llama_engine()  # no escalation attribute, as on a machine without the 4B
         result, calls = self.chat(engine, '구름을 먹을 수 있다면 무슨 맛일 것 같아?',

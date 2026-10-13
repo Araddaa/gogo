@@ -11,7 +11,7 @@ from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, Stoppi
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from verified_dialogue import guide, recommendation_request, possible_recommendation
-from escalation import config as escalation_config, route as escalation_route, weak as escalation_weak, formal as escalation_formal, foreign as escalation_foreign, messages as escalation_messages, travel_push as escalation_travel_push, SYSTEM as ESCALATION_SYSTEM
+from escalation import config as escalation_config, route as escalation_route, weak as escalation_weak, formal as escalation_formal, foreign as escalation_foreign, messages as escalation_messages, every_chat as escalation_every_chat, travel_push as escalation_travel_push, SYSTEM as ESCALATION_SYSTEM
 from response_format import spec as format_spec, schema as format_schema, instruction as format_instruction, render as format_render
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
@@ -158,10 +158,11 @@ class Engine:
         history = payload.get('history', [])
         started = time.perf_counter()
         facts = {key: payload[key] for key in ['cards', 'places'] if payload.get(key)}
-        # Imagination and empathy questions go to the 4B first (escalation.py).
-        routed = bool(getattr(self, 'escalation', None)) and escalation_route(message)
+        # Imagination and empathy questions go to the 4B first (escalation.py); with mode "all", every chat question does.
+        profile = getattr(self, 'escalation', None)
+        routed = bool(profile) and (escalation_every_chat(profile) or escalation_route(message))
         if routed:
-            escalated = self.escalate(message, history, facts, started)
+            escalated = self.escalate(message, history, facts, started, payload.get('conversationState'))
             if escalated:
                 return escalated
         reply = self.generate_chat(messages, 42)
@@ -205,6 +206,12 @@ class Engine:
         messages+=[{'role':row['role'],'content':row['content']} for row in history[-4:]]
         messages.append({'role':'user','content':message.strip()})
         started=time.perf_counter()
+        profile=getattr(self,'escalation',None)
+        if escalation_every_chat(profile):
+            # mode "all": the 4B fills the layout first; the 1.7B is the fallback.
+            text=self.formatted_4b(profile,request,messages,message)
+            if text:
+                return self.formatted_4b_reply(profile,text,started)
         for seed in (42,43,44):
             body={'model':'gamgam-recommendation','messages':messages,'stream':False,'temperature':.7,'top_p':.8,'top_k':20,'min_p':0,'seed':seed,
                   'max_tokens':220,'lora':[chat_lora(self.chat_profile)],'chat_template_kwargs':{'enable_thinking':False},
@@ -219,29 +226,35 @@ class Engine:
                         'postprocessing':'format-structured','chatBackend':self.chat_backend,'elapsedMs':round((time.perf_counter()-started)*1000),
                         'quantization':self.chat_quantization}
         # The 1.7B could not fill the layout three times: the 4B fills the same schema once (escalation.py).
-        profile=getattr(self,'escalation',None)
-        if profile:
-            rows=[{'role':'system','content':ESCALATION_SYSTEM+'\n'+format_instruction(request)}]+messages[1:]
-            body={'model':profile.get('alias','gamgam-escalation'),'messages':rows,'stream':False,'temperature':.7,'top_p':.8,'top_k':20,'min_p':0,'seed':42,
-                  'max_tokens':220,'chat_template_kwargs':{'enable_thinking':False},
-                  'response_format':{'type':'json_schema','json_schema':{'name':'gamgam_format','strict':True,'schema':format_schema(request)}}}
-            try:
-                choice=post_backend(profile['endpoint'],body,timeout=30)['choices'][0]
-                text=format_render(request,parse_object(choice['message']['content']),message) if choice.get('finish_reason')=='stop' else None
-            except (ValueError,KeyError,TypeError,IndexError,OSError):
-                text=None
-            if text and not escalation_formal(text):
-                return {'reply':text,'modelVersion':profile['modelVersion'],'personaVersion':self.persona_version,'generationMode':'MODEL',
-                        'postprocessing':'format-structured-4b','chatBackend':'llama.cpp','elapsedMs':round((time.perf_counter()-started)*1000),
-                        'quantization':'q4_k_m'}
+        if profile and not escalation_every_chat(profile):
+            text=self.formatted_4b(profile,request,messages,message)
+            if text:
+                return self.formatted_4b_reply(profile,text,started)
         return None
 
-    def escalate(self, message, history, facts, started):
+    def formatted_4b(self, profile, request, messages, message):
+        rows=[{'role':'system','content':ESCALATION_SYSTEM+'\n'+format_instruction(request)}]+messages[1:]
+        body={'model':profile.get('alias','gamgam-escalation'),'messages':rows,'stream':False,'temperature':.7,'top_p':.8,'top_k':20,'min_p':0,'seed':42,
+              'max_tokens':220,'chat_template_kwargs':{'enable_thinking':False},
+              'response_format':{'type':'json_schema','json_schema':{'name':'gamgam_format','strict':True,'schema':format_schema(request)}}}
+        try:
+            choice=post_backend(profile['endpoint'],body,timeout=30)['choices'][0]
+            text=format_render(request,parse_object(choice['message']['content']),message) if choice.get('finish_reason')=='stop' else None
+        except (ValueError,KeyError,TypeError,IndexError,OSError):
+            return None
+        return text if text and not escalation_formal(text) else None
+
+    def formatted_4b_reply(self, profile, text, started):
+        return {'reply':text,'modelVersion':profile['modelVersion'],'personaVersion':self.persona_version,'generationMode':'MODEL',
+                'postprocessing':'format-structured-4b','chatBackend':'llama.cpp','elapsedMs':round((time.perf_counter()-started)*1000),
+                'quantization':'q4_k_m'}
+
+    def escalate(self, message, history, facts, started, state=None):
         """The 4B answer when it passes the same checks as the 1.7B (plus no evasive or formal reply), else None."""
         profile = getattr(self, 'escalation', None)
         if not profile:
             return None
-        rows = escalation_messages(message, history, facts)
+        rows = escalation_messages(message, history, facts, state)
         for seed in (42, 43):
             body = {'model': profile.get('alias', 'gamgam-escalation'), 'messages': rows, 'stream': False, 'temperature': .7, 'top_p': .8,
                     'top_k': 20, 'min_p': 0, 'seed': seed, 'max_tokens': 160, 'chat_template_kwargs': {'enable_thinking': False}}
@@ -249,7 +262,7 @@ class Engine:
                 text = clean_reply(first_sentences(post_backend(profile['endpoint'], body, timeout=30)['choices'][0]['message']['content']))
             except (ValueError, KeyError, IndexError, TypeError, OSError):
                 return None  # not running or no usable text: the 1.7B path continues
-            if reply_issue(text, message, history) or escalation_weak(text, message) or escalation_formal(text) or escalation_foreign(text, message) or escalation_travel_push(text, message):
+            if reply_issue(text, message, history, ESCALATION_SYSTEM) or escalation_weak(text, message) or escalation_formal(text) or escalation_foreign(text, message) or escalation_travel_push(text, message):
                 continue
             return {'reply': text, 'modelVersion': profile['modelVersion'], 'personaVersion': self.persona_version, 'generationMode': 'MODEL',
                     'postprocessing': 'escalated-4b', 'chatBackend': 'llama.cpp', 'elapsedMs': round((time.perf_counter()-started)*1000),

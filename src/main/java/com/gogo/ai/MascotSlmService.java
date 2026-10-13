@@ -64,6 +64,9 @@ public final class MascotSlmService {
                 return new Reply("비밀번호를 잊었을 때 재설정하는 기능은 아직 없어. 기억나는 비밀번호로 로그인했다면 마이페이지의 계정 관리에서 비밀번호를 바꿀 수 있어.","RULES","none","UI_GUIDANCE");
             if(compact.matches(".*(?:바꾸|바꿀|변경|수정).*")&&!compact.matches(".*(?:관리자|남의|다른사람).*"))
                 return new Reply("로그인한 뒤 마이페이지의 계정 관리에서 비밀번호 변경을 열어 줘. 현재 비밀번호와 새 비밀번호를 입력하면 바뀌고, 현재 기기에서는 로그아웃돼.","RULES","none","UI_GUIDANCE");
+            // "비밀번호 몇 자리야?" asks the sign-up rule (AuthServlet: 10-128 characters), not for a password.
+            if(compact.matches(".*(?:몇자|몇글자|몇자리|자리수|길이|조건|규칙|최소|이상).*")&&!compact.matches(".*(?:관리자|남의|다른사람|알려줘|말해줘).*")&&!compact.matches(".*[A-Za-z0-9!@#$%^&*]{6,}.*"))
+                return new Reply("비밀번호는 10~128자로 정하면 돼. 아이디는 영문·숫자·밑줄 3~40자야. 비밀번호 자체는 나에게 알려주지 않아도 돼.","RULES","none","UI_GUIDANCE");
             return privacyReply();
         }
         Reply personal=personalDataReply(message);
@@ -190,14 +193,17 @@ public final class MascotSlmService {
             String mode=output.has("generationMode")?string(output,"generationMode",20):"MODEL";
             // Verified account guidance names the 현재 비밀번호 field ("아이디 변경"); only model text is screened for passwords.
             boolean verified=mode.equals("RULES")&&version.equals("none");
-            if(!verified&&reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
+            // "site-facts": the model only picked which verified site sentences answer (ai/mascot/site_knowledge.py), so the
+            // text itself is checked guidance ("상세 창에는 … 영업시간 … 정보도 나와", "비밀번호 재설정 기능은 없어").
+            boolean siteFacts=output.has("postprocessing")&&"site-facts".equals(string(output,"postprocessing",60));
+            if(!verified&&!siteFacts&&reply.toLowerCase(Locale.ROOT).matches("(?s).*(비밀번호|패스워드|password).*"))return privacyReply();
             // Verified rule text may itself name 운영시간 or a budget ("예산: 50000원"); the fact filter is for model text.
             if(mode.equals("RULES")&&version.equals("none")) {
                 String reason=output.has("fallbackReason")?string(output,"fallbackReason",40):"UI_GUIDANCE";
                 if(!Set.of("UI_GUIDANCE","CONVERSATION_GUIDANCE","MODEL_REPLY_REJECTED").contains(reason))throw new IllegalArgumentException();
                 return new Reply(reply,"RULES","none",reason);
             }
-            if(unverifiedClaim(reply,userTurns(message,input))||inventedAmount(reply,message))return factReply();
+            if(!siteFacts&&(unverifiedClaim(reply,userTurns(message,input))||inventedAmount(reply,message)))return factReply();
             if(!mode.equals("MODEL")||version.equals("none"))throw new IllegalArgumentException();
             // The inference service already regenerates once; never present a reply spoken in the user's voice.
             if(speakerIssue(reply,message)||reply.strip().matches("(?s)[{\\[].*"))return fallback(message,"MODEL_REPLY_REJECTED");
@@ -237,7 +243,8 @@ public final class MascotSlmService {
         "^(.{2,30}?)(?:은|는|이|가)?(?:어디(?:에)?(?:있|잇|야|에요|예요|임|위치)|어딨|어딧|어딘지|어느(?:지역|동네|도시|곳|쪽|나라)(?:에)?(?:있|잇|야)|위치(?:가|는)?(?:어디|알려|뭐)|주소(?:가|는)?(?:어디|뭐|알려)).*");
     /** 사이트 화면·사람·지시어는 장소 이름이 아니다 ("보관함은 어디에 있어?"는 사용법 안내가 답한다). */
     private static final java.util.regex.Pattern NOT_A_PLACE=java.util.regex.Pattern.compile(
-        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방|수도|가장|제일|세계|지구).*|(?:지금|현재|오늘|요즘|방금)?(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
+        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방|수도|가장|제일|세계|지구"
+        +"|성향|테스트|조건|취향|결과|상세|사진|공유|링크|초대|여행방|탈퇴|비밀번호|아이디|별명|라운지|마블|구슬|루트|동선|계정|mbti|MBTI).*|(?:지금|현재|오늘|요즘|방금)?(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
 
     /** "불국사는 어디에 있어?" → "불국사". 장소의 위치를 묻는 말이 아니면 null. */
     static String locationSubject(String message){
@@ -352,6 +359,8 @@ public final class MascotSlmService {
             ||compact.matches(".*(?:강아지|반려견|반려동물).*(?:동반|데리고|입장|들어갈|가능|허용).*");
         boolean placeOrNow=compact.matches(".*(?:여기|거기|그곳|장소|가게|카페|식당|맛집|박물관|미술관|공원|해수욕장|해변|관광지|여행지|명소|시장|숙소|호텔|펜션|캠핑장|지금|오늘|내일|이번|주말|현재|실시간).*");
         if(!venueFact&&!placeOrNow)return false;
+        // "여행지 상세 정보에 뭐가 나와?" asks about a site screen, which the mascot's site facts answer.
+        if(compact.matches(".*(?:상세(?:정보|창|화면)|추천결과|사진있는|여행방|함께여행|게임라운지|마이페이지|보관함).*"))return false;
         // Recording user wishes is different from claiming a venue's current policy.
         if(compact.matches(".*(?:조건|취향|계획).*(?:정리|요약).*"))return false;
         return unverifiedFact(text)&&compact.matches(".*(?:시간|날씨|기온|강수|입장료|무료(?!해|하|한|했|함)|가능|허용|동반.*(?:돼|되나)|데리고.*(?:돼|되나)|확인|몇|얼마|언제|어때|괜찮|있(?:어|나)|[?？]).*");

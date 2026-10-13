@@ -13,7 +13,9 @@ from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, Stoppi
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from verified_dialogue import guide, recommendation_request, possible_recommendation
-from escalation import config as escalation_config, route as escalation_route, weak as escalation_weak, formal as escalation_formal, foreign as escalation_foreign, messages as escalation_messages, every_chat as escalation_every_chat, travel_push as escalation_travel_push, SYSTEM as ESCALATION_SYSTEM
+from escalation import config as escalation_config, route as escalation_route, weak as escalation_weak, formal as escalation_formal, foreign as escalation_foreign, messages as escalation_messages, every_chat as escalation_every_chat, travel_push as escalation_travel_push, advice_push as escalation_advice_push, SYSTEM as ESCALATION_SYSTEM
+from site_knowledge import relevant as site_relevant, facts_text as site_facts_text, invented_label as site_invented_label, RULE as SITE_RULE, \
+    candidates as site_candidates, select_messages as site_select_messages, select_schema as site_select_schema, chosen_reply as site_chosen_reply
 from response_format import spec as format_spec, schema as format_schema, instruction as format_instruction, render as format_render
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
@@ -126,7 +128,9 @@ class Engine:
             result=self.conversation_reply(response)
         elif formatted:
             result=formatted
-        elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) and not possible_recommendation(message,history):
+        # A question about a site feature ("월드컵은 어디서 해?") is chat even when it sounds like a place question.
+        elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) \
+                and (not possible_recommendation(message,history) or site_relevant(message,history=history)):
             result={'action':'CHAT','generationMode':'MODEL','modelVersion':self.chat_version}
         else:
             # 확실한 추천 요청만 의도 판별을 건너뛴다. 애매한 장소 질문("강릉 갈만한 곳 있어?")은 의도 모델이 CHAT/RECOMMEND를 정한다.
@@ -160,11 +164,19 @@ class Engine:
         history = payload.get('history', [])
         started = time.perf_counter()
         facts = {key: payload[key] for key in ['cards', 'places'] if payload.get(key)}
-        # Imagination and empathy questions go to the 4B first (escalation.py); with mode "all", every chat question does.
+        # Questions about using the site are answered from verified site facts (site_knowledge.py), not invented.
+        site = site_relevant(message, history=history)
+        if site:
+            answered = self.site_answer(message, history, site, started)
+            if answered:
+                return answered
+            messages[0]['content'] += '\n확인된 사이트 정보:\n' + site_facts_text(site) + '\n' + SITE_RULE
+        # Imagination and empathy questions go to the 4B first (escalation.py); with mode "all", every chat question does,
+        # and so does a site question, which the 4B answers from the facts above.
         profile = getattr(self, 'escalation', None)
-        routed = bool(profile) and (escalation_every_chat(profile) or escalation_route(message))
+        routed = bool(profile) and (escalation_every_chat(profile) or escalation_route(message) or bool(site))
         if routed:
-            escalated = self.escalate(message, history, facts, started, payload.get('conversationState'))
+            escalated = self.escalate(message, history, facts, started, payload.get('conversationState'), site)
             if escalated:
                 return escalated
         reply = self.generate_chat(messages, 42)
@@ -188,10 +200,14 @@ class Engine:
         aligned = align_listener_pronoun(reply, message)
         if aligned != reply:
             notes.append('listener-pronoun')
-        if not routed and escalation_weak(aligned, message):
-            escalated = self.escalate(message, history, facts, started)
-            if escalated:
-                return escalated
+        if escalation_weak(aligned, message):
+            if not routed:
+                escalated = self.escalate(message, history, facts, started)
+                if escalated:
+                    return escalated
+            else:
+                # The 4B already failed: a third-person or evasive 1.7B line ("감감이 말했다.") is not shown as an answer.
+                raise ValueError('Weak fallback reply')
         return {'reply': aligned, 'modelVersion': self.chat_version, 'personaVersion': self.persona_version,
                 'generationMode': 'MODEL', 'postprocessing': '+'.join(notes) or 'none', 'chatBackend': self.chat_backend,
                 'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': self.chat_quantization}
@@ -251,20 +267,48 @@ class Engine:
                 'postprocessing':'format-structured-4b','chatBackend':'llama.cpp','elapsedMs':round((time.perf_counter()-started)*1000),
                 'quantization':'q4_k_m'}
 
-    def escalate(self, message, history, facts, started, state=None):
+    def site_answer(self, message, history, site, started):
+        """A site question: the model reads it, picks the verified sentences that answer it (site_knowledge.py), and the
+        reply is those sentences. The 4B picks when it runs, else the 1.7B. None when no sentence answers."""
+        profile = getattr(self, 'escalation', None) or getattr(self, 'chat_profile', None)
+        if not profile:
+            return None
+        facts = site_candidates(site)
+        body = {'model': profile.get('alias', 'gamgam-escalation') if profile is getattr(self, 'escalation', None) else 'gamgam-recommendation',
+                'messages': site_select_messages(message, history, facts), 'stream': False, 'temperature': 0, 'seed': 42, 'max_tokens': 90,
+                'chat_template_kwargs': {'enable_thinking': False},
+                'response_format': {'type': 'json_schema', 'json_schema': {'name': 'site_facts', 'strict': True, 'schema': site_select_schema(len(facts))}}}
+        try:
+            choice = post_backend(profile['endpoint'], body, timeout=30)['choices'][0]
+            text = site_chosen_reply(parse_object(choice['message']['content']), facts) if choice.get('finish_reason') == 'stop' else None
+        except (ValueError, KeyError, TypeError, IndexError, OSError):
+            return None
+        if not text:
+            return None
+        large = profile is getattr(self, 'escalation', None)
+        return {'reply': text, 'modelVersion': profile['modelVersion'] if large else self.chat_version, 'personaVersion': self.persona_version,
+                'generationMode': 'MODEL', 'postprocessing': 'site-facts', 'chatBackend': 'llama.cpp',
+                'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': 'q4_k_m' if large else self.chat_quantization}
+
+    def escalate(self, message, history, facts, started, state=None, site=None):
         """The 4B answer when it passes the same checks as the 1.7B (plus no evasive or formal reply), else None."""
         profile = getattr(self, 'escalation', None)
         if not profile:
             return None
         rows = escalation_messages(message, history, facts, state)
-        for seed in (42, 43):
-            body = {'model': profile.get('alias', 'gamgam-escalation'), 'messages': rows, 'stream': False, 'temperature': .7, 'top_p': .8,
+        if site:
+            rows[0]['content'] += '\n확인된 사이트 정보:\n' + site_facts_text(site) + '\n' + SITE_RULE
+        # With every chat on the 4B (mode "all") a third try is cheap on a GPU and saves a fall back to the 1.7B.
+        for seed in ((42, 43, 44) if escalation_every_chat(profile) else (42, 43)):
+            # A site answer restates facts, so it samples closer to them.
+            body = {'model': profile.get('alias', 'gamgam-escalation'), 'messages': rows, 'stream': False, 'temperature': .4 if site else .7, 'top_p': .8,
                     'top_k': 20, 'min_p': 0, 'seed': seed, 'max_tokens': 160, 'chat_template_kwargs': {'enable_thinking': False}}
             try:
                 text = clean_reply(first_sentences(post_backend(profile['endpoint'], body, timeout=30)['choices'][0]['message']['content']))
             except (ValueError, KeyError, IndexError, TypeError, OSError):
                 return None  # not running or no usable text: the 1.7B path continues
-            if reply_issue(text, message, history, ESCALATION_SYSTEM) or escalation_weak(text, message) or escalation_formal(text) or escalation_foreign(text, message) or escalation_travel_push(text, message):
+            if reply_issue(text, message, history, ESCALATION_SYSTEM) or escalation_weak(text, message) or escalation_formal(text) or escalation_foreign(text, message) or escalation_travel_push(text, message) or escalation_advice_push(text, message) \
+                    or (site and site_invented_label(text, site)):
                 continue
             return {'reply': text, 'modelVersion': profile['modelVersion'], 'personaVersion': self.persona_version, 'generationMode': 'MODEL',
                     'postprocessing': 'escalated-4b', 'chatBackend': 'llama.cpp', 'elapsedMs': round((time.perf_counter()-started)*1000),

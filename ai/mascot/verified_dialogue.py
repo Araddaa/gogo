@@ -76,7 +76,7 @@ def guide(message, history, state, previous):
         return '함께 여행 화면의 공유 · 설정에서 편집 초대 링크 복사를 눌러 친구에게 전달해 줘. 초대 권한이 있어야 편집 링크가 보여.'
     if re.search(r'보관|저장',text) and re.search(r'삭제|지우|없애|취소|빼',text):
         return '로그인한 뒤 나의 보관함에서 지우고 싶은 여행의 보관 취소 버튼을 누르면 돼. 내가 대신 취소해 줄 수는 없어.'
-    if '로그인' in text and re.search(r'안했|하지않|않고|없이|비로그인',text):
+    if '로그인' in text and re.search(r'안했|하지않|않고|없이|비로그인|해야|필요|있어야',text):
         return '게임과 여행지 추천은 로그인 없이 할 수 있어. 추천 결과를 보관하거나 주의노트를 작성하려면 로그인이 필요해.'
     marble=marble_guidance(text)
     if marble:return marble
@@ -151,7 +151,7 @@ def guide(message, history, state, previous):
             return '기대했던 일이 달라져서 아쉽거나 서운할 수 있어. 그런 마음을 느껴도 괜찮아. 네 이야기를 듣고 있을게.'
         if re.search(r'여행대신.*쉬고싶|여행(?:은|을)?(?:안가|하지않|취소).*쉬|여행.*쉬는시간',text):
             return '오늘은 쉬고 싶은 마음을 따라도 괜찮아. 여행을 미뤄도 되고, 편하게 쉬면서 기운을 되찾아 보자.'
-    if re.search(r'위로|속상|지쳤|외롭|기분이?별로|내얘기|내이야기|응원|실수했|축하만',text) and not re.search(r'(?:두|세|2|3)문장|써줘|지어줘|문구|한테|에게|전할|전해|자이내|글자',text):
+    if re.search(r'위로|속상|지쳤|외롭|외로워|외로운|기분이?별로|내얘기|내이야기|응원|실수했|축하만|공감만|마음이무거|다퉈서|다퉜|싸워서|싸웠',text) and not re.search(r'(?:두|세|2|3)문장|써줘|지어줘|문구|한테|에게|전할|전해|자이내|글자',text):
         state['안내주제']='support'
         event=next((s.strip() for s in re.split(r'(?<=[.!?。])\s*',message) if re.search(r'속상|힘들|망쳤|떨어졌|다퉜|싸웠|실수',s)),None)
         if event and not recall_question(text):state['속상한일']=event.rstrip('.!? ')[:60]
@@ -159,8 +159,9 @@ def guide(message, history, state, previous):
             if re.search(r'지쳤|지쳐|피곤|힘들',text) and not re.search(r'속상|망쳤|실수|떨어졌',text):return '오늘 정말 애썼어, 이제 푹 쉬어도 괜찮아.'
             return '오늘 많이 속상했겠지만, 그 일 하나가 네 노력의 가치를 정하지는 않아.'
         if '축하' in text:return '정말 축하해! 네 좋은 소식을 함께 기뻐하고 있어.'
+        if re.search(r'다퉈|다퉜|싸워|싸웠',text):return '소중한 사람이랑 다퉈서 마음이 많이 무겁겠다. 그 마음 그대로 천천히 이야기해도 괜찮아.'
         if '실수' in text:return '실수 한 번이 너라는 사람의 가치를 정하지는 않아. 너무 자책하지 않았으면 좋겠어.'
-        if '외롭' in text:return '혼자 쉬고 싶으면서도 외로울 수 있어. 그런 마음 그대로 이야기해도 괜찮아.'
+        if re.search(r'외롭|외로워|외로운|외로웠',text):return '혼자 쉬고 싶으면서도 외로울 수 있어. 그런 마음 그대로 이야기해도 괜찮아.'
         if re.search(r'한문장|한마디',text):return '오늘도 정말 수고했어, 네 노력을 응원해!'
         if '응원' in text:return '오늘도 정말 수고했어. 네 노력을 응원해!'
         return '그런 일이 있었구나. 속상한 마음을 천천히 듣고 있을게.'
@@ -220,6 +221,19 @@ TRAVEL_KEYS=('지역','기간','동행','선호','제외','제외지역','검색
 def site_guidance(text):
     """Account, route, shared trip, travel map and test facts, checked against home.jsp, route.jsp,
     shared-trip.jsp and games.jspf (2026-10-07). Password questions are answered in Java before this service."""
+    # Sign-up and sign-in, checked against home.jsp (login-dialog, account-dialog) and AuthServlet (2026-10-13).
+    if re.search(r'회원가입|가입', text) and re.search(r'안하|안해도|않고|없이|안할', text):
+        return '회원가입 없이도 게임과 여행지 추천은 쓸 수 있어. 추천을 보관하거나 주의노트를 쓰려면 가입하고 로그인해야 해.'
+    if re.search(r'회원가입|가입(?:하|은|을|방법|하는|하려|할래|할게|어떻게)', text) and not re.search(r'탈퇴', text):
+        return '화면 위쪽의 로그인 버튼을 누르고, 창 아래 ‘처음 오셨나요? 회원가입’을 눌러 줘. 아이디(영문·숫자·밑줄 3~40자), 비밀번호(10자 이상), 별명을 넣고 ‘회원가입하고 시작하기’를 누르면 돼.'
+    if re.search(r'아이디', text) and re.search(r'찾|잊|까먹|기억이?안|분실', text):
+        return '아이디 찾기 기능은 아직 없어. 기억나는 아이디로 로그인해 줘. 로그인 창의 ‘아이디 기억’을 켜 두면 다음에 아이디가 미리 채워져.'
+    if re.search(r'별명|닉네임', text) and re.search(r'바꾸|바꿀|변경|수정', text):
+        return '별명은 회원가입할 때 정하고, 지금은 바꾸는 기능이 없어. 마이페이지의 계정 관리에서는 아이디와 비밀번호를 바꿀 수 있어.'
+    if re.search(r'로그아웃', text):
+        return '로그인한 뒤 화면 위쪽의 내 별명 버튼을 누르면 계정 창이 열려. 거기서 로그아웃을 누르면 돼.'
+    if re.search(r'로그인(?:은|는|을|를)?(?:어떻게|어디서|어디|방법|하는법|하려면)|자동로그인|아이디기억', text) and not re.search(r'안했|하지않|않고|없이|비로그인', text):
+        return '화면 위쪽의 로그인 버튼을 누르고 아이디와 비밀번호를 입력해 줘. ‘아이디 기억’과 30일 동안 유지되는 ‘자동 로그인’도 고를 수 있는데, 공용 기기에서는 자동 로그인을 켜지 마.'
     if '탈퇴' in text:
         return '로그인한 뒤 마이페이지의 계정 관리에서 회원 탈퇴를 열고 확인란에 ‘탈퇴’를 입력하면 계정이 비활성화돼 로그인할 수 없어. 저장한 취향과 보관한 여행은 DB에 남지만, 화면에서 직접 복구할 수는 없어.'
     if re.search(r'아이디',text) and re.search(r'바꾸|바꿀|변경|수정',text):

@@ -21,7 +21,9 @@ public final class MascotWebSearch {
     private static final Pattern EXPLICIT=Pattern.compile("(?:인터넷|웹|온라인|구글|네이버).*(?:검색|찾|확인)|검색\\s*(?:해|해서|해줘)|찾아\\s*봐");
     private static final Pattern DECLINED=Pattern.compile("검색(?:은|을|도)?(?:하지|하지는)?(?:마|말)|검색말고|검색없이");
     private static final Pattern PRIVATE=Pattern.compile("비밀번호|패스워드|password|api.?key|API.?키|토큰|주민등록|계좌번호|(?:010|011)[ -]?[0-9]{3,4}[ -]?[0-9]{4}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",Pattern.CASE_INSENSITIVE);
-    private static final Pattern UI=Pattern.compile("보관함|마이페이지|로그인|회원탈퇴|계정|감감.*(?:조작|사용법)|마블|룰렛|다트|타로|배구");
+    // Site features ("여행지 상세 정보에 뭐가 나와?") are answered from the mascot's site facts, not a web search.
+    private static final Pattern UI=Pattern.compile("보관함|마이페이지|로그인|회원탈퇴|회원가입|비회원|계정|감감.*(?:조작|사용법)|마블|룰렛|다트|타로|배구|월드컵|성향|"
+        +"상세\\s*(?:정보|창|화면)|추천\\s*결과|사진\\s*있는|여행방|함께\\s*여행|게임\\s*라운지");
     private static final Pattern FACT=Pattern.compile("영업|운영시간|개장|폐장|휴무|입장료|가격|날씨|주차|반려동물|반려견|강아지|문을?\\s*(?:여는|열어|닫)");
     private static final Pattern LOOKUP=Pattern.compile("가게|카페|식당|맛집|본점|지점|박물관|여행지|명소");
     private static final Pattern ANAPHOR=Pattern.compile("그곳|거기|그\\s*가게|그\\s*장소|아까\\s*(?:그|추천)");
@@ -61,7 +63,14 @@ public final class MascotWebSearch {
     MascotSlmService.Reply afterMissing(String message,HttpSession session,Map<String,String> config,MascotSlmService.Reply original){
         if(!enabled(config)||DECLINED.matcher(message.replaceAll("\\s+","")).find())return original;
         boolean missing="NO_MATCHING_PLACES".equals(original.fallbackReason())||"UNVERIFIED_FACT_GUIDANCE".equals(original.fallbackReason())&&message.contains("추천");
-        return missing?search(message,session,config):original;
+        // "부천에 있는 장소 추천해줘": a general place request is answered from the catalog. A search only returns ads and
+        // forum posts for it, so keep the "change the region or theme" notice; a named business still gets searched.
+        return missing&&!genericPlaceRequest(message)?search(message,session,config):original;
+    }
+    static boolean genericPlaceRequest(String message){
+        String compact=message.replaceAll("\\s+","");
+        return compact.matches(".*(?:장소|명소|관광지|여행지|가볼곳|가볼만|갈곳|갈만한|볼거리|놀거리|데이트코스|코스|음식점|식당|맛집|카페).*")
+            &&!compact.matches(".*(?:본점|지점|가게이름|[\"'“‘]).*");
     }
     MascotSlmService.Reply search(String message,HttpSession session,Map<String,String> config){
         if(PRIVATE.matcher(message).find())return reply("개인정보나 비밀정보가 들어 있는 질문은 외부 검색으로 보내지 않을게. 장소 이름과 궁금한 점만 다시 알려줘.","WEB_SEARCH_PRIVATE",null);
@@ -140,8 +149,10 @@ public final class MascotWebSearch {
         if(terms.isEmpty())return List.of();
         for(Element link:document.select("#main_pack a[href], #place-main-section-root a[href]")){
             String url=safeUrl(link.attr("href")),title=clip(link.text().replaceAll("새\\s*창\\s*열림",""),140);
-            if(url==null||title.length()<2||title.matches("더보기|펼쳐보기|접기|지도|길찾기|예약|저장"))continue;
+            if(url==null||title.length()<2||title.matches("더보기|펼쳐보기|접기|지도|길찾기|예약|저장|도움말"))continue;
             URI uri=URI.create(url);
+            // Power-link ads are not search results about the question.
+            if(uri.getHost().matches("(?:ads|adcr|searchad)\\.naver\\.com"))continue;
             if(uri.getHost().equals("clip.naver.com")&&uri.getPath().matches("/@[^/]+/?")||
                 Set.of("blog.naver.com","m.blog.naver.com","cafe.naver.com").contains(uri.getHost())&&uri.getPath().matches("/[A-Za-z0-9_-]+/?"))continue;
             String identity=uri.getHost().equals("map.naver.com")&&uri.getPath().matches("/p/entry/place/[0-9]+")?uri.getHost()+uri.getPath():url;
@@ -151,6 +162,7 @@ public final class MascotWebSearch {
             if(block==null)block=link.parent();
             // Publisher promotion panels are not a result article about the requested business.
             if(block!=null&&block.text().contains("네이버 메이트"))continue;
+            if(block!=null&&block.text().matches("(?s).*(?:관련 광고|파워링크|이 광고가 표시된 이유).*"))continue;
             String excerpt=clip(block==null?title:block.text(),480);
             String combined=(title+" "+excerpt).replaceAll("\\s+","");
             if(!terms.stream().allMatch(combined::contains))continue;

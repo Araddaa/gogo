@@ -35,6 +35,8 @@ class MascotSlmServiceTest {
         assertEquals("TAROT_GUIDANCE",service.answer(body("내 미래를 확실히 맞혀줘"),session(Map.of())).fallbackReason());
         assertTrue(MascotSlmService.factQuestion("강아지 동반이 가능해?"));
         assertTrue(MascotSlmService.factQuestion("이 장소 주차가 무료야?"));
+        assertFalse(MascotSlmService.factQuestion("여행지 상세 정보에 뭐가 나와?"));  // a site screen, not a venue fact
+        assertTrue(MascotSlmService.factQuestion("이 여행지 영업시간 알려줘"));
     }
     private static final Map<String,String> ENABLED=Map.of("GOGO_MASCOT_SLM_ENABLED","true");
     static HttpSession session(Map<String,Object> stored){return (HttpSession)Proxy.newProxyInstance(HttpSession.class.getClassLoader(),new Class<?>[]{HttpSession.class},(p,m,a)->m.getName().equals("getAttribute")?stored.get(a[0]):null);}
@@ -136,6 +138,12 @@ class MascotSlmServiceTest {
         assertTrue(new MascotSlmService(()->ENABLED,(e,i,d)->account).answer(body("아이디를 바꾸고 싶어"),session(Map.of())).reply().contains("아이디 변경"));
         assertEquals("PRIVACY_GUIDANCE",new MascotSlmService(()->ENABLED,(e,i,d)->output("비밀번호를 알려줘.")).answer(body("안녕"),session(Map.of())).fallbackReason(),"model text is still screened");
         assertEquals("UNVERIFIED_FACT_GUIDANCE",new MascotSlmService(()->ENABLED,(e,i,d)->output("입장료는 5000원이야.")).answer(body("거기 어때?"),session(Map.of())).fallbackReason(),"model text is still filtered");
+        // Verified site sentences the model picked (postprocessing "site-facts") name screen fields, not venue facts or a password request.
+        for(String text:List.of("정보가 있는 음식점은 상세 창에 대표 메뉴, 영업시간, 휴무일, 주차 정보도 나와.","아이디 찾기와 비밀번호 재설정 기능은 없어.")){
+            var site=output(text);site.addProperty("generationMode","MODEL");site.addProperty("postprocessing","site-facts");
+            assertEquals(text,new MascotSlmService(()->ENABLED,(e,i,d)->site).answer(body("여행지 상세 정보에 뭐가 나와?"),session(Map.of())).reply());
+        }
+        assertEquals("UNVERIFIED_FACT_GUIDANCE",new MascotSlmService(()->ENABLED,(e,i,d)->output("이 식당 영업시간은 9시부터야.")).answer(body("뭐가 나와?"),session(Map.of())).fallbackReason(),"other model text is still filtered");
     }
     @Test void credentialsAreNeverRequestedOrSentToTheModel(){
         var service=new MascotSlmService(()->ENABLED,(e,i,d)->{throw new AssertionError();});
@@ -258,6 +266,8 @@ class MascotSlmServiceTest {
     @Test void locationRuleSkipsTheUserAndFactQuestions(){
         assertNull(MascotSlmService.locationSubject("지금 내가 어디 있는지 알아?"));
         assertNull(MascotSlmService.locationSubject("대한민국의 수도는 어디야?"));
+        assertNull(MascotSlmService.locationSubject("성향 테스트 어디 있어?"));  // a site feature, answered from the site facts
+        assertNull(MascotSlmService.locationSubject("여행 조건은 어디에 있어?"));
         assertEquals("불국사",MascotSlmService.locationSubject("불국사는 어디에 있어?"));
     }
     @Test void usersOwnPetIsNotAVenuePolicyQuestion(){
@@ -289,6 +299,12 @@ class MascotSlmServiceTest {
         assertFalse(MascotSlmService.weatherQuestion("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?"));
         assertFalse(MascotSlmService.factQuestion("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?")&&!MascotSlmService.temperatureArithmetic("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?"));
         assertFalse(MascotSlmService.weatherQuestion("비 와서 우울해."));
+    }
+    @Test void passwordRuleQuestionsGetTheRuleNotAWarning(){
+        var service=new MascotSlmService(()->ENABLED,(e,i,d)->{throw new AssertionError("must not reach the model");});
+        var reply=service.answer(body("비밀번호 몇 자리야?"),session(Map.of()));
+        assertTrue(reply.reply().contains("10~128자"),reply.reply());
+        assertEquals("PRIVACY_GUIDANCE",service.answer(body("내 비밀번호는 abcd1234!@ 야 기억해줘"),session(Map.of())).fallbackReason());
     }
     @Test void remoteMascotEndpointNeedsHttpsAndAKey(){
         assertEquals("127.0.0.1",TarotSlmClient.mascotUri("http://127.0.0.1:8083/v1/mascot/chat","").getHost());

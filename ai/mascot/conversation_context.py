@@ -22,7 +22,7 @@ ACCESS=re.compile(r'계단(?:을|은|이)?(?:피하|못|없|힘들|어려)|휠�
 # "강릉으로 아내랑 1박 2일 갈 거야": the verb may come a few words after the particle; "부산 2박 3일이야" names the trip length.
 REGION_CONTEXT=re.compile(r'^(?:특별시|광역시)?(?:에서|에(?:가|갈|여행)|(?:으)?로(?:가|갈|여행|바꿀|바꾸|변경|할게|할래|하자|하고|정했|정할|결정|해줘|할거)|(?:에|(?:으)?로)(?=.{0,16}?(?:가|갈|여행|떠나|놀러))|이(?:야|라고)|(?:은|는)?(?:여행|가고)|(?:[1-9][0-9]?박|당일|하루|이틀|사흘))')
 # Words that take 에서/로 but are site screens, people or plans, not places ("루트에서 순서를", "지도에 표시").
-NOT_PLACES={'음식점','식당','혼자','하루','이틀','사흘','나흘','닷새','엿새','이레','일주일','주말','평일','오늘','내일','모레','다음주','이번주','세상','세계','지구','우주','하늘','연인','동생','부모님','가족','친구','말','한문장','카페','기간','지역','여행지','조건','예산','교통','교통편','이동','만원','천원',
+NOT_PLACES={'근처','주변','동네','우리집','회사','학교','여기','거기','저기','이곳','그곳','시내','도심','해외','국내','음식점','식당','혼자','하루','이틀','사흘','나흘','닷새','엿새','이레','일주일','주말','평일','오늘','내일','모레','다음주','이번주','세상','세계','지구','우주','하늘','연인','동생','부모님','가족','친구','말','한문장','카페','기간','지역','여행지','조건','예산','교통','교통편','이동','만원','천원',
             '루트','지도','화면','게임','메뉴','보관함','마이페이지','사이트','홈','페이지','노트','주의노트','룰렛','다트','타로','배구','카드','버튼','일정','동선','계획',
             '여기','거기','저기','어디','집','회사','학교','아내','남편','부모님','엄마','아빠','아이','동료','한국어','영어','처음','다음'}
 COMPANION=re.compile(r'혼자|둘이|(?:아내|남편|와이프|애인|여자친구|남자친구|연인|커플|아이들?|아들|딸|부모님|엄마|아빠|어머니|아버지|친구들?|가족|동료|동생|누나|언니|오빠|조카|할머니|할아버지|선배|후배|룸메이트)(?:(?:두|세|네|다섯|[2-9])명)?(?:와|과|이랑|랑|하고|끼리|(?=$|[,.!?]|말고|대신|만))|가족|친구|[2-9]명')
@@ -100,10 +100,13 @@ def conditions(message, history, initial=None):
         # Unknown place names with an explicit location particle are retained as user claims;
         # the Java catalog resolves them before any recommendation is shown.
         locations=[]
-        for match in re.finditer(r'(?<![가-힣])([가-힣]{2,12}?)(에서|으로|로)(?=\s|여행|바꿀|변경|가|갈)',text):
+        for match in re.finditer(r'(?<![가-힣])([가-힣]{2,12}?)(에서|으로|로|에)(?=\s|여행|바꿀|변경|가|갈)',text):
             name=match.group(1)
+            # "부천에 있는 장소", "거창에 관광명소": '에' names a place only when a place request follows.
+            if match.group(2)=='에':
+                if not re.match(r'\s*(?:있는|가볼|갈만|가면|관광|여행|명소|장소|맛집|놀|볼거리|먹을|숙소|추천)',text[match.end():]):continue
+            elif match.group(2)!='에서' and not re.match(r'\s*(?:여행|바꿀|바꾸|변경|갈|가고|할게|할래|하자|정했|정할|결정)',text[match.end():]):continue
             if match.group(2)=='에서' and re.match(r'\s*(?:제일|가장|최고)',text[match.end():]):continue
-            if match.group(2)!='에서' and not re.match(r'\s*(?:여행|바꿀|바꾸|변경|갈|가고|할게|할래|하자|정했|정할|결정)',text[match.end():]):continue
             if name not in set(THEMES)|set(TRANSPORT)|NOT_PLACES:
                 changing=re.match(r'\s*(?:바꿀|바꾸|변경)',text[match.end():])
                 if changing and not re.search(r'여행|지역|목적지|떠나|놀러|가(?:자|고|볼|는|서)|갈',compact) and not (state.get('지역') and state['지역'] in compact):continue
@@ -173,6 +176,9 @@ def conditions(message, history, initial=None):
             state['종류']='CAFE';state.pop('검색어',None)
         elif re.search(r'(?:음식점|식당|맛집|먹을곳).*(?:추천|찾|알려)',compact):
             state['종류']='RESTAURANT';state.pop('검색어',None)
+        # "낭만있는 장소 추천해줘" after a restaurant request: places again, without the food or cafe kind of that request.
+        elif state.get('종류') in ('RESTAURANT','CAFE') and re.search(r'장소|명소|관광지|여행지|가볼곳|가볼만|갈곳|갈만한|볼거리|놀거리|데이트|산책',compact) and not re.search(r'음식|식당|맛집|먹|카페|레스토랑|메뉴|요리',compact):
+            state['선호']=[theme for theme in state['선호'] if theme not in ('음식','카페')];state['종류']='PLACE';state.pop('검색어',None)
         elif preferred and not set(preferred)&{'음식','카페'}:state['종류']='PLACE'
     return {key:value[-17:] if isinstance(value,list) else value for key,value in state.items() if value}
 

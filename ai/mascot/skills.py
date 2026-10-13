@@ -364,11 +364,11 @@ def signed_degrees(value):
 def temperature(text):
     """'기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?'"""
     m = re.search(r'(영하|영상|마이너스)?' + NUM + r'도(?:였|이었|인데|에서|였는데|이었는데|였다가|이었다가)?.{0,10}?' + NUM
-                  + r'도(?:가|나|쯤)?(?:더)?(내려|떨어|낮아|하락|올라|오르|높아|상승)', text)
+                  + r'도(?:가|나|쯤)?(?:더)?(내려|내렸|떨어|낮아|하락|올라|올랐|오르|높아|상승)', text)
     if not m or not re.search(r'몇도|기온|온도', text):
         return None
     start = -number(m.group(2)) if m.group(1) in ('영하', '마이너스') else number(m.group(2))
-    change = number(m.group(3)) * (-1 if m.group(4) in ('내려', '떨어', '낮아', '하락') else 1)
+    change = number(m.group(3)) * (-1 if m.group(4) in ('내려', '내렸', '떨어', '낮아', '하락') else 1)
     moved = '내려가면' if change < 0 else '올라가면'
     return f'{copula(signed_degrees(start + change))}. {signed_degrees(start)}에서 {show(abs(change))}도 {moved} {signed_degrees(start + change)}가 돼.'
 

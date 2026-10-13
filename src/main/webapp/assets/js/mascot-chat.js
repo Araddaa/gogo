@@ -137,7 +137,7 @@
                 result.fallbackReason === 'VERIFIED_NOTE_SUMMARY' ? (summary?.sampledPosts===0 ? '이 여행지의 공개 주의노트가 아직 없어요.' : '공개 주의노트의 태그와 원문 발췌를 정리했어요. 최신 사실의 확인 결과는 아니에요.') :
                 result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
                 result.fallbackReason === 'PLACE_LOCATION' ? '여행지 DB에 등록된 주소로 답했어요.' :
-                result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 로컬 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
+                result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
             // Every answered turn is context, rule notices included ("우리 반려견 이름은 두부야" answered by a notice is still
             // something the user said). Not kept: privacy turns, and web-search prompts that keep the draft for editing.
             const keep = result.fallbackReason !== 'PRIVACY_GUIDANCE' && (!result.fallbackReason?.startsWith('WEB_SEARCH_') || result.fallbackReason === 'WEB_SEARCH_RESULTS');

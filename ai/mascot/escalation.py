@@ -77,6 +77,13 @@ def foreign(reply, message):
     return any(word.lower() not in message.lower() for word in re.findall(r'[A-Za-z]{3,}', reply))
 
 
+def advice_push(reply, message):
+    """Advice after the user asked only for empathy ("조언 말고 공감만 해줘" → "손을 내미는 게 최고야")."""
+    text = re.sub(r'\s+', '', message)
+    declined = re.search(r'조언(?:은|도)?(?:말고|하지|빼)|해결(?:책|방법)?(?:은|도)?(?:말고|빼)|방법(?:은|도)?말고|대안(?:은|도)?말고|공감만|위로만|들어만|들어줘', text)
+    return bool(declined and re.search(r'(?:게|것이)\s*(?:최고|좋아|좋을|나아|중요)|해\s*봐|해보는|하면\s*좋|해야|하는\s*게\s*어때|추천|시도해', reply))
+
+
 def travel_push(reply, message):
     """A trip suggestion after the user asked to leave travel out ("여행 얘기 말고 그냥 들어줘")."""
     text = re.sub(r'\s+', '', message)

@@ -109,6 +109,9 @@ def render(request, value, message):
         return None
     if any(x in request.get('banned', []) for x in items):
         return None
+    # The 4B sometimes slips into Chinese or Japanese ("가을 여행, 따뜻한 커피, 落叶").
+    if not re.search(r'한자|일본어|중국어|번역', message) and any(re.search(r'[぀-ヿ㐀-鿿]', x) for x in items):
+        return None
     asked = re.sub(r'[\s.,!?~]', '', message)
     # The user's own clauses ("취업에 성공했어"): repeating one is speaking in the user's voice.
     clauses = [re.sub(r'[\s,~]', '', c) for c in re.split(r'[.!?]', message) if len(re.sub(r'\s', '', c)) >= 5]

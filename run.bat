@@ -5,7 +5,7 @@ set "GOGO_MAVEN="
 set "GOGO_JAVA_VERSION="
 set "GOGO_JAVA_MAJOR="
 set "GOGO_PUSHED="
-if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=192.168.0.13"
+if not defined GOGO_BIND_HOST set "GOGO_BIND_HOST=192.168.35.10"
 title GOGO server - %GOGO_BIND_HOST%:8080
 
 rem Always run from this project's directory, even when launched elsewhere.

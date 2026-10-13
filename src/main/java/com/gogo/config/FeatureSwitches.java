@@ -19,7 +19,7 @@ public final class FeatureSwitches {
 
     public static final List<Switch> ALL = List.of(
             new Switch("GOGO_SLM_ENABLED", "타로 AI 해설", "타로 결과를 로컬 AI가 풀어서 설명해요. 끄면 규칙 기반 해설만 보여요.", false),
-            new Switch("GOGO_MASCOT_SLM_ENABLED", "감감이 AI 대화", "감감이가 로컬 AI 모델로 대답해요. 끄면 정해진 안내 문구로만 답해요.", false),
+            new Switch("GOGO_MASCOT_SLM_ENABLED", "감감이 AI 대화", "감감이가 AI 모델(이 PC 또는 Colab GPU)로 대답해요. 끄면 정해진 안내 문구로만 답해요.", false),
             new Switch("GOGO_MASCOT_WEB_SEARCH_ENABLED", "감감이 웹 검색", "감감이가 답할 때 웹 검색 결과를 참고해요.", false),
             new Switch("GOGO_FOOD_INFO_BACKFILL", "음식점 정보 자동 채우기", "3시간마다 관광공사 API로 음식점 메뉴를 하루 700곳까지 채워요.", true));
 

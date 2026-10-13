@@ -7,5 +7,6 @@
   "license": "Apache-2.0",
   "endpoint": "http://127.0.0.1:8086/v1/chat/completions",
   "alias": "gamgam-escalation",
-  "mode": "all"
+  "mode": "all",
+  "driveFileId": "1893s_jP5reNbaPQ-w_gvvPiZz2jZHdfU"
 }

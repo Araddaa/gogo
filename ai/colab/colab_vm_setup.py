@@ -60,7 +60,7 @@ def unpack_code():
         for member in archive.getmembers():
             if member.name.startswith('/') or '..' in Path(member.name).parts:
                 raise SystemExit(f'Unsafe path in code archive: {member.name}')
-        archive.extractall(ROOT)
+        archive.extractall(ROOT, filter='data')
 
 
 def install_bundle():
@@ -84,38 +84,61 @@ def install_bundle():
 def install_escalation():
     config = json.loads((AI / 'escalation-model.json').read_text(encoding='utf-8'))
     target = AI / config['model']
-    if config.get('driveFileId'):
-        log('Downloading the 4B model from Drive')
-        drive(config['driveFileId'], target, int(config['size']), config['sha256'])
+    # Already verified in this session: skip hashing 2.5 GB again on every start.
+    marker = target.with_suffix('.verified')
+    if target.exists() and marker.exists() and marker.read_text().strip() == config['sha256'] and target.stat().st_size == int(config['size']):
         return config
     if target.exists() and target.stat().st_size == int(config['size']) and sha256(target) == config['sha256']:
-        return config
-    log('Downloading the 4B model from Hugging Face (no driveFileId in escalation-model.json)')
-    download(config['source'], target)
-    if target.stat().st_size != int(config['size']) or sha256(target) != config['sha256']:
-        target.unlink()
-        raise SystemExit('The 4B model does not match escalation-model.json.')
+        pass
+    elif config.get('driveFileId'):
+        log('Downloading the 4B model from Drive')
+        drive(config['driveFileId'], target, int(config['size']), config['sha256'])
+    else:
+        log('Downloading the 4B model from Hugging Face (no driveFileId in escalation-model.json)')
+        download(config['source'], target)
+        if target.stat().st_size != int(config['size']) or sha256(target) != config['sha256']:
+            target.unlink()
+            raise SystemExit('The 4B model does not match escalation-model.json.')
+    marker.write_text(config['sha256'])
     return config
 
 
+def cuda_env(binary):
+    """llama.cpp loads its CUDA backend at run time: libcudart/libcublas must be on LD_LIBRARY_PATH or it silently
+    runs on the CPU (2026-10-13: 3 tokens/s and every chat timed out)."""
+    dirs = [str(binary.parent)] + sorted({str(p.parent) for pattern in ('libcudart.so*', 'libcublas*.so*') for p in ROOT.glob('llama/**/' + pattern)})
+    return dict(os.environ, LD_LIBRARY_PATH=':'.join(dirs + [os.environ.get('LD_LIBRARY_PATH', '')]))
+
+
+def sees_gpu(binary, env):
+    listing = subprocess.run([str(binary), '--list-devices'], env=env, capture_output=True, text=True)
+    return 'CUDA' in listing.stdout + listing.stderr
+
+
 def llama_server():
+    """The llama.cpp binary and its environment, plus whether the CUDA libraries were just installed."""
     binary = next(ROOT.glob('llama/**/llama-server'), None)
     if binary is None:
         log(f'Downloading llama.cpp {LLAMA_VERSION} (CUDA 12.8)')
         archive = RUNS / 'llama.tar.gz'
         download(LLAMA_URL, archive)
         with tarfile.open(archive) as tar:
-            tar.extractall(ROOT / 'llama')
+            tar.extractall(ROOT / 'llama', filter='data')
         binary = next(ROOT.glob('llama/**/llama-server'))
         binary.chmod(0o755)
-    env = dict(os.environ, LD_LIBRARY_PATH=f"{binary.parent}:{os.environ.get('LD_LIBRARY_PATH', '')}")
-    if subprocess.run([str(binary), '--version'], env=env, capture_output=True).returncode != 0:
-        log('llama-server needs the CUDA runtime libraries; downloading them')
+    env = cuda_env(binary)
+    installed = False
+    if not sees_gpu(binary, env):
+        log('llama.cpp does not see the GPU; downloading the CUDA runtime libraries')
         archive = RUNS / 'cudart.tar.gz'
         download(CUDART_URL, archive)
         with tarfile.open(archive) as tar:
-            tar.extractall(binary.parent)
-    return binary, env
+            tar.extractall(ROOT / 'llama', filter='data')
+        env, installed = cuda_env(binary), True
+        if not sees_gpu(binary, env):
+            raise SystemExit('llama.cpp still sees no CUDA GPU; refusing to run the models on the slow Colab CPU.')
+    log('llama.cpp GPU: ' + next((line.strip() for line in subprocess.run([str(binary), '--list-devices'], env=env, capture_output=True, text=True).stdout.splitlines() if 'CUDA' in line), 'CUDA'))
+    return binary, env, installed
 
 
 def healthy(url):
@@ -140,6 +163,18 @@ def start(name, command, env, health, wait=180):
             return
         time.sleep(1)
     raise SystemExit(f'{name} did not become ready in {wait}s.')
+
+
+def warm_up(port, alias):
+    """The first completion reads the whole GGUF from disk (over 45 s for the 4B, 2026-10-13), longer than the site's
+    request budget; while it runs, every other question is turned away as busy. Pay that cost here, before the
+    endpoint is handed to the site."""
+    body = {'model': alias, 'messages': [{'role': 'user', 'content': '안녕'}], 'max_tokens': 4, 'chat_template_kwargs': {'enable_thinking': False}}
+    request = urllib.request.Request(f'http://127.0.0.1:{port}/v1/chat/completions', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+    started = time.time()
+    with urllib.request.urlopen(request, timeout=600) as response:
+        response.read()
+    log(f'{alias} warmed up in {time.time() - started:.1f}s')
 
 
 def tunnel():
@@ -175,7 +210,11 @@ def main():
     unpack_code()
     install_bundle()
     escalation = install_escalation()
-    binary, env = llama_server()
+    binary, env, cuda_installed = llama_server()
+    if cuda_installed:
+        # Servers started before the CUDA libraries were present are running on the CPU: start them again on the GPU.
+        subprocess.run(['pkill', '-f', 'llama-server'], check=False)
+        time.sleep(2)
 
     profile = json.loads((AI / 'models/mascot-recommendation-active.json').read_text(encoding='utf-8'))
     loras = ['--lora', str(AI / profile['adapter'])]
@@ -186,6 +225,8 @@ def main():
           env, 'http://127.0.0.1:8084/health')
     start('escalation-8086', [str(binary), '-m', str(AI / escalation['model']), '--port', '8086', '--alias', escalation['alias'], *common],
           env, 'http://127.0.0.1:8086/health')
+    warm_up(8084, 'gamgam-recommendation')
+    warm_up(8086, escalation['alias'])
 
     import transformers
     if tuple(int(part) for part in transformers.__version__.split('.')[:2]) < (4, 51):

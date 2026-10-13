@@ -15,7 +15,7 @@ PC 대신 Colab T4 GPU에서 감감이를 띄우고, 이 PC의 사이트가 그 
 
 1. **WSL Ubuntu**: Colab CLI는 Windows를 지원하지 않습니다. `wsl --install -d Ubuntu-24.04`
 2. **Colab CLI** (WSL 안): `uv tool install google-colab-cli`, 처음 `colab sessions`를 실행하면 브라우저로 Google 로그인
-3. **4B 모델 Drive 업로드** (선택, 없으면 Hugging Face에서 받음)
+3. **4B 모델 Drive 업로드** (완료: 2026-10-13 `ai/escalation-model.json`에 `driveFileId` 등록. 모델을 바꿀 때만 다시 실행)
    ```
    pwsh -File tools/package-ai-models.ps1 -Escalation
    ```
@@ -24,7 +24,22 @@ PC 대신 Colab T4 GPU에서 감감이를 띄우고, 이 PC의 사이트가 그 
    pwsh -File tools/package-ai-models.ps1 -EscalationDriveLink "공유 링크"
    ```
 
-## 실행
+## run.bat과 함께 켜고 끄기
+
+`.env`에 다음 한 줄을 넣으면 `run.bat`이 사이트를 띄우기 전에 Colab 런타임을 켜고 주소·키를 `.env`에 기록합니다.
+
+```
+GOGO_MASCOT_COLAB=true
+```
+
+- 사이트를 끄면(Ctrl+C, 서버 종료) Colab 세션을 끄고 `.env`의 주소를 로컬(`http://127.0.0.1:8083/...`)로 되돌립니다.
+- 창을 X로 닫아도 Windows의 창 닫힘 이벤트를 받아 숨은 PowerShell이 세션을 끕니다. 컴퓨터를 갑자기 끄거나 프로세스를 강제 종료하면 끄지 못하니, 그때는 `ai/start-colab-mascot.ps1 -Stop -RestoreEnv`를 실행합니다.
+- Colab을 켜지 못하면 30초 간격으로 두 번 더 시도합니다(GPU 할당이 잠깐 `Service Unavailable`로 실패하는 경우가 있습니다). 그래도 안 되면 경고를 보여 주고 `.env`를 로컬로 되돌린 뒤 로컬 감감이 모델로 띄웁니다.
+- 사이트가 켜져 있는 동안 `tools/colab-watchdog.ps1`이 1분마다 감감이 주소를 확인합니다. Colab이 런타임을 회수해 두 번 연속 응답이 없으면 런타임을 다시 할당하고 새 주소·키를 `.env`에 씁니다. 사이트는 `.env`를 요청마다 읽으므로 재시작 없이 이어집니다. 할당에 실패하면 1분, 2분… 최대 5분 간격으로 다시 시도하며, `run.bat`이 끝나면 함께 멈춥니다.
+- 같은 감시가 `start-colab-mascot.ps1 -Hold`(`colab-mascot.sh hold`)를 켜 둡니다. 2026-10-13에는 CLI의 keep-alive가 1분마다 성공하는데도, 설치 뒤 코드를 실행하지 않은 런타임이 약 20분 뒤(생성 후 26~28분) 세 번 회수됐습니다. 몇 분마다 코드를 실행하던 첫 런타임은 한 시간을 버텼습니다. 그래서 `hold`는 5분마다 아주 작은 코드를 실행합니다. 설치(`start`)가 도는 동안에는 실행하지 않습니다(설치 뒤에 줄 서서 시간 초과가 나기 때문).
+- Enter로 재빌드할 때는 Colab 런타임을 그대로 둡니다.
+
+## 직접 실행
 
 ```
 pwsh -File ai/start-colab-mascot.ps1 -WriteEnv
@@ -37,6 +52,7 @@ pwsh -File ai/start-colab-mascot.ps1 -WriteEnv
 | `ai/start-colab-mascot.ps1` | 시작하고 주소만 출력 (`.env`는 그대로) |
 | `ai/start-colab-mascot.ps1 -Status` | 세션 상태와 현재 주소 |
 | `ai/start-colab-mascot.ps1 -Stop` | GPU 반납. **다 쓰면 꼭 실행** |
+| `ai/start-colab-mascot.ps1 -Stop -RestoreEnv` | GPU 반납 후 `.env`의 감감이 주소를 로컬로 되돌림 |
 
 ## 주의
 

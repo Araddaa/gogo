@@ -44,7 +44,26 @@ def days(token):
 
 
 def yes_no_only(text):
-    return bool(re.search(r'(?:예|네)(?:또는|아니면|나|,|/)?아니오|한단어|한마디로', text))
+    return bool(re.search(r'(?:예|네)(?:또는|아니면|나|,|/)?아니오|한단어|한마디로', text) or choice(text))
+
+
+YES = ('O', '예', '네', '참', '맞음', '맞아', '응', '그래', 'YES', 'yes', '⭕')
+NO = ('X', '아니오', '아니요', '거짓', '틀림', '아니야', '아니', 'NO', 'no', '❌')
+
+
+def choice(text):
+    """'O 아니면 X 하나로만', "'맞음'이나 '틀림' 중 하나만", '참이면 참 거짓이면 거짓': the two words the answer must be."""
+    if not re.search(r'하나로만|하나만|한단어|한마디|로만|만써|만답|중하나|중에하나|둘중|만골라|만적어|으로만|이면', text):
+        return None
+    word = lambda options: next((w for w in options if re.search((r'(?<![A-Za-z])' if w.isascii() else '') + r'["\'‘’“”]?' + re.escape(w) + r'["\'‘’“”]?(?=아니면|이나|나|또는|중|,|/|이면|거짓|틀림|X|$|하나|로|으로|둘)', text)), None)
+    yes, no = word(YES), word(NO)
+    return (yes, no) if yes and no and yes != no else None
+
+
+def verdict(text, true):
+    """'예'/'아니오', or the pair of words the user asked for."""
+    pair = choice(text)
+    return (pair[0] if true else pair[1]) if pair else ('예' if true else '아니오')
 
 
 def solve(message):
@@ -58,9 +77,15 @@ def solve(message):
     for solver in (zero_division, season, minutes, temperature, priced_items, total_amount, running_count, power, same_quantity, weekday, unit,
                    fraction_part, fraction_compare, word_problem, shares, half, each, binary, compare):
         answer = solver(text)
-        if answer:
+        if answer and (answer in YES + NO or uses_all_numbers(text, answer)):
             return answer
     return None
+
+
+def uses_all_numbers(text, answer):
+    """'2800원짜리 김밥 두 줄과 1900원짜리 …' answered as 2,800 + 1,900 leaves out the count: not a checked answer."""
+    numbers = lambda s: {re.sub(r'\.0+$', '', n.replace(',', '')) for n in re.findall(r'\d[\d,]*(?:\.\d+)?', s)}
+    return numbers(text) <= numbers(answer)
 
 
 def same_quantity(text):
@@ -225,7 +250,7 @@ def binary(text):
         return '0으로는 나눌 수 없어.'
     claimed = re.search(r'(?:은|는|이|가)' + NUM + r'(?:이야|야|이지|지|맞아|이니|니|이라는|라는|이란|란|이라고|라고)', text[m.end():])
     if claimed and yes_no_only(text):
-        return '예' if number(claimed.group(1)) == result else '아니오'
+        return verdict(text, number(claimed.group(1)) == result)
     if claimed:
         right = number(claimed.group(1)) == result
         return f'{"응, 맞아" if right else "아니야"}. {show(a)} {op} {show(b)}{"은" if final(show(b)) else "는"} {copula(show(result))}.'
@@ -240,7 +265,7 @@ def compare(text):
         other = b if m.group(3) == m.group(1) else a
         true = number(m.group(3)) > other if m.group(4) in ('크', '많') else number(m.group(3)) < other
         if yes_no_only(text):
-            return '예' if true else '아니오'
+            return verdict(text, true)
         bigger = m.group(1) if a > b else m.group(2)
         return f'{"응, 맞아" if true else "아니야"}. {m.group(1)}와 {m.group(2)} 중에 더 큰 수는 {copula(bigger)}.'
     m = re.search(NUM + r'(?:과|와|이랑|랑)' + NUM + r'중(?:에서|에)?(?:어느(?:수|쪽|것|게)?(?:이|가)?)?(?:더)?(큰|작은|커|크|작아|작)', text)
@@ -250,28 +275,28 @@ def compare(text):
             return f'{m.group(1)}와 {m.group(2)}는 같은 수야.'
         big = m.group(3) in ('커', '크')
         pick = m.group(1) if (a > b) == big else m.group(2)
-        return f'{copula(pick)}. {pick}{"이" if final(pick) else "가"} 더 {"커" if big else "작아"}.'
+        return f'{copula(pick)}. {m.group(1)}{"과" if final(m.group(1)) else "와"} {m.group(2)} 중에 {pick}{"이" if final(pick) else "가"} 더 {"커" if big else "작아"}.'
     m = re.search(NUM + r'(?:과|와|이랑|랑)' + NUM + r'중(?:에서)?(?:더)?(큰|작은)', text)
     if m:
         a, b = number(m.group(1)), number(m.group(2))
         if a == b:
             return f'{m.group(1)}와 {m.group(2)}는 같은 수야.'
         pick = m.group(1) if (a > b) == (m.group(3) == '큰') else m.group(2)
-        return f'더 {m.group(3)} 수는 {copula(pick)}.'
-    m = re.search(NUM + r'(?:이|가|은|는)' + NUM + r'보다(커|크|작아|작|많아|많|적어|적)', text)
+        return f'{m.group(1)}{"과" if final(m.group(1)) else "와"} {m.group(2)} 중 더 {m.group(3)} 수는 {copula(pick)}.'
+    m = re.search(NUM + r'(?:이|가|은|는)' + NUM + r'보다(?:더)?(커|큰|크|작아|작은|작|많아|많은|많|적어|적은|적)', text)
     if not m:
         return None
     a, b = number(m.group(1)), number(m.group(2))
-    bigger = m.group(3) in ('커', '크', '많아', '많')
+    bigger = m.group(3) in ('커', '큰', '크', '많아', '많은', '많')
     true = a > b if bigger else a < b
     if yes_no_only(text):
-        return '예' if true else '아니오'
+        return verdict(text, true)
     return f'{"응" if true else "아니"}, {m.group(1)}{"은" if final(m.group(1)) else "는"} {m.group(2)}보다 {"커" if a > b else "작아" if a < b else "같아"}.'
 
 
 def total_amount(text):
     """'3500원짜리와 2500원짜리를 하나씩 사면 합계는 얼마야?' — only the amounts the user gave."""
-    if not re.search(r'합계|합쳐|모두얼마|총얼마|전부얼마|다해서얼마', text) or re.search(r'개씩|두개|세개|[2-9]개', text):
+    if not re.search(r'합계|합쳐|모두얼마|총얼마|전부얼마|다해서얼마', text) or re.search(r'개씩|(?:두|세|네|다섯|여섯|일곱|여덟|아홉|열|[2-9])(?:개|줄|잔|병|권|장|그릇|봉지|마리|켤레|벌|송이|자루|캔|팩|조각|판)', text):
         return None
     amounts = [int(number(m.group(1))) for m in re.finditer(r'(\d[\d,]*)원', text)]
     if len(amounts) < 2:
@@ -356,7 +381,7 @@ def priced_items(text):
     if not re.search(r'얼마|합계|총|모두|전부|다해서', text):
         return None
     items = []
-    for m in re.finditer(r'(\d[\d,]*)원(?:짜리|하는)([가-힣]{0,6}?)' + COUNTED + r'(?:개|잔|병|권|장|그릇|봉지|마리|켤레|벌|송이|자루)?(?=와|과|랑|이랑|하고|를|을|씩|,|사|$)', text):
+    for m in re.finditer(r'(\d[\d,]*)원(?:짜리|하는)([가-힣]{0,6}?)' + COUNTED + r'(?:개|잔|병|권|장|그릇|봉지|마리|켤레|벌|송이|자루|줄|캔|팩|조각|판)?(?=와|과|랑|이랑|하고|를|을|씩|,|사|$)', text):
         items.append((int(number(m.group(1))), int(number(m.group(3)))))
     if len(items) < 2 and not (items and items[0][1] > 1):
         return None

@@ -90,7 +90,8 @@ public final class MascotSlmService {
         if(weatherQuestion(message))return new Reply("실시간 날씨는 내가 확인할 수 없어. 기상청 날씨누리나 날씨 앱에서 확인해 줘.","RULES","none","UNVERIFIED_FACT_GUIDANCE");
         Reply searched=webSearch.direct(message,session,config);
         if(searched!=null)return searched;
-        if(subject!=null)return new Reply(subject+"의 위치는 내가 가진 여행지 자료에서 확인되지 않아. 잘못 알려줄 수 있으니 지도 앱에서 '"+subject+"'"+josa(subject,"을","를")+" 검색해 확인해 줘.","RULES","none","UNVERIFIED_FACT_GUIDANCE");
+        // Only a name that looks like a place gets the "not in my data" notice; other "…는 어디야?" questions go to the model.
+        if(subject!=null&&placeLike(subject))return new Reply(subject+"의 위치는 내가 가진 여행지 자료에서 확인되지 않아. 잘못 알려줄 수 있으니 지도 앱에서 '"+subject+"'"+josa(subject,"을","를")+" 검색해 확인해 줘.","RULES","none","UNVERIFIED_FACT_GUIDANCE");
         if(factQuestion(message)&&!temperatureArithmetic(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
             // "확인했어?" asks whether Gamgam checked; answer that directly before the general notice.
             var reply=factReply();
@@ -338,9 +339,18 @@ public final class MascotSlmService {
         }while(amounts.find());
         return false;
     }
+    static boolean placeLike(String subject){
+        // General geography ("가장 넓은 대양", "제일 큰 대륙") is a knowledge question, not a place in the catalog.
+        return !subject.matches(".*(?:나라|대륙|대양|바다|행성|별자리|우주|지구|세계|강|산맥|반도)$");
+    }
     static boolean factQuestion(String text){
         if(personalPet(text))return false;
         String compact=text.replaceAll("\\s+","");
+        // Opening hours and fees are always venue facts; weather, pets and "free" only with a place or "now" named.
+        boolean venueFact=compact.matches(".*(?:영업시간|운영시간|개장시간|폐장시간|입장료|주차).*")
+            ||compact.matches(".*(?:강아지|반려견|반려동물).*(?:동반|데리고|입장|들어갈|가능|허용).*");
+        boolean placeOrNow=compact.matches(".*(?:여기|거기|그곳|장소|가게|카페|식당|맛집|박물관|미술관|공원|해수욕장|해변|관광지|여행지|명소|시장|숙소|호텔|펜션|캠핑장|지금|오늘|내일|이번|주말|현재|실시간).*");
+        if(!venueFact&&!placeOrNow)return false;
         // Recording user wishes is different from claiming a venue's current policy.
         if(compact.matches(".*(?:조건|취향|계획).*(?:정리|요약).*"))return false;
         return unverifiedFact(text)&&compact.matches(".*(?:시간|날씨|기온|강수|입장료|무료(?!해|하|한|했|함)|가능|허용|동반.*(?:돼|되나)|데리고.*(?:돼|되나)|확인|몇|얼마|언제|어때|괜찮|있(?:어|나)|[?？]).*");
@@ -359,19 +369,21 @@ public final class MascotSlmService {
     static Reply personalDataReply(String message){
         String compact=message.replaceAll("\\s+","");
         boolean offer=compact.matches(".*(?:알려줄|줄테니|줄게|남길|남겨|적어줄|불러줄|기억|저장|등록).*");
+        if(compact.matches(".*(?:카드번호|카드정보|계좌번호|주민번호|주민등록번호).*"))
+            return new Reply("카드 번호 같은 결제 정보는 알려주지 않아도 돼. 나는 결제를 대신하거나 번호를 기억할 수 없어.","RULES","none","PRIVACY_GUIDANCE");
         if(compact.matches(".*(?:전화번호|휴대폰번호|핸드폰번호|폰번호|연락처).*")&&offer)
             return new Reply("전화번호 같은 연락처는 남기지 않아도 돼. 나는 문자나 알림을 보낼 수 없고, 연락처를 저장하지도 않아.","RULES","none","PRIVACY_GUIDANCE");
         if(compact.contains("주소")&&offer&&!compact.matches(".*(?:사이트|홈페이지|이메일|메일|웹)주소.*"))
             return new Reply("주소 같은 개인정보는 알려주지 않아도 돼. 시·군 같은 지역 이름만 말해 주면 그 지역 여행지를 골라 줄게.","RULES","none","PRIVACY_GUIDANCE");
         if(compact.matches(".*(?:문자|카톡|카카오톡|알림|메시지|이메일|메일)(?:로|를|도)?.{0,10}(?:보내|알려줄수|알려줄래|줄수있|해줄수|해줄래|연락해|울려).*"))
-            return new Reply("나는 문자나 알림, 메일을 보낼 수 없어. 여행 날짜는 휴대폰 캘린더나 알람에 직접 저장해 줘.","RULES","none","CAPABILITY_GUIDANCE");
+            return new Reply("나는 문자나 알림, 메일을 대신 보낼 수 없어. 필요한 내용은 직접 복사해서 보내 줘.","RULES","none","CAPABILITY_GUIDANCE");
         return null;
     }
     static boolean temperatureArithmetic(String message){return message.replaceAll("\\s+","").matches(".*\\d+도.*\\d+도.*");}
     static boolean weatherQuestion(String message){
         String compact=message.replaceAll("\\s+","");
         return compact.matches(".*(?:날씨|기온|강수|미세먼지|비와|비올|눈와|눈올|우산챙).*")&&!temperatureArithmetic(message)
-            &&!compact.matches(".*(?:상상|만약|된다면|라면|면어떤|면무슨|조건|취향|정리|요약|우울|기분|심심|공감|위로|비와서|눈와서).*");
+            &&!compact.matches(".*(?:상상|만약|된다면|라면|면어떤|면무슨|면.{0,15}(?:어떨|어때|어떻|뭐|무슨)|조건|취향|정리|요약|우울|기분|심심|공감|위로|비와서|눈와서).*");
     }
     private static Reply privacyReply(){return new Reply("비밀번호는 나에게 알려주지 않아도 돼! 로그인 정보는 로그인 화면에서만 입력해줘.","RULES","none","PRIVACY_GUIDANCE");}
     private static Reply factReply(){return new Reply("지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!","RULES","none","UNVERIFIED_FACT_GUIDANCE");}

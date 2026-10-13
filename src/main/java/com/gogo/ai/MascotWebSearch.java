@@ -43,7 +43,10 @@ public final class MascotWebSearch {
     static boolean explicit(String message){return !capabilityQuestion(message)&&!DECLINED.matcher(message.replaceAll("\\s+","")).find()&&EXPLICIT.matcher(message).find();}
     static boolean automatic(String message){
         if(MascotSlmService.personalPet(message)||DECLINED.matcher(message.replaceAll("\\s+","")).find()||UI.matcher(message).find()||message.matches("(?s).*(주의노트|추천|조건|달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return false;
-        return FACT.matcher(message).find()&&message.matches("(?s).*(알려|어때|어떻|정보|확인|가능|돼|되나|얼마|몇|언제|괜찮|[?]).*")||LOOKUP.matcher(message).find()&&message.matches("(?s).*(어디|주소|정보|알려|위치).*");
+        // Price, weather or pet words alone ("강아지는 왜 꼬리를 흔들어?") are not a venue question; hours and fees are.
+        boolean venue=message.matches("(?s).*(영업|운영시간|개장|폐장|휴무|입장료|문을?\\s*(?:여는|열어|닫)).*")||LOOKUP.matcher(message).find()
+            ||message.replaceAll("\\s+","").matches("(?s).*(여기|거기|그곳|장소|공원|해수욕장|해변|관광지|시장|숙소|호텔|펜션|캠핑장|지금|오늘|내일|이번|주말|현재|실시간).*");
+        return FACT.matcher(message).find()&&venue&&message.matches("(?s).*(알려|어때|어떻|정보|확인|가능|돼|되나|얼마|몇|언제|괜찮|[?]).*")||LOOKUP.matcher(message).find()&&message.matches("(?s).*(어디|주소|정보|알려|위치).*");
     }
     MascotSlmService.Reply direct(String message,HttpSession session,Map<String,String> config){
         if(explicit(message))return search(message,session,config);

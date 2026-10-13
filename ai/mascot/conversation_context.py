@@ -325,8 +325,16 @@ def speaker_issue(reply, message, history=()):
     return None
 
 
-def reply_issue(reply, message, history=()):
+def system_echo(reply, system):
+    """The reply copies a line of the system prompt ("다트는 지도에 세 번 던지고 …") instead of answering."""
+    said, rules = re.sub(r'\s+', '', reply), re.sub(r'\s+', '', system or '')
+    return bool(rules) and any(said[i:i+18] in rules for i in range(0, max(0, len(said)-17), 3))
+
+
+def reply_issue(reply, message, history=(), system=''):
     """A reason to regenerate once, with the matching reminder, or None."""
+    if system_echo(reply, system) and not system_echo(message, system):
+        return 'structured', '위의 안내 문장을 따라 읽지 말고, 사용자의 질문에만 직접 답하는 짧은 한국어 문장으로 다시 답해.'
     if re.match(r'\s*[{\[]', reply):
         return 'structured', FORMAT_RETRY  # copied the JSON condition summary instead of speaking
     if re.search(r'이전대화에서사용자|사용자의요청에따라현재상태|시스템프롬프트|조건을변경해야해',re.sub(r'\s+','',reply)):

@@ -290,6 +290,17 @@ class MascotSlmServiceTest {
         assertFalse(MascotSlmService.factQuestion("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?")&&!MascotSlmService.temperatureArithmetic("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?"));
         assertFalse(MascotSlmService.weatherQuestion("비 와서 우울해."));
     }
+    @Test void cannedNoticesNeedAPlaceOrAPresentTime(){
+        assertFalse(MascotSlmService.factQuestion("강아지는 왜 산책을 좋아해?"));
+        assertTrue(MascotSlmService.factQuestion("이 카페 강아지 동반 가능해?"));
+        assertTrue(MascotSlmService.factQuestion("경복궁 입장료 얼마야?"));
+        assertFalse(MascotWebSearch.automatic("강아지는 왜 꼬리를 흔들어?"));
+        assertFalse(MascotSlmService.weatherQuestion("달팽이가 텐트를 치면 캠핑장 날씨는 어떨까?"));
+        assertTrue(MascotSlmService.placeLike("불국사"));
+        assertTrue(MascotSlmService.placeLike("동의대학교"));
+        assertFalse(MascotSlmService.placeLike("면적이 제일 큰 대륙"));
+        assertEquals("PRIVACY_GUIDANCE",MascotSlmService.personalDataReply("내 카드 번호 불러줄 테니까 기억해 줘.").fallbackReason());
+    }
     @Test void generalSuperlativesAndOwnPetQuestionsAreNotLookups(){
         assertNull(MascotSlmService.locationSubject("지구에서 가장 넓은 바다는 어디야?"));
         assertTrue(MascotSlmService.personalPet("우리 집 반려동물은 무슨 동물이고 이름은 뭐야?"));

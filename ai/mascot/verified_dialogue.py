@@ -33,11 +33,14 @@ def guide(message, history, state, previous):
     if re.search(r'실시간|인터넷.*검색|가능한기능|네기능|인공지능|사람이야|(?:너|넌|네|니|감감).{0,10}할수(?:있|없)|^(?:할수있는|할수없는)(?:게|일|것|기능)',text):
         return CAPABILITY_REPLY
     # The model invented "약 3~4시간" for a hike; durations and distances are not in the place data.
-    if re.search(r'몇시간(?:걸|정도|이면)|얼마나걸|소요시간|몇분(?:걸|정도)|거리가(?:얼마|몇)|몇(?:km|킬로(?!그램))',text) and not re.search(r'루트|동선',text):
+    if re.search(r'몇시간(?:걸|정도|이면)|얼마나걸|소요시간|몇분(?:걸|정도)|거리가(?:얼마|몇)|몇(?:km|킬로(?!그램))',text) and not re.search(r'루트|동선',text) and len(re.findall(r'\d+',text))<2:
         state['안내주제']='facts'
         return '걸리는 시간이나 거리는 확인할 자료가 없어서 말할 수 없어. 코스와 출발지에 따라 달라지니 공식 안내나 지도 앱에서 확인해 줘.'
     if re.search(r'예약해|예매해|대신.*예약',text):return '나는 표를 예약하거나 결제할 수 없어. 철도·항공사 등의 공식 예매 화면에서 직접 진행해 줘.'
-    if not summary_request(message) and re.search(r'날씨|기온|강수|몇시에?.*(?:열|닫)|아홉시|운영시간|개장|폐장|(?:강아지|반려견).*(?:동반|데리고|가능|허용|들어갈|입장).*(?:돼|되|있|가능|허용|[?？])|예약해|예매해|대신.*예약|문(?:을|은)?(?:여는|열어|열었|닫|여나)|영업(?:해|하|중|일|시간)|휴무|쉬는날',text):
+    venue_fact=re.search(r'몇시에?.*(?:열|닫)|아홉시|운영시간|개장|폐장|예약해|예매해|대신.*예약|문(?:을|은)?(?:여는|열어|열었|닫|여나)|영업(?:해|하|중|일|시간)|휴무|쉬는날|입장료',text)
+    place_or_now=re.search(r'여기|거기|그곳|장소|가게|카페|식당|맛집|박물관|미술관|공원|해수욕장|해변|관광지|여행지|명소|시장|숙소|호텔|펜션|캠핑장|지금|오늘|내일|이번|주말|현재|실시간',text)
+    other_fact=re.search(r'날씨|기온|강수|(?:강아지|반려견).*(?:동반|데리고|가능|허용|들어갈|입장).*(?:돼|되|있|가능|허용|[?？])',text) and place_or_now and not imagination(text)
+    if not summary_request(message) and (venue_fact or other_fact):
         state['안내주제']='facts'
         if re.search(r'확인했|확인한거|확인해봤',text):return '아니, 확인하지 않았어. '+FACT_REPLY
         return FACT_REPLY
@@ -148,7 +151,7 @@ def guide(message, history, state, previous):
             return '기대했던 일이 달라져서 아쉽거나 서운할 수 있어. 그런 마음을 느껴도 괜찮아. 네 이야기를 듣고 있을게.'
         if re.search(r'여행대신.*쉬고싶|여행(?:은|을)?(?:안가|하지않|취소).*쉬|여행.*쉬는시간',text):
             return '오늘은 쉬고 싶은 마음을 따라도 괜찮아. 여행을 미뤄도 되고, 편하게 쉬면서 기운을 되찾아 보자.'
-    if re.search(r'위로|속상|지쳤|외롭|기분이?별로|내얘기|내이야기|응원|실수했|축하만',text) and not re.search(r'(?:두|세|2|3)문장',text):
+    if re.search(r'위로|속상|지쳤|외롭|기분이?별로|내얘기|내이야기|응원|실수했|축하만',text) and not re.search(r'(?:두|세|2|3)문장|써줘|지어줘|문구|한테|에게|전할|전해|자이내|글자',text):
         state['안내주제']='support'
         event=next((s.strip() for s in re.split(r'(?<=[.!?。])\s*',message) if re.search(r'속상|힘들|망쳤|떨어졌|다퉜|싸웠|실수',s)),None)
         if event and not recall_question(text):state['속상한일']=event.rstrip('.!? ')[:60]
@@ -166,6 +169,8 @@ def guide(message, history, state, previous):
     if '미안' in text:return '괜찮아. 편하게 이야기해도 돼.'
     if '존댓말' in text:return '현재는 친근한 반말로 안내하도록 설정되어 있어. 말투 변경 기능은 아직 없어.'
     if imagination(text):return None
+    facts=character_facts(text)
+    if facts:return facts
     if re.search(r'어떻게생겼|생김새|외모|어떤모습|모습(?:이|은)?(?:어때|어떻게)',text) and re.search(r'너|넌|네|감감',text):
         return '나는 하얀 구름 같은 몸에 머리 위엔 작은 새싹이 있어. 민트색 가방을 메고 노란 별 친구랑 같이 다녀.'
     if '가방' in text and re.search(r'뭐|무엇|들어',text) and '별' in text:return '민트색 가방에는 좋은 여행 이야기를 담고 다녀. 노란 별은 나와 함께 여행하는 친구야.'
@@ -235,6 +240,23 @@ def site_guidance(text):
         if re.search(r'짜|만들|어디|방법|어떻게|가능|할수있|수있',text):
             return '추천 결과에서 여행 루트로 들어가면 감감이 짠 동선을 볼 수 있어. 커스텀 여행루트 짜기에서 가고 싶은 곳을 고르고 동선 계산을 누르면 방문 순서를 정해 줘.'
     return None
+
+
+CHARACTER=(('body',r'몸|생겼|생김새|외모|어떤모습','나는 하얀 구름 같은 몸을 가졌어.'),
+           ('sprout',r'머리|새싹|초록','머리 위에 있는 건 작은 새싹인데, 캐릭터 모습의 일부라 진짜 식물은 아니야.'),
+           ('bag',r'가방','가방은 민트색이야.'),
+           ('star',r'별|노란|반짝','옆에 있는 노란 별은 나와 함께 다니는 친구야.'),
+           ('age',r'몇살|나이|생일','나이와 생일은 따로 정해져 있지 않아.'),
+           ('food',r'먹|음식|간식','나는 화면 속 캐릭터라 음식을 먹지는 않아.'),
+           ('travel',r'여행.{0,6}(?:가봤|가본|다녀|해봤|직접)|가본적|가봤어|다녀왔어','직접 여행을 떠나지도 않아. 대신 네 여행 이야기를 듣는 게 좋아.'))
+
+
+def character_facts(text):
+    """Two or more questions about Gamgam in one message ("머리 위 초록색은 진짜 풀이야? 옆의 노란 애는 누구야?")."""
+    if re.search(r'(?:내|나의|우리|제)(?:몸|가방|머리|나이|생일)|추천|맛집|식당|만든다면|된다면|상상',text):return None
+    if not re.search(r'[?？]|뭐|누구|무슨|어때|있어|몇|궁금|알려|말해',text):return None
+    found=[sentence for _,pattern,sentence in CHARACTER if re.search(pattern,text)]
+    return ' '.join(found) if len(found)>=2 else None
 
 
 def persona_guidance(text):

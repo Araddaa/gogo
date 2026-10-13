@@ -166,12 +166,12 @@ class Engine:
                 return escalated
         reply = self.generate_chat(messages, 42)
         notes = []
-        issue = reply_issue(reply, message, history)
+        issue = reply_issue(reply, message, history, self.system)
         if issue:
             # One regeneration with the matching reminder; a second failure is not shown as a model answer.
             messages[0]['content'] += '\n' + issue[1]
             reply = self.generate_chat(messages, 43)
-            again = reply_issue(reply, message, history)
+            again = reply_issue(reply, message, history, self.system)
             if again and not routed:
                 escalated = self.escalate(message, history, facts, started)
                 if escalated:

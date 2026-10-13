@@ -1,6 +1,7 @@
 """Explicit output formats ("정확히 세 개만 번호 목록으로", "두 줄짜리 시", "한 문장으로", "바나나라는 단어만").
 The model writes only the content as JSON with exactly the requested number of items (llama.cpp json_schema),
 and this module lays it out, so a 1.7B model cannot break the format (2026-10-12 evaluation)."""
+import json
 import re
 
 COUNT = {'한': 1, '하나': 1, '두': 2, '둘': 2, '세': 3, '셋': 3, '네': 4, '넷': 4, '다섯': 5}
@@ -47,11 +48,13 @@ def spec(message):
     if re.search(r'영어단어하나(?:로|만)', text):
         return {'kind': 'english'}
     numbered = re.search(r'번호', text) and not re.search(r'번호(?:는|도|를)?(?:쓰지|붙이지|넣지|없이|빼)', text)
-    style = ('comma' if re.search(r'쉼표|콤마', text) else 'hyphen' if re.search(r'하이픈|대시', text) else 'slash' if re.search(r'슬래시|/', text)
+    style = ('json' if re.search(r'json|제이슨', text, re.I) else 'comma' if re.search(r'쉼표|콤마', text) else 'hyphen' if re.search(r'하이픈|대시', text) else 'slash' if re.search(r'슬래시|/', text)
              else 'star' if re.search(r'별표|\*', text) else 'number' if numbered else None)
     items = re.search(COUNT_WORD + r'(?:개|가지)(?:만)?', text)
     if items and (style or re.search(r'목록|리스트', text)):
-        return {'kind': 'list', 'n': count(items.group(1)), 'style': style or 'number', 'no_question': True}
+        # "예시 과일은 쓰지 말고": the quoted examples are excluded from the answer.
+        banned = re.findall(r'["“\'‘]([^"”\'’]{1,12})["”\'’]', message) if re.search(r'예시.{0,8}(?:쓰지|빼|말고|제외|말아)', text) else []
+        return {'kind': 'list', 'n': count(items.group(1)), 'style': style or 'number', 'no_question': True, **({'banned': banned} if banned else {})}
     no_exclaim = bool(re.search(r'느낌표(?:는|를|도)?(?:쓰지|빼|없이|넣지|붙이지)', text))
     lines = re.search(COUNT_WORD + r'줄(?:짜리|만|로|으로)?', text)
     if lines and re.search(r'시|노래|문구|글|써', text):
@@ -104,6 +107,8 @@ def render(request, value, message):
         items = [re.match(r'.+?[.!?~]+(?=\s|$)|.+', x).group().strip() for x in items]
     if len(items) != request['n'] or any(not x for x in items) or len(set(items)) != len(items):
         return None
+    if any(x in request.get('banned', []) for x in items):
+        return None
     asked = re.sub(r'[\s.,!?~]', '', message)
     # The user's own clauses ("취업에 성공했어"): repeating one is speaking in the user's voice.
     clauses = [re.sub(r'[\s,~]', '', c) for c in re.split(r'[.!?]', message) if len(re.sub(r'\s', '', c)) >= 5]
@@ -134,6 +139,8 @@ def render(request, value, message):
             return '\n'.join(f'{i}. {x}' for i, x in enumerate(items, 1))
         if style == 'hyphen':
             return '\n'.join(f'- {x}' for x in items)
+        if style == 'json':
+            return json.dumps(items, ensure_ascii=False)
         if style == 'star':
             return '\n'.join(f'* {x}' for x in items)
         if style == 'slash':

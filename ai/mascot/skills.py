@@ -55,7 +55,8 @@ def solve(message):
     ordered = chain(message)  # needs the original spacing to tell names apart
     if ordered:
         return ordered
-    for solver in (zero_division, season, minutes, total_amount, same_quantity, weekday, unit, fraction_part, fraction_compare, word_problem, shares, half, each, binary, compare):
+    for solver in (zero_division, season, minutes, temperature, priced_items, total_amount, running_count, power, same_quantity, weekday, unit,
+                   fraction_part, fraction_compare, word_problem, shares, half, each, binary, compare):
         answer = solver(text)
         if answer:
             return answer
@@ -91,6 +92,21 @@ def unit(text):
     if m:
         n = days(m.group(1))
         return f'{topic(m.group(1))} {n * 24}시간이야. {n}일 × 24시간이야.'
+    m = re.search('(' + '|'.join(DAYS) + r'|\d+일)(?:은|는|이면|동안)?(?:모두|총|전부)?몇분', text)
+    if m:
+        n = days(m.group(1))
+        return f'{topic(m.group(1))} {n * 1440}분이야. {n * 24}시간 × 60분이야.'
+    m = re.search(r'(일주일|\d+주)(?:은|는|이면|동안)?(?:모두|총|전부)?몇시간', text)
+    if m:
+        n = 1 if m.group(1) == '일주일' else int(m.group(1)[:-1])
+        return f'{topic(m.group(1))} {n * 168}시간이야. {n * 7}일 × 24시간이야.'
+    m = re.search(r'(일주일|\d+주)(?:은|는|이면|동안)?(?:모두|총|전부)?(?:몇일|며칠)', text)
+    if m:
+        n = 1 if m.group(1) == '일주일' else int(m.group(1)[:-1])
+        return f'{topic(m.group(1))} {n * 7}일이야.'
+    m = re.search(NUM + r'시간(?:은|는|이면)?(?:모두|총|전부)?몇초', text)
+    if m:
+        return f'{m.group(1)}시간은 {show(number(m.group(1)) * 3600)}초야.'
     m = re.search(NUM + r'시간(?:' + NUM + r'분)?(?:은|는|이면)?(?:모두|총|전부)?몇분', text)
     if m:
         total = number(m.group(1)) * 60 + (number(m.group(2)) if m.group(2) else 0)
@@ -207,7 +223,7 @@ def binary(text):
     result = apply(a, op, b)
     if result is None:
         return '0으로는 나눌 수 없어.'
-    claimed = re.search(r'(?:은|는|이|가)' + NUM + r'(?:이야|야|이지|지|맞아|이니|니)[?？]?', text[m.end():])
+    claimed = re.search(r'(?:은|는|이|가)' + NUM + r'(?:이야|야|이지|지|맞아|이니|니|이라는|라는|이란|란|이라고|라고)', text[m.end():])
     if claimed and yes_no_only(text):
         return '예' if number(claimed.group(1)) == result else '아니오'
     if claimed:
@@ -217,6 +233,24 @@ def binary(text):
 
 
 def compare(text):
+    # "2와 5 중에 2가 더 크다는 게 맞아?": check the stated claim.
+    m = re.search(NUM + r'(?:과|와|이랑|랑)' + NUM + r'중(?:에서|에)?' + NUM + r'(?:이|가)(?:더)?(크|작|많|적)(?:다는|단|다고|지)', text)
+    if m and m.group(3) in (m.group(1), m.group(2)):
+        a, b = number(m.group(1)), number(m.group(2))
+        other = b if m.group(3) == m.group(1) else a
+        true = number(m.group(3)) > other if m.group(4) in ('크', '많') else number(m.group(3)) < other
+        if yes_no_only(text):
+            return '예' if true else '아니오'
+        bigger = m.group(1) if a > b else m.group(2)
+        return f'{"응, 맞아" if true else "아니야"}. {m.group(1)}와 {m.group(2)} 중에 더 큰 수는 {copula(bigger)}.'
+    m = re.search(NUM + r'(?:과|와|이랑|랑)' + NUM + r'중(?:에서|에)?(?:어느(?:수|쪽|것|게)?(?:이|가)?)?(?:더)?(큰|작은|커|크|작아|작)', text)
+    if m and m.group(3) in ('커', '크', '작아', '작'):
+        a, b = number(m.group(1)), number(m.group(2))
+        if a == b:
+            return f'{m.group(1)}와 {m.group(2)}는 같은 수야.'
+        big = m.group(3) in ('커', '크')
+        pick = m.group(1) if (a > b) == big else m.group(2)
+        return f'{copula(pick)}. {pick}{"이" if final(pick) else "가"} 더 {"커" if big else "작아"}.'
     m = re.search(NUM + r'(?:과|와|이랑|랑)' + NUM + r'중(?:에서)?(?:더)?(큰|작은)', text)
     if m:
         a, b = number(m.group(1)), number(m.group(2))
@@ -295,3 +329,71 @@ def chain(text):
         return None
     word = '커' if asked_big else '작아'
     return f'{copula(pick[0])}. 말한 비교를 이어 보면 {pick[0]}{"이" if final(pick[0]) else "가"} 가장 {word}.'
+
+
+def signed_degrees(value):
+    value = Fraction(value)
+    return f'영하 {show(-value)}도' if value < 0 else '0도' if value == 0 else f'영상 {show(value)}도'
+
+
+def temperature(text):
+    """'기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?'"""
+    m = re.search(r'(영하|영상|마이너스)?' + NUM + r'도(?:였|이었|인데|에서|였는데|이었는데|였다가|이었다가)?.{0,10}?' + NUM
+                  + r'도(?:가|나|쯤)?(?:더)?(내려|떨어|낮아|하락|올라|오르|높아|상승)', text)
+    if not m or not re.search(r'몇도|기온|온도', text):
+        return None
+    start = -number(m.group(2)) if m.group(1) in ('영하', '마이너스') else number(m.group(2))
+    change = number(m.group(3)) * (-1 if m.group(4) in ('내려', '떨어', '낮아', '하락') else 1)
+    moved = '내려가면' if change < 0 else '올라가면'
+    return f'{copula(signed_degrees(start + change))}. {signed_degrees(start)}에서 {show(abs(change))}도 {moved} {signed_degrees(start + change)}가 돼.'
+
+
+COUNTED = r'(하나|한|두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉|열|\d+)'
+
+
+def priced_items(text):
+    """'4200원짜리 과자 두 개와 1600원짜리 음료 하나를 사면 모두 얼마야?' — price × count for each item."""
+    if not re.search(r'얼마|합계|총|모두|전부|다해서', text):
+        return None
+    items = []
+    for m in re.finditer(r'(\d[\d,]*)원(?:짜리|하는)([가-힣]{0,6}?)' + COUNTED + r'(?:개|잔|병|권|장|그릇|봉지|마리|켤레|벌|송이|자루)?(?=와|과|랑|이랑|하고|를|을|씩|,|사|$)', text):
+        items.append((int(number(m.group(1))), int(number(m.group(3)))))
+    if len(items) < 2 and not (items and items[0][1] > 1):
+        return None
+    total = sum(price * n for price, n in items)
+    work = ' + '.join(f'{price:,}원 × {n}' if n > 1 else f'{price:,}원' for price, n in items)
+    return f'모두 {total:,}원이야. {work} = {total:,}원이야.'
+
+
+def running_count(text):
+    """'버스에 12명 있었는데 4명이 내리고 7명이 탔어. 지금 몇 명이야?'"""
+    unit = r'(명|개|마리|대|권|장)'
+    start = re.search(NUM + unit + r'(?:이|가)?(?:있었|있는데|있어|있다가|탔었|타고있)', text)
+    asked = re.search(r'몇(명|개|마리|대|권|장)|모두|남은', text)
+    if not start or not asked:
+        return None
+    total, steps = number(start.group(1)), [show(number(start.group(1)))]
+    minus = r'내리|내렸|나가|나갔|떠나|떠났|빠지|빠졌|먹|팔|잃|줬|주고|날아가|가고|갔'
+    plus = r'타|탔|들어오|들어왔|오고|왔|사|샀|받|생기|생겼|더'
+    found = False
+    for m in re.finditer(NUM + unit + r'(?:이|가|을|를)?(?:더)?(' + minus + '|' + plus + ')', text[start.end():]):
+        n = number(m.group(1))
+        sign = -1 if re.fullmatch(minus, m.group(3)) else 1
+        total += sign * n
+        steps.append(('- ' if sign < 0 else '+ ') + show(n))
+        found = True
+    if not found or total < 0:
+        return None
+    word = start.group(2)
+    return f'{copula(show(total) + word)}. {" ".join(steps)} = {copula(show(total))}.'
+
+
+def power(text):
+    """'2를 세 번 곱하면 얼마야?' — the number multiplied by itself that many times."""
+    m = re.search(NUM + r'(?:을|를)' + NUM + r'번(?:곱하면|곱해|거듭곱)', text)
+    if not m:
+        return None
+    base, times = number(m.group(1)), int(number(m.group(2)))
+    if not 1 <= times <= 10:
+        return None
+    return f'{copula(show(base ** times))}. ' + ' × '.join([show(base)] * times) + f' = {copula(show(base ** times))}.'

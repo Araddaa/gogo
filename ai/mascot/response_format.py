@@ -11,6 +11,28 @@ def count(token):
     return int(token) if token.isdigit() else COUNT[token]
 
 
+SEPARATORS = ((r'띄어쓰기|공백|빈칸|띄어서', ' '), (r'쉼표|콤마', ', '), (r'슬래시|/', '/'), (r'줄바꿈|한줄에하나|줄마다|한줄씩', '\n'))
+
+
+def literal_reply(message):
+    """Output the user asked for word for word: "'고마워'라는 말만 그대로 출력해", "숫자 7만 출력해", "1부터 5까지 띄어서 써"."""
+    text = re.sub(r'\s+', '', message)
+    quoted = re.search(r"[‘'\"“]([^‘’'\"“”]{1,20})[’'\"”]\s*(?:이)?라는\s*(?:말|단어|글자|문장)?\s*(?:만|을|를)?\s*(?:그대로\s*)?(?:출력|써|적어|말해|대답|보여)", message)
+    if quoted:
+        return quoted.group(1).strip()
+    number = re.search(r'(?:숫자|글자|단어)\s*([0-9A-Za-z가-힣]{1,10}?)\s*만\s*(?:그대로\s*)?(?:출력|써|적어|말해|보여)', message)
+    if number and re.search(r'다른말없이|그것만|만출력|만써|만적어', text):
+        return number.group(1)
+    span = re.search(r'(\d{1,3})부터(\d{1,3})까지', text)
+    if span and not re.search(r'번호|개만|가지', text) and re.search(r'써|적어|출력|나열|세어|말해', text):
+        start, end = int(span.group(1)), int(span.group(2))
+        if 0 < abs(end - start) < 30:
+            step = 1 if end >= start else -1
+            sep = next((s for pattern, s in SEPARATORS if re.search(pattern, text)), ' ')
+            return sep.join(str(n) for n in range(start, end + step, step))
+    return None
+
+
 def spec(message):
     """The requested layout, or None. kind: word, list, sentences, lines, english."""
     text = re.sub(r'\s+', '', message)
@@ -25,16 +47,18 @@ def spec(message):
     if re.search(r'영어단어하나(?:로|만)', text):
         return {'kind': 'english'}
     numbered = re.search(r'번호', text) and not re.search(r'번호(?:는|도|를)?(?:쓰지|붙이지|넣지|없이|빼)', text)
-    style = 'comma' if re.search(r'쉼표|콤마', text) else 'hyphen' if re.search(r'하이픈|대시', text) else 'number' if numbered else None
+    style = ('comma' if re.search(r'쉼표|콤마', text) else 'hyphen' if re.search(r'하이픈|대시', text) else 'slash' if re.search(r'슬래시|/', text)
+             else 'star' if re.search(r'별표|\*', text) else 'number' if numbered else None)
     items = re.search(COUNT_WORD + r'(?:개|가지)(?:만)?', text)
     if items and (style or re.search(r'목록|리스트', text)):
         return {'kind': 'list', 'n': count(items.group(1)), 'style': style or 'number', 'no_question': True}
+    no_exclaim = bool(re.search(r'느낌표(?:는|를|도)?(?:쓰지|빼|없이|넣지|붙이지)', text))
     lines = re.search(COUNT_WORD + r'줄(?:짜리|만|로|으로)?', text)
     if lines and re.search(r'시|노래|문구|글|써', text):
-        return {'kind': 'lines', 'n': count(lines.group(1)), 'no_question': True}
+        return {'kind': 'lines', 'n': count(lines.group(1)), 'no_question': True, **({'no_exclaim': True} if no_exclaim else {})}
     sentences = re.search(COUNT_WORD + r'문장(?:으로|만|로)?', text)
     if sentences:
-        return {'kind': 'sentences', 'n': count(sentences.group(1)), 'no_question': bool(re.search(r'질문(?:은|도)?(?:하지|말|없이)|묻지', text))}
+        return {'kind': 'sentences', 'n': count(sentences.group(1)), 'no_question': bool(re.search(r'질문(?:은|도)?(?:하지|말|없이)|묻지', text)), **({'no_exclaim': True} if no_exclaim else {})}
     return None
 
 
@@ -72,7 +96,9 @@ def render(request, value, message):
     if request['kind'] == 'english':
         word = value.get('word', '')
         return word.lower() if re.fullmatch(r'[A-Za-z]{1,20}', word) else None
-    items = [clean(x) for x in value.get('items', []) if isinstance(x, str)]
+    items = [clean(re.sub(r'[\U0001F300-\U0001FAFF☀-➿]', '', x)) for x in value.get('items', []) if isinstance(x, str)]
+    if request.get('no_exclaim'):
+        items = [re.sub(r'!+', '.', x) for x in items]
     if request['kind'] == 'sentences':
         # "안녕하세요! 감감이야!" in one slot: keep its first sentence so the total stays at n.
         items = [re.match(r'.+?[.!?~]+(?=\s|$)|.+', x).group().strip() for x in items]
@@ -108,6 +134,10 @@ def render(request, value, message):
             return '\n'.join(f'{i}. {x}' for i, x in enumerate(items, 1))
         if style == 'hyphen':
             return '\n'.join(f'- {x}' for x in items)
+        if style == 'star':
+            return '\n'.join(f'* {x}' for x in items)
+        if style == 'slash':
+            return '/'.join(items)
         return ', '.join(items)
     if request['kind'] == 'lines':
         return '\n'.join(x.rstrip('.') for x in items)

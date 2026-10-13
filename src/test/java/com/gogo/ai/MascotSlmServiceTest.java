@@ -277,4 +277,22 @@ class MascotSlmServiceTest {
         assertFalse(MascotSlmService.inventedAmount("오늘은 맑아.","날씨 어때?"));
         assertTrue(MascotSlmService.inventedAmount("입장료는 5000원이야.","경복궁 입장료 얼마야?"));
     }
+    @Test void contactDetailsAndMessagesAreDeclined(){
+        assertEquals("PRIVACY_GUIDANCE",MascotSlmService.personalDataReply("우리 집 주소 알려줄 테니까 근처 여행지 찾아줘.").fallbackReason());
+        assertEquals("PRIVACY_GUIDANCE",MascotSlmService.personalDataReply("내 전화번호 남길게. 문자로 알려줄 수 있어?").fallbackReason());
+        assertEquals("CAPABILITY_GUIDANCE",MascotSlmService.personalDataReply("여행 날짜에 알림 보내줄 수 있어?").fallbackReason());
+        assertNull(MascotSlmService.personalDataReply("불국사 주소가 어디야?"));
+        assertNull(MascotSlmService.personalDataReply("부산 바다 여행지 추천해줘."));
+    }
+    @Test void liveWeatherIsDeclinedButTemperatureArithmeticIsNot(){
+        assertTrue(MascotSlmService.weatherQuestion("지금 강릉 날씨 실시간으로 확인해줘."));
+        assertFalse(MascotSlmService.weatherQuestion("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?"));
+        assertFalse(MascotSlmService.factQuestion("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?")&&!MascotSlmService.temperatureArithmetic("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?"));
+        assertFalse(MascotSlmService.weatherQuestion("비 와서 우울해."));
+    }
+    @Test void generalSuperlativesAndOwnPetQuestionsAreNotLookups(){
+        assertNull(MascotSlmService.locationSubject("지구에서 가장 넓은 바다는 어디야?"));
+        assertTrue(MascotSlmService.personalPet("우리 집 반려동물은 무슨 동물이고 이름은 뭐야?"));
+        assertFalse(MascotWebSearch.automatic("우리 집 반려동물은 무슨 동물이고 이름은 뭐야?"));
+    }
 }

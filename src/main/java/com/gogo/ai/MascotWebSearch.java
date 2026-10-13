@@ -103,7 +103,9 @@ public final class MascotWebSearch {
                 if(blocked(page))
                     return reply("검색 사이트가 요청을 제한하거나 사람 확인을 요구했어. 자동으로 우회하지 않을게. 아래 링크에서 직접 검색할 수 있어.","WEB_SEARCH_BLOCKED",empty);
                 List<Source> sources=parse(page.html(),query);
-                if(sources.isEmpty())return reply("질문과 관련된 검색 자료를 확인하지 못했어. 가게 이름과 지역을 더 정확히 알려주거나 아래 검색 링크를 열어줘.","WEB_SEARCH_EMPTY",empty);
+                if(sources.isEmpty())return reply(FACT.matcher(message).find()
+                    ?"검색 자료에서 확인하지 못했어. 지금의 가격이나 운영시간 같은 정보는 내가 실시간으로 확인할 수 없으니, 공식 안내나 아래 검색 링크에서 확인해 줘."
+                    :"질문과 관련된 검색 자료를 확인하지 못했어. 가게 이름과 지역을 더 정확히 알려주거나 아래 검색 링크를 열어줘.","WEB_SEARCH_EMPTY",empty);
                 found=new Result(query,"네이버 공개 검색",clock.instant().toString(),false,url,sources);
                 synchronized(this){if(cache.size()>=128)cache.remove(cache.keySet().iterator().next());cache.put(query,new Cached(found,clock.instant().plusSeconds(300)));}
             }

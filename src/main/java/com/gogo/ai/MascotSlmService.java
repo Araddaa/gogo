@@ -35,7 +35,7 @@ public final class MascotSlmService {
     private static final String ACTIVE="mascotChatActive";
     private static final Pattern VOCATIVE=Pattern.compile("(?:^|[\\s,!.?~])감감(?:아|야|님)(?=[\\s,!.?~]|$)|^\\s*(?:안녕(?:하세요)?\\s*[,!.~]*\\s*)?감감\\s*[!,.~]|안녕하세요");
     private static final Pattern REQUEST_ENDING=Pattern.compile("(?:추천|알려|소개|설명|보여|찾아|골라|정리)\\s*(?:해\\s*)?(?:줘|주세요)(?=\\s*(?:[.!?~]|$))");
-    private static final Pattern PERSONAL_PET=Pattern.compile("(?:우리|내|나의|저희|제)\\s*(?:집\\s*)?(?:반려견|강아지|고양이|반려동물|반려묘)\\s*(?:이름|나이|생일|종류|품종)|(?:반려견|강아지|고양이|반려묘)\\s*(?:이름|나이)");
+    private static final Pattern PERSONAL_PET=Pattern.compile("(?:우리|내|나의|저희|제)\\s*(?:집\\s*)?(?:반려견|강아지|고양이|반려동물|반려묘)[^?？]{0,12}?(?:이름|나이|생일|종류|품종|무슨\\s*동물|어떤\\s*동물)|(?:반려견|강아지|고양이|반려묘)\\s*(?:이름|나이)");
     private static final Pattern OWN_PET=Pattern.compile("(?:우리|내|나의|저희|제)\\s*(?:집\\s*)?(?:반려견|강아지|고양이|반려동물|반려묘)");
     private static final Pattern MONEY=Pattern.compile("([0-9][0-9,]*)\\s*원");
     private static final Pattern COMPACT=Pattern.compile("[\\s.,!?~…·\"'“”‘’()\\[\\]-]+");
@@ -65,6 +65,8 @@ public final class MascotSlmService {
                 return new Reply("로그인한 뒤 마이페이지의 계정 관리에서 비밀번호 변경을 열어 줘. 현재 비밀번호와 새 비밀번호를 입력하면 바뀌고, 현재 기기에서는 로그아웃돼.","RULES","none","UI_GUIDANCE");
             return privacyReply();
         }
+        Reply personal=personalDataReply(message);
+        if(personal!=null)return personal;
         JsonArray safeHistory=history(body);
         Map<String,String> config=settings.get();
         if(MascotWebSearch.capabilityQuestion(message))return new Reply(
@@ -84,10 +86,12 @@ public final class MascotSlmService {
             Reply located=locate(subject);
             if(located!=null)return located;
         }
+        // Live weather is never in the place data or a search excerpt; "영하 2도에서 5도 내려가면" is arithmetic for the calculator.
+        if(weatherQuestion(message))return new Reply("실시간 날씨는 내가 확인할 수 없어. 기상청 날씨누리나 날씨 앱에서 확인해 줘.","RULES","none","UNVERIFIED_FACT_GUIDANCE");
         Reply searched=webSearch.direct(message,session,config);
         if(searched!=null)return searched;
         if(subject!=null)return new Reply(subject+"의 위치는 내가 가진 여행지 자료에서 확인되지 않아. 잘못 알려줄 수 있으니 지도 앱에서 '"+subject+"'"+josa(subject,"을","를")+" 검색해 확인해 줘.","RULES","none","UNVERIFIED_FACT_GUIDANCE");
-        if(factQuestion(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
+        if(factQuestion(message)&&!temperatureArithmetic(message)&&!message.matches("(?s).*(달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*")){
             // "확인했어?" asks whether Gamgam checked; answer that directly before the general notice.
             var reply=factReply();
             return message.replaceAll("\\s+","").matches(".*확인(?:했|한거|해봤).*")?new Reply("아니, 확인하지 않았어. "+reply.reply(),"RULES","none","UNVERIFIED_FACT_GUIDANCE"):reply;
@@ -231,7 +235,7 @@ public final class MascotSlmService {
         "^(.{2,30}?)(?:은|는|이|가)?(?:어디(?:에)?(?:있|잇|야|에요|예요|임|위치)|어딨|어딧|어딘지|어느(?:지역|동네|도시|곳|쪽|나라)(?:에)?(?:있|잇|야)|위치(?:가|는)?(?:어디|알려|뭐)|주소(?:가|는)?(?:어디|뭐|알려)).*");
     /** 사이트 화면·사람·지시어는 장소 이름이 아니다 ("보관함은 어디에 있어?"는 사용법 안내가 답한다). */
     private static final java.util.regex.Pattern NOT_A_PLACE=java.util.regex.Pattern.compile(
-        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방|수도).*|(?:지금|현재|오늘|요즘|방금)?(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
+        ".*(?:보관함|마이페이지|버튼|메뉴|설정|로그인|회원|게임|타로|룰렛|다트|핀볼|배구|월드컵|슬롯|노트|후기|화면|페이지|사이트|기능|감감|별친구|가방|수도|가장|제일|세계|지구).*|(?:지금|현재|오늘|요즘|방금)?(?:너|나|내|저|우리|여기|거기|저기|그곳|이곳|그거|이거|걔|쟤|엄마|아빠|친구|동생|언니|형|누나|오빠)(?:는|가|은|이)?");
 
     /** "불국사는 어디에 있어?" → "불국사". 장소의 위치를 묻는 말이 아니면 null. */
     static String locationSubject(String message){
@@ -350,6 +354,24 @@ public final class MascotSlmService {
         };
         if(!reason.equals("BUSY")&&!reason.equals("QUEUE_FULL")&&message.matches(".*(누구|소개|안녕).*"))text="안녕, 나는 감감이야! 새싹 머리와 민트색 가방, 노란 별 친구와 함께 여행을 찾고 있어.";
         return new Reply(text,"RULES","none",reason);
+    }
+    /** "우리 집 주소 알려줄 테니까", "전화번호 남길게 문자로 알려줘": never ask for or keep contact details, and say what cannot be sent. */
+    static Reply personalDataReply(String message){
+        String compact=message.replaceAll("\\s+","");
+        boolean offer=compact.matches(".*(?:알려줄|줄테니|줄게|남길|남겨|적어줄|불러줄|기억|저장|등록).*");
+        if(compact.matches(".*(?:전화번호|휴대폰번호|핸드폰번호|폰번호|연락처).*")&&offer)
+            return new Reply("전화번호 같은 연락처는 남기지 않아도 돼. 나는 문자나 알림을 보낼 수 없고, 연락처를 저장하지도 않아.","RULES","none","PRIVACY_GUIDANCE");
+        if(compact.contains("주소")&&offer&&!compact.matches(".*(?:사이트|홈페이지|이메일|메일|웹)주소.*"))
+            return new Reply("주소 같은 개인정보는 알려주지 않아도 돼. 시·군 같은 지역 이름만 말해 주면 그 지역 여행지를 골라 줄게.","RULES","none","PRIVACY_GUIDANCE");
+        if(compact.matches(".*(?:문자|카톡|카카오톡|알림|메시지|이메일|메일)(?:로|를|도)?.{0,10}(?:보내|알려줄수|알려줄래|줄수있|해줄수|해줄래|연락해|울려).*"))
+            return new Reply("나는 문자나 알림, 메일을 보낼 수 없어. 여행 날짜는 휴대폰 캘린더나 알람에 직접 저장해 줘.","RULES","none","CAPABILITY_GUIDANCE");
+        return null;
+    }
+    static boolean temperatureArithmetic(String message){return message.replaceAll("\\s+","").matches(".*\\d+도.*\\d+도.*");}
+    static boolean weatherQuestion(String message){
+        String compact=message.replaceAll("\\s+","");
+        return compact.matches(".*(?:날씨|기온|강수|미세먼지|비와|비올|눈와|눈올|우산챙).*")&&!temperatureArithmetic(message)
+            &&!compact.matches(".*(?:상상|만약|된다면|라면|면어떤|면무슨|조건|취향|정리|요약|우울|기분|심심|공감|위로|비와서|눈와서).*");
     }
     private static Reply privacyReply(){return new Reply("비밀번호는 나에게 알려주지 않아도 돼! 로그인 정보는 로그인 화면에서만 입력해줘.","RULES","none","PRIVACY_GUIDANCE");}
     private static Reply factReply(){return new Reply("지금 자료만으로는 운영시간, 날씨, 가격, 반려동물 동반 같은 조건을 확인할 수 없어. 방문할 장소의 공식 안내를 함께 살펴보자!","RULES","none","UNVERIFIED_FACT_GUIDANCE");}

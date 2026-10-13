@@ -9,22 +9,23 @@ REGIONS=['서울','부산','대구','인천','광주','대전','울산','세종'
 THEMES={'음식점':'음식','식당':'음식','맛집':'음식','레스토랑':'음식','대나무숲':'숲','수목원':'숲','공원':'자연','해수욕장':'바다','바닷가':'바다','해변':'바다','바다':'바다','박물관':'박물관','미술관':'미술관','숲':'숲','자연':'자연','산책':'산책','도시':'도시','카페':'카페','음식':'음식','문화':'문화','활동':'활동','휴식':'휴식',
         '역사':'문화','유적지':'문화','유적':'문화','문화재':'문화','고궁':'문화','사찰':'문화'}
 THEME_CODES={'바다':'SEA','박물관':'CULTURE','미술관':'CULTURE','문화':'CULTURE','숲':'NATURE','자연':'NATURE','산책':'NATURE','도시':'CITY','카페':'CAFE','음식':'FOOD','활동':'ACTIVITY','휴식':'RELAX'}
-ADVERB=r'(?:이제|계속|정말|진짜|너무|아직|여전히|더이상|별로|좀|딱히|아예|역시|그래도|특히)?'
-NEGATIVE=re.compile(r'^(?:은|는|이|가|을|를|도|만)?'+ADVERB+r'(?:말고|빼|제외|없|싫(?!지않|어하지않|다고(?:한|말한|했던)?(?:건|게|거)아니|은(?:건|게|거)아니)|원하지|좋아하지|안좋아|아니|안갈|안가)')
-POSITIVE=re.compile(r'^(?:은|는|이|가|을|를|도|만)?'+ADVERB+r'(?:다시)?(?:좋|원해|보고싶|가고싶|갈래|가볼래|괜찮|포함|넣|추가|싫지않|싫어하지않)')
+ADVERB=r'(?:이제|계속|정말|진짜|너무|아직|여전히|더이상|별로|좀더|좀|딱히|아예|역시|그래도|특히|훨씬|더욱|더)?'
+FILLER=r'(?:여행|쪽|위주|투어|코스|체험|구경){0,2}'
+NEGATIVE=re.compile(r'^'+FILLER+r'(?:은|는|이|가|을|를|도|만)?'+ADVERB+r'(?:말고|빼|제외|없|별로(?=$|[고야다였이인임네,.!?]|라서)|안땡|안당겨|안끌|질렸|질려|싫증|싫(?!지않|어하지않|다고(?:한|말한|했던)?(?:건|게|거)아니|은(?:건|게|거)아니)|원하지|좋아하지|안좋아|아니|안갈|안가)')
+POSITIVE=re.compile(r'^'+FILLER+r'(?:은|는|이|가|을|를|도|만)?'+ADVERB+r'(?:다시)?(?:좋|원해|보고싶|가고싶|갈래|가볼래|괜찮|포함|넣|추가|싫지않|싫어하지않|끌려|끌리|땡겨|땡기|당겨|마음에들)')
 # "박물관은 취소" withdraws a preference; it is not a dislike, so the theme is not added to 제외.
-CANCEL=re.compile(r'^(?:은|는|이|가|을|를|도)?(?:취소|지워|없던걸로|안넣)')
+CANCEL=re.compile(r'^'+FILLER+r'(?:은|는|이|가|을|를|도)?(?:취소|지워|없던걸로|안넣)')
 # "카페가 싫다고 한 건 아니야" corrects an earlier exclusion.
 NOT_DISLIKED=re.compile(r'^(?:은|는|이|가|을|를|도)?싫(?:다고(?:한|말한|했던)?|은)(?:건|게|거)아니')
 TRANSPORT=('대중교통','렌터카','자가용','자동차','기차','KTX','고속버스','시외버스','버스','비행기','택시','도보','자전거','지하철')
 ACCESS=re.compile(r'계단(?:을|은|이)?(?:피하|못|없|힘들|어려)|휠체어|유모차|무장애|거동|다리가불편|걷기(?:가)?(?:힘들|어려)')
 # "강릉으로 아내랑 1박 2일 갈 거야": the verb may come a few words after the particle; "부산 2박 3일이야" names the trip length.
-REGION_CONTEXT=re.compile(r'^(?:특별시|광역시)?(?:에서|에(?:가|갈|여행)|(?:으)?로(?:가|갈|여행|바꿀|바꾸|변경)|(?:에|(?:으)?로)(?=.{0,16}?(?:가|갈|여행|떠나|놀러))|이(?:야|라고)|(?:은|는)?(?:여행|가고)|(?:[1-9][0-9]?박|당일|하루|이틀|사흘))')
+REGION_CONTEXT=re.compile(r'^(?:특별시|광역시)?(?:에서|에(?:가|갈|여행)|(?:으)?로(?:가|갈|여행|바꿀|바꾸|변경|할게|할래|하자|하고|정했|정할|결정|해줘|할거)|(?:에|(?:으)?로)(?=.{0,16}?(?:가|갈|여행|떠나|놀러))|이(?:야|라고)|(?:은|는)?(?:여행|가고)|(?:[1-9][0-9]?박|당일|하루|이틀|사흘))')
 # Words that take 에서/로 but are site screens, people or plans, not places ("루트에서 순서를", "지도에 표시").
-NOT_PLACES={'음식점','식당','혼자','하루','이틀','사흘','가족','친구','말','한문장','카페','기간','지역','여행지','조건','예산','교통','교통편','이동','만원','천원',
+NOT_PLACES={'음식점','식당','혼자','하루','이틀','사흘','나흘','닷새','엿새','이레','일주일','주말','평일','오늘','내일','모레','다음주','이번주','세상','세계','지구','우주','하늘','연인','동생','부모님','가족','친구','말','한문장','카페','기간','지역','여행지','조건','예산','교통','교통편','이동','만원','천원',
             '루트','지도','화면','게임','메뉴','보관함','마이페이지','사이트','홈','페이지','노트','주의노트','룰렛','다트','타로','배구','카드','버튼','일정','동선','계획',
             '여기','거기','저기','어디','집','회사','학교','아내','남편','부모님','엄마','아빠','아이','동료','한국어','영어','처음','다음'}
-COMPANION=re.compile(r'혼자|둘이|(?:아내|남편|와이프|애인|여자친구|남자친구|연인|아이들?|아들|딸|부모님|엄마|아빠|친구들?|가족|동료)(?:(?:두|세|네|다섯|[2-9])명)?(?:와|과|이랑|랑|하고|끼리|(?=$))|가족|친구|[2-9]명')
+COMPANION=re.compile(r'혼자|둘이|(?:아내|남편|와이프|애인|여자친구|남자친구|연인|커플|아이들?|아들|딸|부모님|엄마|아빠|어머니|아버지|친구들?|가족|동료|동생|누나|언니|오빠|조카|할머니|할아버지|선배|후배|룸메이트)(?:(?:두|세|네|다섯|[2-9])명)?(?:와|과|이랑|랑|하고|끼리|(?=$|[,.!?]|말고|대신|만))|가족|친구|[2-9]명')
 # "바다랑 카페가 좋아": a theme joined by a connector shares the decision of the next theme.
 CONNECTOR=re.compile(r'^(?:이랑|랑|와|과|하고|및|,|이나|나|또는|)$')
 NOT_FOOD={'나','난','저','전','우리','우린','거','것','그건','이건','잘','많이','아직','더','다','밥','아무것도','하나도'}
@@ -101,14 +102,15 @@ def conditions(message, history, initial=None):
         locations=[]
         for match in re.finditer(r'(?<![가-힣])([가-힣]{2,12}?)(에서|으로|로)(?=\s|여행|바꿀|변경|가|갈)',text):
             name=match.group(1)
-            if match.group(2)!='에서' and not re.match(r'\s*(?:여행|바꿀|바꾸|변경|갈|가고)',text[match.end():]):continue
+            if match.group(2)=='에서' and re.match(r'\s*(?:제일|가장|최고)',text[match.end():]):continue
+            if match.group(2)!='에서' and not re.match(r'\s*(?:여행|바꿀|바꾸|변경|갈|가고|할게|할래|하자|정했|정할|결정)',text[match.end():]):continue
             if name not in set(THEMES)|set(TRANSPORT)|NOT_PLACES:
                 changing=re.match(r'\s*(?:바꿀|바꾸|변경)',text[match.end():])
                 if changing and not re.search(r'여행|지역|목적지|떠나|놀러|가(?:자|고|볼|는|서)|갈',compact) and not (state.get('지역') and state['지역'] in compact):continue
                 locations.append((match.start(),name,re.sub(r'\s+','',text[match.end():])))
         for match in re.finditer('|'.join(re.escape(n) for n in sorted(set(REGIONS+[state.get('지역','')]+state.get('제외지역',[]))-{''},key=len,reverse=True)),compact):
             tail=compact[match.end():]
-            if REGION_CONTEXT.match(tail) or NEGATIVE.match(tail) or re.search(r'(?:지역|여행지)(?:은|는|을|를)?$|(?:말고|대신(?:에)?)$',compact[:match.start()]):
+            if REGION_CONTEXT.match(tail) or NEGATIVE.match(tail) or CANCEL.match(tail) or re.search(r'(?:지역|여행지)(?:은|는|을|를)?$|(?:말고|대신(?:에)?)$',compact[:match.start()]):
                 locations.append((text.find(match.group()),match.group(),tail))
             elif re.search(r'(?<![가-힣])'+re.escape(match.group())+r'(?=\s)',text) and re.search(r'여행|조건|음식점|식당|맛집|카페|박물관|미술관|초밥|비빔밥|국밥|숲|바다|[1-9]\s?박|당일',text):
                 locations.append((text.find(match.group()),match.group(),tail))
@@ -117,14 +119,16 @@ def conditions(message, history, initial=None):
         if explicit and explicit.group(1) not in NOT_PLACES:locations.append((explicit.start(1),explicit.group(1),''))
         for _,name,tail in sorted(locations):
             name=re.sub(r'(?:광역시|특별시)$','',name)
-            if NEGATIVE.match(tail):
+            if CANCEL.match(tail):
+                if state.get('지역')==name:state.pop('지역',None)
+            elif NEGATIVE.match(tail):
                 if name not in state['제외지역']:state['제외지역'].append(name)
                 if state.get('지역')==name:state.pop('지역',None)
             else:
                 state['지역']=name
                 if name in state['제외지역']:state['제외지역'].remove(name)
-        for key,pattern in [('기간',r'당일치기|당일|하루|이틀|사흘|[1-9][0-9]?박[1-9][0-9]?일|[1-9][0-9]?일'),('동행',COMPANION.pattern)]:
-            if key=='동행' and not re.search(r'여행|동행|갈|바꿔|바꿀|함께|혼자|둘이|하루|이틀|사흘|[1-9]박',compact):continue
+        for key,pattern in [('기간',r'당일치기|당일|하루|이틀|사흘|나흘|닷새|엿새|이레|일주일|[1-9][0-9]?박[1-9][0-9]?일|[1-9][0-9]?일'),('동행',COMPANION.pattern)]:
+            if key=='동행' and not re.search(r'여행|동행|갈|바꿔|바꿀|함께|혼자|둘이|하루|이틀|사흘|나흘|[1-9]박',compact):continue
             for match in re.finditer(pattern,compact):
                 if NEGATIVE.match(compact[match.end():]):state.pop(key,None)
                 else:state[key]=re.sub(r'(두|세|네|다섯|[2-9])명',r' \1 명',match.group())  # 친구두명이랑 → 친구 두 명이랑
@@ -202,8 +206,11 @@ def travel_details(text, compact, state):
             state['접근성']='계단 피하기' if word.startswith('계단') else '휠체어 이동' if '휠체어' in word else '유모차 이동' if '유모차' in word else '이동 편의 필요'
 
 
-def summarize(state):
-    parts=[state[key] for key in ('지역','기간','동행') if state.get(key)]
+def summarize(state, message=''):
+    order=('지역','기간','동행')
+    asked={key:min(i for i in (message.find(w) for w in words) if i>=0) for key,words in (('지역',('지역','어디')),('기간',('기간','며칠','몇박')),('동행',('동행','누구'))) if any(w in message for w in words)}
+    if len(asked)>=2 and re.search(r'순서|순으로|차례',message):order=tuple(sorted(order,key=lambda key:asked.get(key,99)))
+    parts=[state[key] for key in order if state.get(key)]
     parts+=[label+': '+state[key] for key,label in (('예산','예산'),('교통','교통'),('접근성','이동 조건'),('반려동물','반려동물 동행')) if state.get(key)]
     if state.get('선호'):parts.append('선호: '+', '.join(state['선호']))
     if state.get('제외'):parts.append('제외: '+', '.join(state['제외']))
@@ -216,6 +223,11 @@ def summarize(state):
 
 def summary_request(message):
     text=re.sub(r'\s+','',message)
+    slots=sum(bool(re.search(pattern,text)) for pattern in (r'어디로|어디에|어느지역',r'누구랑|누구와|누구하고',r'며칠|몇박|얼마동안|기간',r'무슨테마|뭘좋아|뭘빼|테마|취향'))
+    if slots>=2 and re.search(r'결국|최종|지금|정리|한번에|말해|알려|다시|[?？]',text) and not re.search(r'추천|골라|찾아',text):return True
+    if re.search(r'좋아하는(?:것|거)(?:과|와|랑|하고)싫어하는|좋은(?:것|거)(?:과|와|랑|하고)싫은|선호(?:와|랑|하고)제외',text):return True
+    # "다시 정리해줘", "지금 취향은?": a follow-up asking for the current conditions.
+    if re.search(r'다시(?:한번)?(?:정리|요약)|^(?:그럼|그래서)?(?:지금|현재|최종)?(?:내)?(?:취향|여행조건|조건)(?:은|이)?(?:뭐야|어때|어떻게돼)?[?？]?$|(?:지금|현재)(?:내)?(?:취향|조건)(?:은|이)?(?:뭐야|어때|어떻게돼)?[?？]',text):return True
     return bool(re.search(r'요약|정리',text) and re.search(r'조건|취향|여행|방금|아까',text)
                 and not re.search(r'(?:추천|찾아|골라)(?:해)?(?:줘|줄|주세요)|(?:정리|요약)(?:하지|는)?말',text))
 

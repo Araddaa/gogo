@@ -73,6 +73,13 @@ def foreign(reply, message):
     return any(word.lower() not in message.lower() for word in re.findall(r'[A-Za-z]{3,}', reply))
 
 
+def travel_push(reply, message):
+    """A trip suggestion after the user asked to leave travel out ("여행 얘기 말고 그냥 들어줘")."""
+    text = re.sub(r'\s+', '', message)
+    declined = re.search(r'여행(?:얘기|이야기)?(?:은|는)?말고|여행(?:얘기|이야기)?(?:하지|꺼내지)|추천(?:은|도)?(?:하지|말고)|대안(?:은|도)?말고|방법(?:은|도)?말고|조언(?:은|도)?말고', text)
+    return bool(declined and re.search(r'여행|가자|떠나|놀러|가볼|가고싶은곳|추천|해\s*봐|해보는\s*건', reply))
+
+
 def formal(reply):
     """존댓말 sentence endings, out of character for Gamgam."""
     return bool(re.search(r'(?:요|니다|세요|죠)[.!?~]*(?:\s|$)', reply))

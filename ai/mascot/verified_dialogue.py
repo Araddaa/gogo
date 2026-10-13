@@ -5,6 +5,7 @@ from guidance import ui_guidance
 from question_scope import scope_guidance, imagination
 from memory import reply as memory_reply, slots
 from skills import solve
+from response_format import literal_reply
 
 
 FACT_REPLY='지금은 실시간 정보를 조회할 수 없어. 운영시간·날씨·요금·동반 규정은 확인하지 않았으니 장소의 공식 안내나 기상 정보를 확인해 줘.'
@@ -26,6 +27,8 @@ def guide(message, history, state, previous):
     if remembered:return remembered
     computed=solve(message)  # arithmetic, units, weekdays and comparisons have one checkable answer (skills.py)
     if computed:return computed
+    literal=literal_reply(message)  # "'고마워'라는 말만 출력해", "1부터 5까지 띄어서 써"
+    if literal:return literal
     if re.search(r'주의사항.*(?:하지말|말고).*소개',text):return '나는 여행지 추천과 공개 주의노트 요약, 사이트 이용 안내를 돕는 감감이야.'
     if re.search(r'실시간|인터넷.*검색|가능한기능|네기능|인공지능|사람이야|(?:너|넌|네|니|감감).{0,10}할수(?:있|없)|^(?:할수있는|할수없는)(?:게|일|것|기능)',text):
         return CAPABILITY_REPLY
@@ -97,12 +100,14 @@ def guide(message, history, state, previous):
         if re.search(r'취소|Escape|이스케이프',text):return '끌고 있는 동안 Escape를 누르면 원래 자리로 돌아가. 터치 기기에서는 손을 떼어 내려놓은 뒤 다시 옮겨 줘.'
         if re.search(r'휴대폰|스마트폰|모바일|손가락',text):return '손가락으로 내 몸을 누른 채 원하는 자리로 끌고, 손을 떼면 내려놓을 수 있어.'
     if re.search(r'감감|캐릭터',text) and re.search(r'숨|다시나오',text):return '화면의 감감 부르기 버튼을 누르면 숨긴 감감이 다시 나타나.'
+    if re.search(r'감감|캐릭터|너를|널',text) and re.search(r'누르|눌러|클릭|터치|탭',text) and not re.search(r'끌|옮|드래그|잡|쉬게|휴식|산책|다시|돌아다니|움직|숨|부르',text):
+        return '나를 한 번 누르면 메뉴가 열려. 감감과 대화, 쉬게 하기, 숨기기 중에서 고를 수 있어.'
     if re.search(r'감감|캐릭터',text) and re.search(r'쉬게|휴식',text):return '감감 메뉴를 열고 쉬게 하기를 눌러 줘. 다시 움직이게 하려면 같은 메뉴에서 산책하기를 누르면 돼.'
     ui=ui_guidance(message)
     if ui:return ui
     if re.search(r'(?:지운|지웠|초기화한|초기화했|삭제한).*(?:남아|있어|그대로|기억)|아직.*(?:남아|기억하고)',text) and re.search(r'조건|취향|여행|기억',text):
         return summarize(state).replace('말해 준 여행 조건을 정리했어:','아직 기억하는 여행 조건이 있어:') if any(state.get(k) for k in TRAVEL_KEYS) else '지금 기억하고 있는 여행 조건은 없어. 초기화한 뒤로 남은 조건이 없어.'
-    if summary_request(message):return summarize(state)
+    if summary_request(message):return summarize(state,message)
     if recall_question(text) and re.search(r'속상|힘들|슬펐|슬프|우울|무슨일|기분',text) and state.get('속상한일'):
         return '“'+state['속상한일']+'”라고 말해 줬어. 그래서 속상했구나.'
     if recall_question(text) and re.search(r'조건|취향|여행|지역|기간|동행|바다|박물관|어디|좋은일|합격|면접|시험|예산|교통|이동|제외|선호|뺀|싫',text):
@@ -118,7 +123,7 @@ def guide(message, history, state, previous):
         if re.search(r'제외|뺀|싫',text):
             excluded=state.get('제외',[])+state.get('제외지역',[])
             return ('제외한 건 '+', '.join(excluded)+'이야.' if excluded else '지금 제외한 건 없어.')+' '+summarize(state)
-        return summarize(state)
+        return summarize(state,message)
     if re.search(r'무슨말.*모르|무슨이야기.*모르|뭐부터말',text):return '바로 할 말이 떠오르지 않아도 괜찮아. 오늘 있었던 일이나 궁금한 것을 편하게 말해 줘.'
     if re.search(r'합격했|합격됐|시험에붙|면접에붙|통과했',text):
         event='면접에 합격했어' if '면접' in text else '시험에 합격했어' if '시험' in text else '합격했어'
@@ -143,7 +148,7 @@ def guide(message, history, state, previous):
             return '기대했던 일이 달라져서 아쉽거나 서운할 수 있어. 그런 마음을 느껴도 괜찮아. 네 이야기를 듣고 있을게.'
         if re.search(r'여행대신.*쉬고싶|여행(?:은|을)?(?:안가|하지않|취소).*쉬|여행.*쉬는시간',text):
             return '오늘은 쉬고 싶은 마음을 따라도 괜찮아. 여행을 미뤄도 되고, 편하게 쉬면서 기운을 되찾아 보자.'
-    if re.search(r'위로|속상|지쳤|외롭|기분이?별로|내얘기|내이야기|응원|실수했|축하만',text):
+    if re.search(r'위로|속상|지쳤|외롭|기분이?별로|내얘기|내이야기|응원|실수했|축하만',text) and not re.search(r'(?:두|세|2|3)문장',text):
         state['안내주제']='support'
         event=next((s.strip() for s in re.split(r'(?<=[.!?。])\s*',message) if re.search(r'속상|힘들|망쳤|떨어졌|다퉜|싸웠|실수',s)),None)
         if event and not recall_question(text):state['속상한일']=event.rstrip('.!? ')[:60]
@@ -160,6 +165,9 @@ def guide(message, history, state, previous):
     if re.fullmatch(r'[ㅋㅎ! .]+',message):return '웃으니까 나도 반가워!'
     if '미안' in text:return '괜찮아. 편하게 이야기해도 돼.'
     if '존댓말' in text:return '현재는 친근한 반말로 안내하도록 설정되어 있어. 말투 변경 기능은 아직 없어.'
+    if imagination(text):return None
+    if re.search(r'어떻게생겼|생김새|외모|어떤모습|모습(?:이|은)?(?:어때|어떻게)',text) and re.search(r'너|넌|네|감감',text):
+        return '나는 하얀 구름 같은 몸에 머리 위엔 작은 새싹이 있어. 민트색 가방을 메고 노란 별 친구랑 같이 다녀.'
     if '가방' in text and re.search(r'뭐|무엇|들어',text) and '별' in text:return '민트색 가방에는 좋은 여행 이야기를 담고 다녀. 노란 별은 나와 함께 여행하는 친구야.'
     if re.search(r'별(?:친구)?(?:는|은|이|가)?(?:누구|무슨색|색(?:은|이|깔)|뭐야)',text) and not re.search(r'만든다면|된다면|한다면|면어떻게|면뭘|면무슨|상상',text):return '노란 별은 나와 함께 여행하는 친구야.'
     persona=persona_guidance(text)
@@ -213,6 +221,8 @@ def site_guidance(text):
         return '로그인한 뒤 마이페이지의 계정 관리에서 아이디 변경을 열어 줘. 새 아이디와 현재 비밀번호를 입력하면 바뀌고, 다음 로그인부터 새 아이디를 쓰면 돼.'
     if re.search(r'MBTI|엠비티아이|성향테스트|성향이야기|여행성향',text,re.I) and re.search(r'몇|문제|문항|장면|개야|개있',text):
         return '성향 테스트는 열두 장면으로 되어 있어. 장면마다 더 마음이 가는 이야기 하나를 고르면 되고, 결과는 놀이용이라 전문 심리 진단은 아니야.'
+    if re.search(r'다녀왔|다녀온|방문했|갔다왔',text) and re.search(r'표시|체크|바꾸|바꿀|기록|할수있',text) and re.search(r'보관|여행',text) and '지도' not in text:
+        return '로그인한 뒤 나의 보관함에서 그 여행 카드의 다녀왔어요 버튼을 누르면 돼. 다녀온 여행은 나의 여행 지도에도 색칠돼.'
     if '지도' in text and re.search(r'다녀온|다녀왔|방문한|가본|가봤|표시|색칠|기록',text) and '다트' not in text:
         return '로그인한 뒤 나의 보관함에서 🗺️ 나의 여행 지도를 열어 줘. 보관함에서 다녀왔어요로 바꾼 여행지가 색칠되고, 시·군·구를 눌러 읍면동까지 직접 표시할 수도 있어.'
     if re.search(r'열람자|열람권한|보기권한|보기전용|보기링크|VIEWER',text,re.I) and re.search(r'함께여행|공유|여행방|일정|수정|편집|고칠|바꿀|투표',text):
@@ -312,6 +322,8 @@ def recommendation_request(message, history):
 def possible_recommendation(message, history):
     """정규식으로 확실하지 않지만 장소를 찾는 말투. 일반 대화 모델로 바로 보내지 않고 추천 의도 모델에 먼저 묻는다."""
     text=re.sub(r'\s+','',message)
+    # "숲이 다시 좋아졌어. 대신 카페는 빼.": a change of taste, not a request for places.
+    if re.search(r'좋아|싫어|별로|빼|질렸|끌려|땡겨|제외',text) and not re.search(r'추천|찾|골라|알려|어디|갈만|가볼|있어[?？]',text):return False
     if scope_guidance(message) or recall_question(text) or summary_request(message) or imagination(text):return False
     if re.search(r'추천(?:은|도|이)?(?:하지|말고|안해|금지)|장소추천말고|영어|번역|어떻게|사용법|차이|할수있|보관|타로|게임|로그인|후기|노트',text):return False
     return place_seeking(message) and not recommendation_request(message,history)

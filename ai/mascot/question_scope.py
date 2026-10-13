@@ -1,10 +1,20 @@
 """Honest boundaries for unsupported requests; unrelated turns never set trip preferences."""
 import re
 
+# "바다가 휴가를 떠나면 어디로 갈까?": a thing or animal doing something, asked as a what-if. People, weather and
+# the user's own plans ("내가 부산에 가면", "날씨가 좋으면") are real questions, not imagination.
+OTHER_IF=re.compile(r'([가-힣]{2,8}?)(?:이|가)[가-힣0-9]{0,20}?(?:다면|으면|면)[가-힣0-9]{0,12}?(?:어디|뭐|뭘|무엇|무슨|어떤|어떻게|누가|누구|몇|할까|될까|갈까|일까|생길|열릴|날까|칠까|쓸까|만들까)')
+REAL_SUBJECT=re.compile(r'^(?:우리|내|제|저희|나의)?(?:친구|가족|엄마|아빠|부모님|동생|언니|형|누나|오빠|아이|남친|여친|애인|남편|아내|사람|선생님|우리|저희|날씨|시간|예산|기분|컨디션|일정|휴가|주말|연휴|방학|길|차|돈|비|눈)$|(?:일|것|거|때|날)$|[에로을를은는도와과랑]$')
+
+
 def imagination(text):
     """'상상해서 말해줘', '투명인간이 된다면 뭘 할 거야?': the user asks for a made-up answer, not travel facts."""
+    if re.search(r'추천|여행지(?!역)|갈곳|가볼곳|맛집',text):return False
     past_if=any('가'<=text[m.start()-1]<='힣' and (ord(text[m.start()-1])-0xAC00)%28==20 for m in re.finditer('다면',text) if m.start())
-    return bool(past_if or re.search(r'상상|만약|된다면|된다고|끓이면|면어떤일|면무슨일|뭘할거|뭐할거',text)) and not re.search(r'추천|여행지(?!역)|갈곳|가볼곳|맛집',text)
+    if past_if or re.search(r'상상|만약|된다면|된다고|끓이면|면어떤일|면무슨일|뭘할거|뭐할거',text):return True
+    if re.search(r'^(?:나|내|저|제|난|전)(?:가|는|도|랑)|내가|제가|우리가|나는|저는',text):return False
+    # "부산이 좋으면 어디 갈까?": a condition on the user's own preference, not a story.
+    return any(not REAL_SUBJECT.search(m.group(1)) and not re.search(r'(?:좋|괜찮|싫|가까우|멀|비싸|싸|나으|편하)(?:으면|다면|면)',m.group()) for m in OTHER_IF.finditer(text))
 
 
 SHORTHAND={'ㅇㅇ','ㄴㄴ','ㄱㄱ','ㅇㅋ','ㄳ','ㄱㅅ','ㅊㅋ','ㅂㅂ','ㅈㅅ','ㅎㅇ','ㄷㄷ','ㅇㅇㅇ'}

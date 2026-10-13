@@ -1,6 +1,8 @@
 """Loopback-only CPU inference for the Gamgam character. No cloud API or chat logs."""
 import argparse
+import hmac
 import json
+import os
 import re
 import threading
 import time
@@ -407,6 +409,10 @@ def run(engine, port):
         def do_POST(self):
             if self.path != '/v1/mascot/chat':
                 self.send_json(404, {'message': 'Not found'});return
+            # Behind a public tunnel (ai/colab), only callers with the shared key may use the model.
+            expected = os.environ.get('GAMGAM_API_KEY', '')
+            if expected and not hmac.compare_digest(self.headers.get('X-Gamgam-Key', ''), expected):
+                self.send_json(401, {'message': 'Unauthorized'});return
             try:
                 size = int(self.headers.get('Content-Length', '0'))
                 if not 0 < size <= 16000 or not self.headers.get('Content-Type', '').startswith('application/json'):

@@ -79,7 +79,7 @@ gogo의 `.env`에는 다음 설정을 사용합니다. Java 변경 후에는 서
 ```dotenv
 GOGO_MASCOT_SLM_ENABLED=true
 GOGO_MASCOT_SLM_ENDPOINT=http://127.0.0.1:8083/v1/mascot/chat
-GOGO_MASCOT_SLM_TIMEOUT_MS=30000
+GOGO_MASCOT_RECOMMEND_TIMEOUT_MS=60000
 ```
 
 위 설정이면 `run.bat`에서 로컬 모델을 창 없이 자동으로 시작하며, 이미 실행 중인 같은 버전의 감감 서비스(FP32 또는 llama.cpp 대화)는 재사용합니다. 코드를 바꾼 뒤에는 기존 8083 프로세스를 끄고 다시 시작해야 반영됩니다. Java가 이미 실행 중이라면 Enter로 재빌드·재시작합니다. 설정 예제는 기본 비활성화입니다.

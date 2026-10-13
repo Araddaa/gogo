@@ -45,7 +45,8 @@ public final class MascotSlmService {
     private final MascotPlaceRecommendations recommendations;
     private final MascotNoteSummary noteSummary;
     private final MascotWebSearch webSearch;
-    public MascotSlmService(){this(()->{try{return Database.settings();}catch(Exception e){return Map.of();}},TarotSlmClient::postJson);}
+    public MascotSlmService(){this(MascotSlmService::loadSettings,(endpoint,input,deadline)->TarotSlmClient.postJson(endpoint,input,deadline,loadSettings().getOrDefault("GOGO_MASCOT_SLM_KEY","")));}
+    private static Map<String,String> loadSettings(){try{return Database.settings();}catch(Exception e){return Map.of();}}
     public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway){this(settings,gateway,new MascotPlaceRecommendations());}
     public MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotNoteSummary noteSummary){this(settings,gateway,new MascotPlaceRecommendations(),noteSummary);}
     MascotSlmService(Supplier<Map<String,String>> settings,Gateway gateway,MascotPlaceRecommendations recommendations){this(settings,gateway,recommendations,new MascotNoteSummary());}

@@ -88,7 +88,14 @@ try {
     if (!$env:GOGO_MASCOT_SLM_ENABLED -and (Test-Path -LiteralPath $mascotEnvironmentFile)) {
         $mascotEnabled = [bool](Select-String -LiteralPath $mascotEnvironmentFile -Pattern '^\s*GOGO_MASCOT_SLM_ENABLED\s*=\s*["'']?true["'']?\s*$' -Quiet)
     }
-    if ($mascotEnabled -and (Test-Path -LiteralPath $mascotLauncher)) {
+    # An endpoint off this PC (ai/start-colab-mascot.ps1) means Gamgam runs elsewhere: start nothing locally.
+    $mascotEndpoint = $env:GOGO_MASCOT_SLM_ENDPOINT
+    if (!$mascotEndpoint -and (Test-Path -LiteralPath $mascotEnvironmentFile)) {
+        $mascotEndpoint = (Select-String -LiteralPath $mascotEnvironmentFile -Pattern '^\s*GOGO_MASCOT_SLM_ENDPOINT\s*=\s*["'']?([^"''\s]+)' | Select-Object -Last 1).Matches.Groups[1].Value
+    }
+    $mascotRemote = $mascotEndpoint -and $mascotEndpoint -notmatch '^https?://(127\.0\.0\.1|localhost)(:|/|$)'
+    if ($mascotEnabled -and $mascotRemote) { Write-Host "Gamgam SLM: using $mascotEndpoint (no local model started)." }
+    elseif ($mascotEnabled -and (Test-Path -LiteralPath $mascotLauncher)) {
         # A fresh clone has no models or Python environment: fetch them first (no-op once installed).
         $mascotFetch = Join-Path $PSScriptRoot '../ai/fetch-models.ps1'
         if (Test-Path -LiteralPath $mascotFetch) { & $mascotFetch }

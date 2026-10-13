@@ -290,6 +290,13 @@ class MascotSlmServiceTest {
         assertFalse(MascotSlmService.factQuestion("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?")&&!MascotSlmService.temperatureArithmetic("기온이 영하 2도였는데 5도 더 내려갔어. 지금 몇 도야?"));
         assertFalse(MascotSlmService.weatherQuestion("비 와서 우울해."));
     }
+    @Test void remoteMascotEndpointNeedsHttpsAndAKey(){
+        assertEquals("127.0.0.1",TarotSlmClient.mascotUri("http://127.0.0.1:8083/v1/mascot/chat","").getHost());
+        assertEquals("abc.trycloudflare.com",TarotSlmClient.mascotUri("https://abc.trycloudflare.com/v1/mascot/chat","0123456789abcdefXYZ").getHost());
+        assertThrows(IllegalArgumentException.class,()->TarotSlmClient.mascotUri("https://abc.trycloudflare.com/v1/mascot/chat",""));
+        assertThrows(IllegalArgumentException.class,()->TarotSlmClient.mascotUri("http://abc.trycloudflare.com/v1/mascot/chat","0123456789abcdefXYZ"));
+        assertThrows(IllegalArgumentException.class,()->TarotSlmClient.mascotUri("https://user@abc.trycloudflare.com/v1/mascot/chat","0123456789abcdefXYZ"));
+    }
     @Test void cannedNoticesNeedAPlaceOrAPresentTime(){
         assertFalse(MascotSlmService.factQuestion("강아지는 왜 산책을 좋아해?"));
         assertTrue(MascotSlmService.factQuestion("이 카페 강아지 동반 가능해?"));

@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/app.css?v=20261006-nav">
     <link rel="stylesheet" href="${ctx}/assets/css/error.css">
     <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
-    <script src="${ctx}/assets/js/shared-rooms.js?v=5" defer></script>
+    <script src="${ctx}/assets/js/shared-rooms.js?v=6" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/easter.css">
     <script src="${ctx}/assets/js/easter.js" data-context="${ctx}" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>

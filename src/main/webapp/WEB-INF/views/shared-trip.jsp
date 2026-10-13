@@ -12,7 +12,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/shared-lodgings.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/shared-trip.js?v=31" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=5" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=6" defer></script>
     <%@ include file="partials/mascot-assets.jspf" %>
     <%@ include file="partials/technical-ppt.jspf" %>
 </head>

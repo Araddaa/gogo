@@ -15,7 +15,7 @@
     <script src="${pageContext.request.contextPath}/assets/js/pinball.js?v=20261007-variety2" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/games.js?v=20261006-marble3" defer></script>
     <script src="${pageContext.request.contextPath}/assets/js/header.js?v=20261006-marble3" defer></script>
-    <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=5" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/shared-rooms.js?v=6" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/worldcup.css?v=1">
     <script src="${pageContext.request.contextPath}/assets/js/worldcup.js?v=4" defer></script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/place-reviews.css?v=20261007-menu-composer">

@@ -14,7 +14,10 @@
     let items=[],opened=false,pending=false,version=0,archivePage=0;
     const ongoing=()=>items.filter(room=>!room.closed);
     function show(open){opened=open;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));widget.hidden=!ongoing().length&&!open;}
-    async function refresh(){if(pending)return;const current=++version;try{const response=await fetch(ctx+'/api/shared-trips',{credentials:'same-origin'});if(current!==version)return;if(response.status===401){items=[];opened=false;render();return;}if(!response.ok)throw new Error('공유방 목록을 불러오지 못했어요.');const data=await response.json();if(current!==version)return;items=data.items||[];render();}catch(e){if(opened)notice.textContent=e.message;const box=document.getElementById('shared-hub-finished');if(box&&!items.length)box.textContent='목록을 불러오지 못했어요. 잠시 후 다시 확인해주세요.';}}
+    // Signed-out visitors have no rooms: ask /api/session (always 200) once instead of polling /api/shared-trips into 401s.
+    let guest=null;
+    async function signedIn(){if(guest===null){try{const r=await fetch(ctx+'/api/session',{credentials:'same-origin'});guest=!(r.ok&&(await r.json()).user);}catch(e){return false;}}return !guest;}
+    async function refresh(){if(pending)return;const current=++version;try{if(!await signedIn()){if(current===version&&items.length){items=[];opened=false;render();}return;}const response=await fetch(ctx+'/api/shared-trips',{credentials:'same-origin'});if(current!==version)return;if(response.status===401){guest=true;items=[];opened=false;render();return;}if(!response.ok)throw new Error('공유방 목록을 불러오지 못했어요.');const data=await response.json();if(current!==version)return;items=data.items||[];render();}catch(e){if(opened)notice.textContent=e.message;const box=document.getElementById('shared-hub-finished');if(box&&!items.length)box.textContent='목록을 불러오지 못했어요. 잠시 후 다시 확인해주세요.';}}
     function render(){const active=ongoing();toggle.textContent='💬 공유 중인 방'+(active.length?' · '+active.length:'');list.replaceChildren();widget.hidden=!active.length&&!opened;
         if(!active.length){const empty=document.createElement('p');empty.textContent='참여 중인 공유방이 없어요.';list.append(empty);}
         for(const room of active){const card=document.createElement('div');card.className='shared-rooms-card';const link=document.createElement('a');link.href=ctx+'/shared-trip?room='+encodeURIComponent(room.roomId);const name=document.createElement('strong');name.textContent=room.title;const meta=document.createElement('small');meta.textContent=room.dayCount+'일 · '+({OWNER:'방장',EDITOR:'편집 가능',VIEWER:'열람 전용'}[room.role]||'참여자');link.append(name,meta);card.append(link);const exit=document.createElement('button');exit.type='button';exit.className='shared-rooms-exit';exit.textContent=room.role==='OWNER'?'방 종료':'나가기';exit.addEventListener('click',()=>depart(room));card.append(exit);list.append(card);}
@@ -39,6 +42,6 @@
     }
     toggle.addEventListener('click',()=>{show(!opened);if(opened){notice.textContent='';refresh();}});close.addEventListener('click',()=>show(false));
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){show(false);toggle.focus();}});
-    window.addEventListener('focus',refresh);window.addEventListener('gogo-session-changed',refresh);window.addEventListener('gogo-rooms-changed',refresh);
+    window.addEventListener('focus',refresh);window.addEventListener('gogo-session-changed',()=>{guest=null;refresh();});window.addEventListener('gogo-rooms-changed',refresh);
     setInterval(()=>{if(!document.hidden)refresh();},20000);refresh();
 })();

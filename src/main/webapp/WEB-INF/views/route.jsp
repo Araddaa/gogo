@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
-    <script src="${ctx}/assets/js/shared-rooms.js?v=5" defer></script>
+    <script src="${ctx}/assets/js/shared-rooms.js?v=6" defer></script>
     <script src="${ctx}/assets/js/route-map.js?v=20261012-retry" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-menu-composer">
     <script src="${ctx}/assets/js/place-info.js?v=20261007-menu" data-context="${ctx}" defer></script>

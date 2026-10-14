@@ -15,6 +15,7 @@
 .env
 .env.*
 !.env.example
+/run2.bat
 
 # Local document-generation artifacts; not application source
 /tmp/

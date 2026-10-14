@@ -60,4 +60,15 @@ class RouteOriginTest {
         assertEquals(2,route.getStopCount());assertTrue(route.getUnused().isEmpty());
         assertTrue(route.getNotes().stream().anyMatch(n->n.startsWith("귀가:")&&n.contains("18시를 넘")));
     }
+    @Test void arrivalDayWithHotelGoesToHotelAndLeavesFromItNextMorning(){
+        var input=input();input.getAsJsonObject("tripCondition").addProperty("periodCode","ONE_NIGHT");
+        input.add("routeOrigin",new RouteOrigin("집",35.53,129.31,540,false,600,true).json());
+        input.add("routeLodgings",JsonParser.parseString("{\"1\":{\"name\":\"첫날 숙소\",\"lat\":35.2,\"lng\":129.1}}"));
+        var route=routes.plan(input,null,(a,b,c,d,t)->new RouteService.Timing(2,10,"도로 실측"));
+        var first=route.getDays().get(0);assertTrue(first.isTravelOnly());assertNotNull(first.getLodging());
+        assertEquals("19:00",first.getLodging().getArrive());
+        var second=route.getDays().get(1);assertEquals("첫날 숙소",second.getMorningFrom());
+        assertTrue(second.getOvernightUrl().contains(",35.200000,129.100000/"));
+        assertEquals(2,route.getStopCount());
+    }
 }

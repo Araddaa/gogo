@@ -1,3 +1,4 @@
 # Maven Wrapper: the Unix script breaks with CRLF, the Windows script expects CRLF.
 mvnw text eol=lf
+*.sh text eol=lf
 *.cmd text eol=crlf

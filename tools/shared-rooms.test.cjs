@@ -13,7 +13,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  const rooms=[{roomId:'owner-room',title:'내 방 <script>',dayCount:2,role:'OWNER'},{roomId:'joined-room',title:'초대받은 방',dayCount:3,role:'VIEWER'}];
  const calls=[],timers=[];let unauthorized=false,failMutation=false,confirmed=true;
  vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/shared-rooms.js','utf8'),{document,window,confirm:()=>confirmed,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},setInterval(fn){timers.push(fn);},fetch:async(path,options={})=>{
-  calls.push({path,options});if(unauthorized)return{ok:false,status:401};if(path.endsWith('/session'))return{ok:true,json:async()=>({csrfToken:'csrf'})};
+  calls.push({path,options});if(unauthorized)return{ok:false,status:401};if(path.endsWith('/session'))return{ok:true,json:async()=>({csrfToken:'csrf',user:{userId:1}})};
   if(options.method==='POST'){assert.equal(options.headers['X-CSRF-Token'],'csrf');if(failMutation)return{ok:false,json:async()=>({message:'권한이 없어요.'})};const op=JSON.parse(options.body);const index=rooms.findIndex(room=>room.roomId===op.room);assert.equal(op.action,rooms[index].closed?'REMOVE_ARCHIVE':rooms[index].role==='OWNER'?'CLOSE':'LEAVE');if(op.action==='CLOSE')rooms[index].closed=true;else rooms.splice(index,1);return{ok:true,json:async()=>({ok:true})};}
   return{ok:true,status:200,json:async()=>({items:rooms.map(room=>({...room}))})};
  }});
@@ -37,13 +37,24 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 })().then(async()=>{
  // tarot.jsp, route.jsp and error.jsp have no <body data-context>: the context path comes from the script URL.
  const body=new El('body');body.dataset={};const head=new El('head');const calls=[];
- const document={body,head,hidden:false,currentScript:{src:'/gogo/assets/js/shared-rooms.js?v=5'},createElement:tag=>new El(tag),getElementById:()=>null,addEventListener(){}};
+ const document={body,head,hidden:false,currentScript:{src:'/gogo/assets/js/shared-rooms.js?v=6'},createElement:tag=>new El(tag),getElementById:()=>null,addEventListener(){}};
  vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/shared-rooms.js','utf8'),{document,URL,location:{href:'http://localhost:8090/gogo/tarot'},window:{addEventListener(){}},setInterval(){},
-  fetch:async path=>{calls.push(path);return{ok:true,status:200,json:async()=>({items:[{roomId:'r1',title:'방',dayCount:1,role:'OWNER'}]})};}});
+  fetch:async path=>{calls.push(path);if(path.endsWith('/session'))return{ok:true,json:async()=>({user:{userId:1}})};return{ok:true,status:200,json:async()=>({items:[{roomId:'r1',title:'방',dayCount:1,role:'OWNER'}]})};}});
  await tick();
  assert.equal(head.children[0].href,'/gogo/assets/css/shared-rooms.css?v=4');
- assert.deepEqual(calls,['/gogo/api/shared-trips']);
+ assert.deepEqual(calls,['/gogo/api/session','/gogo/api/shared-trips']);
  const link=body.children[0].children.find(child=>child.id==='shared-rooms-list-panel').children[2].children[0].children[0];
  assert.equal(link.href,'/gogo/shared-trip?room=r1');
  console.log('Shared rooms: pages without <body data-context> use the script context path.');
+}).then(async()=>{
+ // A signed-out visitor: one /api/session check, no /api/shared-trips polling (each poll used to log a 401).
+ const body=new El('body');body.dataset={context:'/gogo'};const head=new El('head');const calls=[],timers=[],windowEvents={};let user=null;
+ const document={body,head,hidden:false,createElement:tag=>new El(tag),getElementById:()=>null,addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync('src/main/webapp/assets/js/shared-rooms.js','utf8'),{document,window:{addEventListener(type,callback){windowEvents[type]=callback;}},setInterval(fn){timers.push(fn);},
+  fetch:async path=>{calls.push(path);if(path.endsWith('/session'))return{ok:true,json:async()=>(user?{user}:{csrfToken:'csrf'})};return{ok:true,status:200,json:async()=>({items:[]})};}});
+ await tick();timers[0]();await tick();await windowEvents.focus();await tick();
+ assert.deepEqual(calls,['/gogo/api/session']);
+ user={userId:7};windowEvents['gogo-session-changed']();await tick();await tick();
+ assert.deepEqual(calls,['/gogo/api/session','/gogo/api/session','/gogo/api/shared-trips']);
+ console.log('Shared rooms: signed-out visitors are not polled; signing in starts the room list.');
 }).catch(error=>{console.error(error);process.exitCode=1;});

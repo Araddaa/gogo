@@ -21,7 +21,9 @@ public final class MascotWebSearch {
     private static final Pattern EXPLICIT=Pattern.compile("(?:인터넷|웹|온라인|구글|네이버).*(?:검색|찾|확인)|검색\\s*(?:해|해서|해줘)|찾아\\s*봐");
     private static final Pattern DECLINED=Pattern.compile("검색(?:은|을|도)?(?:하지|하지는)?(?:마|말)|검색말고|검색없이");
     private static final Pattern PRIVATE=Pattern.compile("비밀번호|패스워드|password|api.?key|API.?키|토큰|주민등록|계좌번호|(?:010|011)[ -]?[0-9]{3,4}[ -]?[0-9]{4}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",Pattern.CASE_INSENSITIVE);
-    private static final Pattern UI=Pattern.compile("보관함|마이페이지|로그인|회원탈퇴|계정|감감.*(?:조작|사용법)|마블|룰렛|다트|타로|배구");
+    // Site features ("여행지 상세 정보에 뭐가 나와?") are answered from the mascot's site facts, not a web search.
+    private static final Pattern UI=Pattern.compile("보관함|마이페이지|로그인|회원탈퇴|회원가입|비회원|계정|감감.*(?:조작|사용법)|마블|룰렛|다트|타로|배구|월드컵|성향|"
+        +"상세\\s*(?:정보|창|화면)|추천\\s*결과|사진\\s*있는|여행방|함께\\s*여행|게임\\s*라운지");
     private static final Pattern FACT=Pattern.compile("영업|운영시간|개장|폐장|휴무|입장료|가격|날씨|주차|반려동물|반려견|강아지|문을?\\s*(?:여는|열어|닫)");
     private static final Pattern LOOKUP=Pattern.compile("가게|카페|식당|맛집|본점|지점|박물관|여행지|명소");
     private static final Pattern ANAPHOR=Pattern.compile("그곳|거기|그\\s*가게|그\\s*장소|아까\\s*(?:그|추천)");
@@ -42,8 +44,11 @@ public final class MascotWebSearch {
     }
     static boolean explicit(String message){return !capabilityQuestion(message)&&!DECLINED.matcher(message.replaceAll("\\s+","")).find()&&EXPLICIT.matcher(message).find();}
     static boolean automatic(String message){
-        if(DECLINED.matcher(message.replaceAll("\\s+","")).find()||UI.matcher(message).find()||message.matches("(?s).*(주의노트|추천|조건|달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return false;
-        return FACT.matcher(message).find()&&message.matches("(?s).*(알려|어때|어떻|정보|확인|가능|돼|되나|얼마|몇|언제|괜찮|[?]).*")||LOOKUP.matcher(message).find()&&message.matches("(?s).*(어디|주소|정보|알려|위치).*");
+        if(MascotSlmService.personalPet(message)||DECLINED.matcher(message.replaceAll("\\s+","")).find()||UI.matcher(message).find()||message.matches("(?s).*(주의노트|추천|조건|달나라|드래곤|투명인간|마법왕국|화성\\s*여행).*"))return false;
+        // Price, weather or pet words alone ("강아지는 왜 꼬리를 흔들어?") are not a venue question; hours and fees are.
+        boolean venue=message.matches("(?s).*(영업|운영시간|개장|폐장|휴무|입장료|문을?\\s*(?:여는|열어|닫)).*")||LOOKUP.matcher(message).find()
+            ||message.replaceAll("\\s+","").matches("(?s).*(여기|거기|그곳|장소|공원|해수욕장|해변|관광지|시장|숙소|호텔|펜션|캠핑장|지금|오늘|내일|이번|주말|현재|실시간).*");
+        return FACT.matcher(message).find()&&venue&&message.matches("(?s).*(알려|어때|어떻|정보|확인|가능|돼|되나|얼마|몇|언제|괜찮|[?]).*")||LOOKUP.matcher(message).find()&&message.matches("(?s).*(어디|주소|정보|알려|위치).*");
     }
     MascotSlmService.Reply direct(String message,HttpSession session,Map<String,String> config){
         if(explicit(message))return search(message,session,config);
@@ -58,7 +63,14 @@ public final class MascotWebSearch {
     MascotSlmService.Reply afterMissing(String message,HttpSession session,Map<String,String> config,MascotSlmService.Reply original){
         if(!enabled(config)||DECLINED.matcher(message.replaceAll("\\s+","")).find())return original;
         boolean missing="NO_MATCHING_PLACES".equals(original.fallbackReason())||"UNVERIFIED_FACT_GUIDANCE".equals(original.fallbackReason())&&message.contains("추천");
-        return missing?search(message,session,config):original;
+        // "부천에 있는 장소 추천해줘": a general place request is answered from the catalog. A search only returns ads and
+        // forum posts for it, so keep the "change the region or theme" notice; a named business still gets searched.
+        return missing&&!genericPlaceRequest(message)?search(message,session,config):original;
+    }
+    static boolean genericPlaceRequest(String message){
+        String compact=message.replaceAll("\\s+","");
+        return compact.matches(".*(?:장소|명소|관광지|여행지|가볼곳|가볼만|갈곳|갈만한|볼거리|놀거리|데이트코스|코스|음식점|식당|맛집|카페).*")
+            &&!compact.matches(".*(?:본점|지점|가게이름|[\"'“‘]).*");
     }
     MascotSlmService.Reply search(String message,HttpSession session,Map<String,String> config){
         if(PRIVATE.matcher(message).find())return reply("개인정보나 비밀정보가 들어 있는 질문은 외부 검색으로 보내지 않을게. 장소 이름과 궁금한 점만 다시 알려줘.","WEB_SEARCH_PRIVATE",null);
@@ -103,7 +115,9 @@ public final class MascotWebSearch {
                 if(blocked(page))
                     return reply("검색 사이트가 요청을 제한하거나 사람 확인을 요구했어. 자동으로 우회하지 않을게. 아래 링크에서 직접 검색할 수 있어.","WEB_SEARCH_BLOCKED",empty);
                 List<Source> sources=parse(page.html(),query);
-                if(sources.isEmpty())return reply("질문과 관련된 검색 자료를 확인하지 못했어. 가게 이름과 지역을 더 정확히 알려주거나 아래 검색 링크를 열어줘.","WEB_SEARCH_EMPTY",empty);
+                if(sources.isEmpty())return reply(FACT.matcher(message).find()
+                    ?"검색 자료에서 확인하지 못했어. 지금의 가격이나 운영시간 같은 정보는 내가 실시간으로 확인할 수 없으니, 공식 안내나 아래 검색 링크에서 확인해 줘."
+                    :"질문과 관련된 검색 자료를 확인하지 못했어. 가게 이름과 지역을 더 정확히 알려주거나 아래 검색 링크를 열어줘.","WEB_SEARCH_EMPTY",empty);
                 found=new Result(query,"네이버 공개 검색",clock.instant().toString(),false,url,sources);
                 synchronized(this){if(cache.size()>=128)cache.remove(cache.keySet().iterator().next());cache.put(query,new Cached(found,clock.instant().plusSeconds(300)));}
             }
@@ -135,8 +149,10 @@ public final class MascotWebSearch {
         if(terms.isEmpty())return List.of();
         for(Element link:document.select("#main_pack a[href], #place-main-section-root a[href]")){
             String url=safeUrl(link.attr("href")),title=clip(link.text().replaceAll("새\\s*창\\s*열림",""),140);
-            if(url==null||title.length()<2||title.matches("더보기|펼쳐보기|접기|지도|길찾기|예약|저장"))continue;
+            if(url==null||title.length()<2||title.matches("더보기|펼쳐보기|접기|지도|길찾기|예약|저장|도움말"))continue;
             URI uri=URI.create(url);
+            // Power-link ads are not search results about the question.
+            if(uri.getHost().matches("(?:ads|adcr|searchad)\\.naver\\.com"))continue;
             if(uri.getHost().equals("clip.naver.com")&&uri.getPath().matches("/@[^/]+/?")||
                 Set.of("blog.naver.com","m.blog.naver.com","cafe.naver.com").contains(uri.getHost())&&uri.getPath().matches("/[A-Za-z0-9_-]+/?"))continue;
             String identity=uri.getHost().equals("map.naver.com")&&uri.getPath().matches("/p/entry/place/[0-9]+")?uri.getHost()+uri.getPath():url;
@@ -146,6 +162,7 @@ public final class MascotWebSearch {
             if(block==null)block=link.parent();
             // Publisher promotion panels are not a result article about the requested business.
             if(block!=null&&block.text().contains("네이버 메이트"))continue;
+            if(block!=null&&block.text().matches("(?s).*(?:관련 광고|파워링크|이 광고가 표시된 이유).*"))continue;
             String excerpt=clip(block==null?title:block.text(),480);
             String combined=(title+" "+excerpt).replaceAll("\\s+","");
             if(!terms.stream().allMatch(combined::contains))continue;

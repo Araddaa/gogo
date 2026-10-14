@@ -1,4 +1,4 @@
 <%@ page pageEncoding="UTF-8" %>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/mascot.css?v=20261012-motion-fix">
 <script src="${pageContext.request.contextPath}/assets/js/mascot.js?v=20261012-motion-fix" data-context="${pageContext.request.contextPath}" defer></script>
-<script src="${pageContext.request.contextPath}/assets/js/mascot-chat.js?v=20261012-location" data-context="${pageContext.request.contextPath}" defer></script>
+<script src="${pageContext.request.contextPath}/assets/js/mascot-chat.js?v=20261013-ai-label" data-context="${pageContext.request.contextPath}" defer></script>

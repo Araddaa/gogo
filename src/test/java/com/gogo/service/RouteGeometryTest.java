@@ -7,6 +7,29 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RouteGeometryTest {
+    @Test void concurrentAndDuplicateLegRequestsShareOneFetchAndThenUseCache()throws Exception{
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        var entered=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);
+        var path=new RouteGeometryService.Path(1,2,new double[][]{{12.345,45.678},{12.346,45.679}});
+        var service=new RouteGeometryService((profile,leg)->{
+            calls.incrementAndGet();entered.countDown();
+            try{assertTrue(release.await(2,java.util.concurrent.TimeUnit.SECONDS));}catch(InterruptedException e){throw new RuntimeException(e);}
+            return path;
+        });
+        var a=new RouteGeometryService.Point(12.345,45.678);var b=new RouteGeometryService.Point(12.346,45.679);
+        var pair=new RouteGeometryService.Point[]{a,b};var executor=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try{
+            var first=executor.submit(()->service.fetch(List.of(pair,pair),RouteGeometryService.Profile.ROAD));
+            assertTrue(entered.await(2,java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(RouteGeometryService.pending(RouteGeometryService.Profile.ROAD,a,b));
+            var second=executor.submit(()->service.fetch(Collections.singletonList(pair),RouteGeometryService.Profile.ROAD));
+            release.countDown();
+            assertEquals(path,first.get(2,java.util.concurrent.TimeUnit.SECONDS).get(RouteGeometryService.key(RouteGeometryService.Profile.ROAD,a,b)));
+            assertEquals(path,second.get(2,java.util.concurrent.TimeUnit.SECONDS).get(RouteGeometryService.key(RouteGeometryService.Profile.ROAD,a,b)));
+            assertEquals(path,service.fetch(Collections.singletonList(pair),RouteGeometryService.Profile.ROAD).get(RouteGeometryService.key(RouteGeometryService.Profile.ROAD,a,b)));
+            assertEquals(1,calls.get());assertFalse(RouteGeometryService.pending(RouteGeometryService.Profile.ROAD,a,b));
+        }finally{release.countDown();executor.shutdownNow();}
+    }
     @Test void osrmResponsesBecomeLatLngPathsWithDistanceAndMinutes() {
         String body = """
             {"code":"Ok","routes":[{"distance":1523.4,"duration":130.2,

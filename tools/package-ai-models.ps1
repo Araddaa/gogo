@@ -5,11 +5,45 @@
 #
 #   pwsh -File tools/package-ai-models.ps1                 # build the zip and record its size/SHA-256
 #   pwsh -File tools/package-ai-models.ps1 -DriveLink URL  # after uploading: record the shared Drive file only
-param([string]$DriveLink = '')
+#
+# The optional 4B model (ai/escalation-model.json) is a single GGUF, uploaded as it is rather than zipped:
+#   pwsh -File tools/package-ai-models.ps1 -Escalation                    # verify the file and show what to upload
+#   pwsh -File tools/package-ai-models.ps1 -EscalationDriveLink URL       # after uploading: record its Drive file id
+param([string]$DriveLink = '', [switch]$Escalation, [string]$EscalationDriveLink = '')
 $ErrorActionPreference = 'Stop'
 $ai = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../ai'))
 $sep = [IO.Path]::DirectorySeparatorChar
 $manifestPath = Join-Path $ai 'models-download.json'
+
+function Get-DriveId([string]$link) {
+    $match = [regex]::Match($link, '(?:/d/|[?&]id=)([A-Za-z0-9_-]{20,})')
+    if (!$match.Success) { throw 'Could not find a Google Drive file id in the link.' }
+    return $match.Groups[1].Value
+}
+
+if ($Escalation -or $EscalationDriveLink) {
+    $escalationPath = Join-Path $ai 'escalation-model.json'
+    $escalationConfig = Get-Content -LiteralPath $escalationPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $model = [IO.Path]::GetFullPath((Join-Path $ai $escalationConfig.model))
+    if (!(Test-Path -LiteralPath $model)) { throw "Missing: $($escalationConfig.model)" }
+    Write-Host 'Checking the 4B model against escalation-model.json (SHA-256)...'
+    if ((Get-Item -LiteralPath $model).Length -ne [long]$escalationConfig.size -or (Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $escalationConfig.sha256) {
+        throw 'The local 4B model does not match escalation-model.json; do not upload it.'
+    }
+    if ($EscalationDriveLink) {
+        $escalationConfig | Add-Member -NotePropertyName driveFileId -NotePropertyValue (Get-DriveId $EscalationDriveLink) -Force
+        ($escalationConfig | ConvertTo-Json) + "`n" | Set-Content -LiteralPath $escalationPath -Encoding utf8NoBOM -NoNewline
+        Write-Host "ai/escalation-model.json: driveFileId = $($escalationConfig.driveFileId)"
+        return
+    }
+    Write-Host ''
+    Write-Host "Upload : $model"
+    Write-Host ("Size   : {0:N0} bytes ({1:N2} GB), SHA-256 OK" -f $escalationConfig.size, ($escalationConfig.size / 1GB))
+    Write-Host 'Then   : share it as "anyone with the link", and run'
+    Write-Host '         pwsh -File tools/package-ai-models.ps1 -EscalationDriveLink "<the share link>"'
+    return
+}
+
 if ($DriveLink) {
     $match = [regex]::Match($DriveLink, '(?:/d/|[?&]id=)([A-Za-z0-9_-]{20,})')
     if (!$match.Success) { throw 'Could not find a Google Drive file id in the link.' }

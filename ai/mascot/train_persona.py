@@ -13,7 +13,8 @@ from model_profile import family, valid_version
 
 
 def encode_record(tokenizer, system, record, max_length):
-    messages = [{'role': 'system', 'content': system}] + record['messages']
+    # A record may carry its own runtime system prompt (curriculum_v6); otherwise the curriculum system is used.
+    messages = [{'role': 'system', 'content': record.get('system', system)}] + record['messages']
     prefix = tokenizer.apply_chat_template(messages[:-1], tokenize=True, add_generation_prompt=False, enable_thinking=False)
     complete = tokenizer.apply_chat_template(messages, tokenize=True, enable_thinking=False)
     if complete[:len(prefix)] != prefix or len(complete) > max_length:
@@ -30,15 +31,18 @@ def main():
     parser.add_argument('--threads', type=int, default=6)
     parser.add_argument('--adapter', help='Continue training an existing local LoRA adapter')
     parser.add_argument('--curriculum', action='store_true', help='Use grouped multi-turn v3 dialogue data')
-    parser.add_argument('--curriculum-version',choices=['v3','v4','v5'],default='v3')
+    parser.add_argument('--curriculum-version',choices=['v3','v4','v5','v6'],default='v3')
     parser.add_argument('--learning-rate', type=float)
     parser.add_argument('--eval-every', type=int, default=32)
     parser.add_argument('--max-length', type=int, default=512)
     parser.add_argument('--resume-from-checkpoint')
     parser.add_argument('--model-version')
+    parser.add_argument('--no-gradient-checkpointing', action='store_true', help='Faster steps on machines with enough memory')
     args = parser.parse_args()
     if args.curriculum:
-        if args.curriculum_version=='v5':
+        if args.curriculum_version=='v6':
+            import curriculum_v6 as curriculum
+        elif args.curriculum_version=='v5':
             import curriculum_v5 as curriculum
         elif args.curriculum_version=='v4':
             import curriculum_v4 as curriculum
@@ -79,13 +83,16 @@ def main():
                 'attention_mask': torch.tensor([[1] * len(row['input_ids']) + [0] * (width-len(row['input_ids'])) for row in batch])}
     output.mkdir(parents=True, exist_ok=True)
     (output/'training-persona.py').write_bytes(source.read_bytes())
+    data_file = getattr(curriculum, 'DATA', None) if args.curriculum else None
+    if data_file:
+        (output/data_file.name).write_bytes(data_file.read_bytes())
     dataset={'personaVersion':version,'system':system,'records':records}
     (output/'training-data.json').write_text(json.dumps(dataset,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     training = TrainingArguments(output_dir=str(output/'checkpoints'), use_cpu=True, report_to='none',
         per_device_train_batch_size=1, per_device_eval_batch_size=1, learning_rate=args.learning_rate or (3e-5 if args.curriculum else 1e-4 if args.adapter else 2e-4), max_steps=args.steps,
         save_strategy='steps', eval_strategy='steps', save_steps=args.eval_every, eval_steps=args.eval_every, save_total_limit=2,
         load_best_model_at_end=True, metric_for_best_model='eval_loss', greater_is_better=False,
-        logging_steps=8, gradient_checkpointing=True,
+        logging_steps=8, gradient_checkpointing=not args.no_gradient_checkpointing,
         dataloader_pin_memory=False, seed=20260930)
     trainer = Trainer(model=model, args=training, train_dataset=train, eval_dataset=valid, data_collator=collate)
     started = time.perf_counter()

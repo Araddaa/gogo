@@ -18,8 +18,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script src="${ctx}/assets/js/header.js?v=20261006-nav" defer></script>
-    <script src="${ctx}/assets/js/shared-rooms.js?v=5" defer></script>
-    <script src="${ctx}/assets/js/route-map.js?v=20261007-lodging" defer></script>
+    <script src="${ctx}/assets/js/shared-rooms.js?v=6" defer></script>
+    <script src="${ctx}/assets/js/route-map.js?v=20261012-retry" defer></script>
     <link rel="stylesheet" href="${ctx}/assets/css/place-reviews.css?v=20261007-menu-composer">
     <script src="${ctx}/assets/js/place-info.js?v=20261007-menu" data-context="${ctx}" defer></script>
     <script src="${ctx}/assets/js/place-reviews.js?v=20261007-clean-composer" data-context="${ctx}" defer></script>
@@ -200,10 +200,11 @@
                         </c:if>
                     </ul>
                     <p class="rt-map-note">
-                        <c:choose>
-                            <c:when test="${routingPaused and roadCount == 0}">길찾기 서버가 지금 응답하지 않아 이번에는 직선과 추정 시간으로 보여줘요. 몇 분 뒤 다시 열면 실제 도로·도보 경로로 바뀌어요.</c:when>
-                            <c:otherwise>도로 경로 ${roadCount}구간 · 도보 경로 ${footCount}구간을 받았어요. 미확인 구간의 점선은 위치 연결 표시이며 걸을 수 있는 길이 아니에요. 도보 모드에서는 확인된 보행 경로만 보여요.</c:otherwise>
-                        </c:choose>
+                        <%-- 길찾기를 쉬는 중이면 route-map.js가 30초마다 다시 받아 지도와 이 문구를 바꾼다. --%>
+                        <span id="rt-route-status" role="status"${routingPaused and roadCount == 0 ? ' data-routing-retry="1"' : ''}><c:choose>
+                            <c:when test="${routingPaused and roadCount == 0}">길찾기 서버 응답이 지연되고 있어요. 확인되지 않은 경로는 표시하지 않아요. 경로를 받으면 자동으로 표시해요.</c:when>
+                            <c:otherwise>도로 ${roadCount}구간 · 보행 ${footCount}구간. 조회된 경로만 지도에 표시해요.</c:otherwise>
+                        </c:choose></span>
                         지도 © OpenStreetMap 기여자, 길찾기 OSRM(FOSSGIS).
                     </p>
                 </section>

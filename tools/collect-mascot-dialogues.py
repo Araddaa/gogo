@@ -119,7 +119,11 @@ def session(base):
 
 
 def next_history(history,message,answer):
-    if answer.get('generationMode')=='MODEL' or answer.get('fallbackReason') in ('UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE','WEB_SEARCH_RESULTS'):
+    # Same rule as mascot-chat.js: every answered turn is kept, except outages (the draft is retried), privacy turns,
+    # and web-search prompts that keep the draft for editing.
+    reason=answer.get('fallbackReason') or ''
+    outage=reason in ('BUSY','QUEUE_FULL','MODEL_UNAVAILABLE','PLACE_DATABASE_UNAVAILABLE','NOTE_DATABASE_UNAVAILABLE','WEB_SEARCH_BUSY','WEB_SEARCH_LIMIT')
+    if not outage and reason!='PRIVACY_GUIDANCE' and (not reason.startswith('WEB_SEARCH_') or reason=='WEB_SEARCH_RESULTS'):
         content=answer['reply']+''.join('\n'+p['name']+': '+p['reason'] for p in answer.get('recommendations',[]))
         content=content.encode('utf-16-le')[:722].decode('utf-16-le',errors='ignore')
         return (history+[{'role':'user','content':message},{'role':'assistant','content':content}])[-6:]

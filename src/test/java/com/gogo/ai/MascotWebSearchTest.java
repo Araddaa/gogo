@@ -54,9 +54,21 @@ class MascotWebSearchTest {
     @Test void routingKeepsTravelConditionsGamesAndCasualChatLocal(){
         assertTrue(MascotWebSearch.automatic("성심당 본점 영업시간 알려줘"));assertTrue(MascotWebSearch.automatic("그 가게 주차 가능해?"));
         assertTrue(MascotWebSearch.automatic("대전 성심당 본점 주소 알려줘"));
-        for(String text:List.of("강아지 좋아해","주차 편한 곳 추천해줘","여행 조건 정리해줘","룰렛 가격 알려줘","마법왕국 영업시간 알려줘","주의노트 주차 후기 알려줘"))assertFalse(MascotWebSearch.automatic(text),text);
+        for(String text:List.of("강아지 좋아해","주차 편한 곳 추천해줘","여행 조건 정리해줘","룰렛 가격 알려줘","마법왕국 영업시간 알려줘","주의노트 주차 후기 알려줘",
+                "여행지 상세 정보에 뭐가 나와?","여행방 링크 정보 알려줘"))assertFalse(MascotWebSearch.automatic(text),text);
         var original=new MascotSlmService.Reply("지역을 알려줘","RULES","none","PLACE_REGION_CLARIFICATION");
         assertSame(original,engine().afterMissing("맛집 추천해줘",session(),ON,original));
+        // A general place request with no catalog match keeps the notice; searching it returned ads and forum posts.
+        var none=new MascotSlmService.Reply("지금 조건에 맞는 장소를 DB에서 찾지 못했어.","RULES","none","NO_MATCHING_PLACES");
+        for(String text:List.of("부천에 있는 장소 추천해줘","낭만있는 장소 추천해줘","거창에 관광명소 추천해줘"))assertSame(none,engine().afterMissing(text,session(),ON,none),text);
+        assertTrue(MascotWebSearch.genericPlaceRequest("부산 음식점 추천해줘"));assertFalse(MascotWebSearch.genericPlaceRequest("성심당 본점 추천해줘"));
+    }
+    @Test void powerLinkAdsAreNotSources(){
+        String ads="<div id='main_pack'><section class='api_subject_bx'>부천 장소 관련 광고 이 광고가 표시된 이유<a href='https://ads.naver.com/help'>도움말</a></section>"
+            +"<section class='api_subject_bx'><a href='https://adcr.naver.com/x'>부천 장소 할인</a>부천 장소</section>"
+            +"<section class='api_subject_bx'><a href='https://example.org/park'>부천 장소 공원 안내</a>부천 장소 공원</section></div>";
+        var sources=MascotWebSearch.parse(ads,"부천 장소");
+        assertEquals(1,sources.size());assertEquals("https://example.org/park",sources.get(0).url());
     }
     @Test void followsOnlyOneVerifiedPlaceOrPreviousSuccessfulSearch(){
         assertEquals("WEB_SEARCH_NEEDS_PLACE",engine().search("그 가게 영업시간 알려줘",session(),ON).fallbackReason());

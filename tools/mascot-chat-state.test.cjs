@@ -37,10 +37,26 @@ test('closing an in-flight request preserves the question for reopening',async()
   assert.equal(env.input.value,'내 이야기를 들어줘');assert.equal(env.feed.children.length,1);assert.equal(env.send.disabled,false);
 });
 test('busy or unavailable model responses keep the draft without polluting history',async()=>{
-  for(const reason of ['BUSY','QUEUE_FULL','MODEL_UNAVAILABLE','MODEL_REPLY_REJECTED']){
+  for(const reason of ['BUSY','QUEUE_FULL','MODEL_UNAVAILABLE']){
     const env=setup(async()=>answer({generationMode:'RULES',fallbackReason:reason}));
     env.input.value='질문';await env.submit();assert.equal(env.input.value,'질문');assert.equal(env.feed.children.length,1);
   }
+});
+test('a rejected model reply is an answered turn, so what the user said in it stays in the history',async()=>{
+  let reason='MODEL_REPLY_REJECTED';
+  const env=setup(async()=>answer({generationMode:'RULES',modelVersion:'none',fallbackReason:reason,reply:'질문에 맞는 답을 제대로 만들지 못했어.'}));
+  env.input.value='좋아하는 음료를 커피로 바꿔줘';await env.submit();
+  assert.equal(env.input.value,'');assert.equal(env.feed.children.length,3);
+  reason=undefined;env.input.value='지금 좋아하는 음료는?';await env.submit();
+  assert.equal(env.requests[1].history[0].content,'좋아하는 음료를 커피로 바꿔줘');assert.equal(env.requests[1].history.length,2);
+});
+test('rule notices stay in the history, privacy turns do not',async()=>{
+  let reason='UNVERIFIED_FACT_GUIDANCE';
+  const env=setup(async()=>answer({generationMode:'RULES',modelVersion:'none',fallbackReason:reason}));
+  env.input.value='우리 반려견 이름은 두부야';await env.submit();
+  reason='PRIVACY_GUIDANCE';env.input.value='비밀번호 기억해줘';await env.submit();
+  env.input.value='반려견 이름이 뭐였지?';await env.submit();
+  assert.deepEqual(env.requests[2].history.map(row=>row.content).filter((_,i)=>i%2===0),['우리 반려견 이름은 두부야']);
 });
 test('labelled conversation guidance is retained for follow-up questions',async()=>{
   const env=setup(async()=>answer({generationMode:'RULES',modelVersion:'none',fallbackReason:'CONVERSATION_GUIDANCE'}));

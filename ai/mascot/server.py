@@ -1,6 +1,8 @@
 """Loopback-only CPU inference for the Gamgam character. No cloud API or chat logs."""
 import argparse
+import hmac
 import json
+import os
 import re
 import threading
 import time
@@ -11,6 +13,10 @@ from transformers import AutoConfig, AutoTokenizer, AutoModelForCausalLM, Stoppi
 from persona import SYSTEM, VERSION, few_shots
 from guidance import ui_guidance
 from verified_dialogue import guide, recommendation_request, possible_recommendation
+from escalation import config as escalation_config, route as escalation_route, weak as escalation_weak, formal as escalation_formal, foreign as escalation_foreign, messages as escalation_messages, every_chat as escalation_every_chat, travel_push as escalation_travel_push, advice_push as escalation_advice_push, SYSTEM as ESCALATION_SYSTEM
+from site_knowledge import relevant as site_relevant, facts_text as site_facts_text, invented_label as site_invented_label, RULE as SITE_RULE, \
+    candidates as site_candidates, select_messages as site_select_messages, select_schema as site_select_schema, chosen_reply as site_chosen_reply
+from response_format import spec as format_spec, schema as format_schema, instruction as format_instruction, render as format_render
 from conversation_context import conditions, checked_state
 from model_profile import family, valid_version
 from conversation_context import describe, align_listener_pronoun, reply_issue, conversation_only, conversation_guidance, supportive_fallback, normalize_typos, PLACE_FALLBACK, VERSION as CONTEXT_VERSION
@@ -84,6 +90,7 @@ class Engine:
                            if isinstance(layer, torch.nn.Linear) and name != 'lm_head'}
                 model = torch.ao.quantization.quantize_dynamic(model, modules, dtype=torch.qint8)
             self.model = model.eval()
+        self.escalation = escalation_config()  # the 4B second opinion (escalation.py); None without its model file
         self.gate = threading.BoundedSemaphore(1)
 
     @property
@@ -116,9 +123,14 @@ class Engine:
         page_topic={'여행 주의노트':'notes','함께 여행':'shared'}.get(payload.get('page'))
         if page_topic:state['안내주제']=page_topic
         response=guide(message,history,state,previous)
+        formatted=None if response else self.formatted_reply(message,history)
         if response:
             result=self.conversation_reply(response)
-        elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) and not possible_recommendation(message,history):
+        elif formatted:
+            result=formatted
+        # A question about a site feature ("월드컵은 어디서 해?") is chat even when it sounds like a place question.
+        elif payload.get('task')=='understand' and not (explicit:=recommendation_request(message,history)) \
+                and (not possible_recommendation(message,history) or site_relevant(message,history=history)):
             result={'action':'CHAT','generationMode':'MODEL','modelVersion':self.chat_version}
         else:
             # 확실한 추천 요청만 의도 판별을 건너뛴다. 애매한 장소 질문("강릉 갈만한 곳 있어?")은 의도 모델이 CHAT/RECOMMEND를 정한다.
@@ -151,14 +163,34 @@ class Engine:
         messages = self.chat_messages(payload, message)
         history = payload.get('history', [])
         started = time.perf_counter()
+        facts = {key: payload[key] for key in ['cards', 'places'] if payload.get(key)}
+        # Questions about using the site are answered from verified site facts (site_knowledge.py), not invented.
+        site = site_relevant(message, history=history)
+        if site:
+            answered = self.site_answer(message, history, site, started)
+            if answered:
+                return answered
+            messages[0]['content'] += '\n확인된 사이트 정보:\n' + site_facts_text(site) + '\n' + SITE_RULE
+        # Imagination and empathy questions go to the 4B first (escalation.py); with mode "all", every chat question does,
+        # and so does a site question, which the 4B answers from the facts above.
+        profile = getattr(self, 'escalation', None)
+        routed = bool(profile) and (escalation_every_chat(profile) or escalation_route(message) or bool(site))
+        if routed:
+            escalated = self.escalate(message, history, facts, started, payload.get('conversationState'), site)
+            if escalated:
+                return escalated
         reply = self.generate_chat(messages, 42)
         notes = []
-        issue = reply_issue(reply, message, history)
+        issue = reply_issue(reply, message, history, self.system)
         if issue:
             # One regeneration with the matching reminder; a second failure is not shown as a model answer.
             messages[0]['content'] += '\n' + issue[1]
             reply = self.generate_chat(messages, 43)
-            again = reply_issue(reply, message, history)
+            again = reply_issue(reply, message, history, self.system)
+            if again and not routed:
+                escalated = self.escalate(message, history, facts, started)
+                if escalated:
+                    return escalated
             if again:
                 # 장소를 지어낸 답이 반복되면 모델 답 대신 확인된 추천을 쓰는 방법을 안내한다.
                 fallback=PLACE_FALLBACK if again[0]=='grounding' else supportive_fallback(message)
@@ -168,9 +200,120 @@ class Engine:
         aligned = align_listener_pronoun(reply, message)
         if aligned != reply:
             notes.append('listener-pronoun')
+        if escalation_weak(aligned, message):
+            if not routed:
+                escalated = self.escalate(message, history, facts, started)
+                if escalated:
+                    return escalated
+            else:
+                # The 4B already failed: a third-person or evasive 1.7B line ("감감이 말했다.") is not shown as an answer.
+                raise ValueError('Weak fallback reply')
         return {'reply': aligned, 'modelVersion': self.chat_version, 'personaVersion': self.persona_version,
                 'generationMode': 'MODEL', 'postprocessing': '+'.join(notes) or 'none', 'chatBackend': self.chat_backend,
                 'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': self.chat_quantization}
+
+    def formatted_reply(self, message, history):
+        """Explicit layouts ("세 개만 번호 목록으로", "두 줄짜리 시", "한 문장으로"): the model fills a JSON schema with exactly
+        the requested number of items and response_format.py lays them out. None falls back to the usual path."""
+        request=format_spec(message)
+        if not request or recommendation_request(message,history):return None
+        if request['kind']=='word':
+            return self.conversation_reply(request['word'])
+        if not getattr(self,'chat_profile',None):return None
+        messages=[{'role':'system','content':self.system+'\n'+format_instruction(request)}]
+        messages+=[{'role':row['role'],'content':row['content']} for row in history[-4:]]
+        messages.append({'role':'user','content':message.strip()})
+        started=time.perf_counter()
+        profile=getattr(self,'escalation',None)
+        if escalation_every_chat(profile):
+            # mode "all": the 4B fills the layout first; the 1.7B is the fallback.
+            text=self.formatted_4b(profile,request,messages,message)
+            if text:
+                return self.formatted_4b_reply(profile,text,started)
+        for seed in (42,43,44):
+            body={'model':'gamgam-recommendation','messages':messages,'stream':False,'temperature':.7,'top_p':.8,'top_k':20,'min_p':0,'seed':seed,
+                  'max_tokens':220,'lora':[chat_lora(self.chat_profile)],'chat_template_kwargs':{'enable_thinking':False},
+                  'response_format':{'type':'json_schema','json_schema':{'name':'gamgam_format','strict':True,'schema':format_schema(request)}}}
+            try:
+                choice=post_backend(self.chat_profile['endpoint'],body)['choices'][0]
+                text=format_render(request,parse_object(choice['message']['content']),message) if choice.get('finish_reason')=='stop' else None
+            except (ValueError,KeyError,TypeError,IndexError,OSError):
+                text=None
+            if text:
+                return {'reply':text,'modelVersion':self.chat_version,'personaVersion':self.persona_version,'generationMode':'MODEL',
+                        'postprocessing':'format-structured','chatBackend':self.chat_backend,'elapsedMs':round((time.perf_counter()-started)*1000),
+                        'quantization':self.chat_quantization}
+        # The 1.7B could not fill the layout three times: the 4B fills the same schema once (escalation.py).
+        if profile and not escalation_every_chat(profile):
+            text=self.formatted_4b(profile,request,messages,message)
+            if text:
+                return self.formatted_4b_reply(profile,text,started)
+        return None
+
+    def formatted_4b(self, profile, request, messages, message):
+        rows=[{'role':'system','content':ESCALATION_SYSTEM+'\n'+format_instruction(request)}]+messages[1:]
+        body={'model':profile.get('alias','gamgam-escalation'),'messages':rows,'stream':False,'temperature':.7,'top_p':.8,'top_k':20,'min_p':0,'seed':42,
+              'max_tokens':220,'chat_template_kwargs':{'enable_thinking':False},
+              'response_format':{'type':'json_schema','json_schema':{'name':'gamgam_format','strict':True,'schema':format_schema(request)}}}
+        try:
+            choice=post_backend(profile['endpoint'],body,timeout=30)['choices'][0]
+            text=format_render(request,parse_object(choice['message']['content']),message) if choice.get('finish_reason')=='stop' else None
+        except (ValueError,KeyError,TypeError,IndexError,OSError):
+            return None
+        return text if text and not escalation_formal(text) else None
+
+    def formatted_4b_reply(self, profile, text, started):
+        return {'reply':text,'modelVersion':profile['modelVersion'],'personaVersion':self.persona_version,'generationMode':'MODEL',
+                'postprocessing':'format-structured-4b','chatBackend':'llama.cpp','elapsedMs':round((time.perf_counter()-started)*1000),
+                'quantization':'q4_k_m'}
+
+    def site_answer(self, message, history, site, started):
+        """A site question: the model reads it, picks the verified sentences that answer it (site_knowledge.py), and the
+        reply is those sentences. The 4B picks when it runs, else the 1.7B. None when no sentence answers."""
+        profile = getattr(self, 'escalation', None) or getattr(self, 'chat_profile', None)
+        if not profile:
+            return None
+        facts = site_candidates(site)
+        body = {'model': profile.get('alias', 'gamgam-escalation') if profile is getattr(self, 'escalation', None) else 'gamgam-recommendation',
+                'messages': site_select_messages(message, history, facts), 'stream': False, 'temperature': 0, 'seed': 42, 'max_tokens': 90,
+                'chat_template_kwargs': {'enable_thinking': False},
+                'response_format': {'type': 'json_schema', 'json_schema': {'name': 'site_facts', 'strict': True, 'schema': site_select_schema(len(facts))}}}
+        try:
+            choice = post_backend(profile['endpoint'], body, timeout=30)['choices'][0]
+            text = site_chosen_reply(parse_object(choice['message']['content']), facts) if choice.get('finish_reason') == 'stop' else None
+        except (ValueError, KeyError, TypeError, IndexError, OSError):
+            return None
+        if not text:
+            return None
+        large = profile is getattr(self, 'escalation', None)
+        return {'reply': text, 'modelVersion': profile['modelVersion'] if large else self.chat_version, 'personaVersion': self.persona_version,
+                'generationMode': 'MODEL', 'postprocessing': 'site-facts', 'chatBackend': 'llama.cpp',
+                'elapsedMs': round((time.perf_counter()-started)*1000), 'quantization': 'q4_k_m' if large else self.chat_quantization}
+
+    def escalate(self, message, history, facts, started, state=None, site=None):
+        """The 4B answer when it passes the same checks as the 1.7B (plus no evasive or formal reply), else None."""
+        profile = getattr(self, 'escalation', None)
+        if not profile:
+            return None
+        rows = escalation_messages(message, history, facts, state)
+        if site:
+            rows[0]['content'] += '\n확인된 사이트 정보:\n' + site_facts_text(site) + '\n' + SITE_RULE
+        # With every chat on the 4B (mode "all") a third try is cheap on a GPU and saves a fall back to the 1.7B.
+        for seed in ((42, 43, 44) if escalation_every_chat(profile) else (42, 43)):
+            # A site answer restates facts, so it samples closer to them.
+            body = {'model': profile.get('alias', 'gamgam-escalation'), 'messages': rows, 'stream': False, 'temperature': .4 if site else .7, 'top_p': .8,
+                    'top_k': 20, 'min_p': 0, 'seed': seed, 'max_tokens': 160, 'chat_template_kwargs': {'enable_thinking': False}}
+            try:
+                text = clean_reply(first_sentences(post_backend(profile['endpoint'], body, timeout=30)['choices'][0]['message']['content']))
+            except (ValueError, KeyError, IndexError, TypeError, OSError):
+                return None  # not running or no usable text: the 1.7B path continues
+            if reply_issue(text, message, history, ESCALATION_SYSTEM) or escalation_weak(text, message) or escalation_formal(text) or escalation_foreign(text, message) or escalation_travel_push(text, message) or escalation_advice_push(text, message) \
+                    or (site and site_invented_label(text, site)):
+                continue
+            return {'reply': text, 'modelVersion': profile['modelVersion'], 'personaVersion': self.persona_version, 'generationMode': 'MODEL',
+                    'postprocessing': 'escalated-4b', 'chatBackend': 'llama.cpp', 'elapsedMs': round((time.perf_counter()-started)*1000),
+                    'quantization': 'q4_k_m'}
+        return None
 
     def conversation_reply(self, text):
         return {'reply':text,'modelVersion':'none','generationMode':'RULES','fallbackReason':'CONVERSATION_GUIDANCE',
@@ -302,13 +445,18 @@ def run(engine, port):
                 except ValueError:
                     profile={'modelVersion':'invalid-profile'}
                 recommendation_model=profile.get('modelVersion') if profile else engine.model_version
-                self.send_json(200, {'ready': True, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION,'recommendationModelVersion':recommendation_model,
+                escalation=getattr(engine,'escalation',None)
+                self.send_json(200, {'ready': True, 'escalationModelVersion': escalation['modelVersion'] if escalation else None, 'modelVersion': engine.model_version, 'personaVersion': engine.persona_version, 'userContextVersion':CONTEXT_VERSION,'recommendationVersion':RECOMMENDATION_VERSION,'recommendationModelVersion':recommendation_model,
                                      'chatBackend': engine.chat_backend, 'chatModelVersion': engine.chat_version, 'device': 'cpu', 'quantization': engine.chat_quantization})
             else:
                 self.send_json(404, {'message': 'Not found'})
         def do_POST(self):
             if self.path != '/v1/mascot/chat':
                 self.send_json(404, {'message': 'Not found'});return
+            # Behind a public tunnel (ai/colab), only callers with the shared key may use the model.
+            expected = os.environ.get('GAMGAM_API_KEY', '')
+            if expected and not hmac.compare_digest(self.headers.get('X-Gamgam-Key', ''), expected):
+                self.send_json(401, {'message': 'Unauthorized'});return
             try:
                 size = int(self.headers.get('Content-Length', '0'))
                 if not 0 < size <= 16000 or not self.headers.get('Content-Type', '').startswith('application/json'):

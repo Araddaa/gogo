@@ -58,14 +58,14 @@ final class MascotPlaceRecommendations {
         }
         List<Place> all=catalog.places();Index index=index(all);Map<String,Set<Long>> aliases=index.aliases();Set<String> areaNames=index.areaNames();
         Set<Long> scope=area.isEmpty()?null:region(area,aliases),excludedPlaces=new HashSet<>(),excludedRegions=new HashSet<>();Set<String> excludedProvinces=new HashSet<>();
-        if(scope!=null&&scope.isEmpty())return problem("그 지역을 DB에서 확인하지 못했어. 시·도나 시·군·구 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
+        if(scope!=null&&scope.isEmpty())return problem("그 지역을 국내 여행지 DB에서 확인하지 못했어. 나는 국내 시·도와 시·군·구의 여행지만 추천할 수 있어. 국내 지역 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
         // The model drops names it cannot place ("감감시"); a named 시·군 that is not in the DB must not become a nationwide search.
         if(area.isEmpty()){
             var named=UNKNOWN_AREA.matcher(message);
             while(named.find()){
                 String name=named.group(1);
                 if(!COMMON_WORDS.contains(name)&&!name.matches("(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)시")&&region(name,aliases).isEmpty())
-                    return problem("‘"+name+"’"+particle(name,"은","는")+" 여행지 DB에서 확인하지 못했어. 시·도나 시·군·구 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
+                    return problem("‘"+name+"’"+particle(name,"은","는")+" 국내 여행지 DB에서 확인하지 못했어. 나는 국내 시·도와 시·군·구의 여행지만 추천할 수 있으니 지역 이름을 다시 알려줘.","PLACE_REGION_CLARIFICATION");
             }
         }
         for(String excluded:excludedAreas)excludedPlaces.addAll(region(excluded,aliases));

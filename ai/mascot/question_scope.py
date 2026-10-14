@@ -1,6 +1,22 @@
 """Honest boundaries for unsupported requests; unrelated turns never set trip preferences."""
 import re
 
+# "바다가 휴가를 떠나면 어디로 갈까?": a thing or animal doing something, asked as a what-if. People, weather and
+# the user's own plans ("내가 부산에 가면", "날씨가 좋으면") are real questions, not imagination.
+OTHER_IF=re.compile(r'([가-힣]{2,8}?)(?:이|가)[가-힣0-9]{0,20}?(?:다면|으면|면)[가-힣0-9]{0,12}?(?:어디|뭐|뭘|무엇|무슨|어떤|어떻게|어떨|어때|누가|누구|몇|할까|될까|갈까|일까|생길|열릴|날까|칠까|쓸까|만들까)')
+REAL_SUBJECT=re.compile(r'^(?:우리|내|제|저희|나의)?(?:친구|가족|엄마|아빠|부모님|동생|언니|형|누나|오빠|아이|남친|여친|애인|남편|아내|사람|선생님|우리|저희|날씨|시간|예산|기분|컨디션|일정|휴가|주말|연휴|방학|길|차|돈|비|눈)$|(?:일|것|거|때|날)$|[에로을를은는도와과랑]$')
+
+
+def imagination(text):
+    """'상상해서 말해줘', '투명인간이 된다면 뭘 할 거야?': the user asks for a made-up answer, not travel facts."""
+    if re.search(r'추천|여행지(?!역)|갈곳|가볼곳|맛집',text):return False
+    past_if=any('가'<=text[m.start()-1]<='힣' and (ord(text[m.start()-1])-0xAC00)%28==20 for m in re.finditer('다면',text) if m.start())
+    if past_if or re.search(r'상상|만약|된다면|된다고|끓이면|면어떤일|면무슨일|뭘할거|뭐할거',text):return True
+    if re.search(r'^(?:나|내|저|제|난|전)(?:가|는|도|랑)|내가|제가|우리가|나는|저는',text):return False
+    # "부산이 좋으면 어디 갈까?": a condition on the user's own preference, not a story.
+    return any(not REAL_SUBJECT.search(m.group(1)) and not re.search(r'(?:좋|괜찮|싫|가까우|멀|비싸|싸|나으|편하)(?:으면|다면|면)',m.group()) for m in OTHER_IF.finditer(text))
+
+
 SHORTHAND={'ㅇㅇ','ㄴㄴ','ㄱㄱ','ㅇㅋ','ㄳ','ㄱㅅ','ㅊㅋ','ㅂㅂ','ㅈㅅ','ㅎㅇ','ㄷㄷ','ㅇㅇㅇ'}
 
 
@@ -30,9 +46,10 @@ def scope_guidance(message):
         return '메뉴를 대신 골라 주는 기능은 없어. 먹을 곳을 찾는 거라면 지역을 알려 줘. DB에 있는 음식점 중에서 찾아볼게.'
     if re.search(r'달나라|드래곤|우주김치|투명인간|마법왕국|화성여행',text):
         if re.search(r'추천|알려|주차|갈곳|예약',text):return '상상 속 여행 이야기구나. 그런 장소나 시설은 여행지 DB에서 확인할 수 없어. 실제 여행지를 찾는 거라면 지역과 장소를 알려 줘.'
+        if imagination(text):return None
         return '재미있는 상상이네! 상상 속 이야기로는 함께 놀 수 있지만, 실제 여행 정보와는 구분해서 이야기할게.'
     # Products and recipes are not places; a bare "추천" must not turn them into a travel search ("아이폰 추천해줘").
-    if (re.search(r'레시피|요리법|조리법|만드는(?:법|방법)|만들어먹|노트북|스마트폰|아이폰|갤럭시|휴대폰|핸드폰|태블릿|아이패드|이어폰|헤드폰|에어팟|카메라|모니터|컴퓨터|가전|냉장고|세탁기|티비|TV|화장품|향수|옷|신발|운동화|영화|노래|음악|도서|소설|책추천|게임추천|주식|코인|보험|대출|자동차(?!여행)',text)
+    if not re.search(r'감감|캐릭터|드래그',text) and (re.search(r'레시피|요리법|조리법|만드는(?:법|방법)|만들어먹|노트북|스마트폰|아이폰|갤럭시|휴대폰|핸드폰|태블릿|아이패드|이어폰|헤드폰|에어팟|카메라|모니터|컴퓨터|가전|냉장고|세탁기|티비|TV|화장품|향수|옷|신발|운동화|영화|노래|음악|도서|소설|책추천|게임추천|주식|코인|보험|대출|자동차(?!여행)',text)
             and re.search(r'추천|만드는(?:법|방법)|요리법|조리법|레시피|만들어먹|살까|사야|구매',text)):
         return '지금 추천 기능은 등록된 여행지를 찾는 용도야. 그 질문을 여행지 추천으로 바꾸지는 않을게. 해당 분야의 추천 자료는 따로 연결되어 있지 않아.'
     if re.search(r'(?:고양이|강아지|동물).*(?:왜|이유|원리)|(?:대왕|왕조|역사인물).*(?:이름|누구)',text):

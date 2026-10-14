@@ -283,7 +283,7 @@ https://github.com/user-attachments/assets/8e938162-7a28-4fbd-bf54-a1a43674f34c
 | `GOGO_ENV_FILE` | 서버, `run.bat` | `.env` 대신 쓸 파일 경로(Tomcat 배포 시 절대 경로) |
 | `TOUR_API_KEY` | 배치, 서버(음식점 정보·숙소 조회) | 한국관광공사 TourAPI 인증키. 없어도 서버는 켜지고, 음식점 메뉴·숙소 정보만 받지 않음 |
 | `GOGO_SLM_ENABLED` (콘솔), `GOGO_SLM_ENDPOINT`, `GOGO_SLM_MODEL`, `GOGO_SLM_TIMEOUT_MS` | 여행 타로 | 타로 AI 해설(로컬 llama.cpp 서버, 기본 8081). 꺼지거나 응답이 없으면 규칙 기반 해석. 기본 꺼짐. [AI 안내](ai/README.md) |
-| `GOGO_MASCOT_SLM_ENABLED` (콘솔), `GOGO_MASCOT_SLM_ENDPOINT`, `GOGO_MASCOT_SLM_TIMEOUT_MS` | 감감이 대화 | 감감이 AI 대화 서버(8083)·추천 모델(8084). 기본 꺼짐. `true`면 `run.bat`이 모델을 준비하고 서버를 켬 |
+| `GOGO_MASCOT_SLM_ENABLED` (콘솔), `GOGO_MASCOT_SLM_ENDPOINT`, `GOGO_MASCOT_RECOMMEND_TIMEOUT_MS`, `GOGO_MASCOT_SLM_KEY`(Colab 주소일 때만) | 감감이 대화 | 감감이 AI 대화 서버(8083)·추천 모델(8084). 기본 꺼짐. `true`면 `run.bat`이 모델을 준비하고 서버를 켬 |
 | `GOGO_FOOD_INFO_BACKFILL` (콘솔) | 서버 | `false`면 3시간마다 도는 음식점 메뉴 채우기 회차를 건너뜀. 기본 켜짐 |
 | `GOGO_SECURE_COOKIE` | 서버 | `true`면 세션 쿠키에 Secure(HTTPS 배포용) |
 | `GOGO_ALLOWED_ORIGINS` | 감귤 배구 온라인 | 추가로 허용할 접속 출처(쉼표 구분) |

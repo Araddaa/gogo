@@ -92,7 +92,9 @@
             for(const place of suggestions){
                 if(!Number.isSafeInteger(place.placeId)||typeof place.name!=='string'||typeof place.reason!=='string')throw new Error('추천 장소 정보를 확인할 수 없어요.');
             }
-            if(['BUSY','QUEUE_FULL','MODEL_UNAVAILABLE','MODEL_REPLY_REJECTED','PLACE_DATABASE_UNAVAILABLE','NOTE_DATABASE_UNAVAILABLE'].includes(result.fallbackReason))throw new Error(result.reply);
+            // Temporary outages keep the draft for a retry. A rejected model reply is an answered turn: what the user said
+            // in it (e.g. "커피로 바꿔줘") must stay in the conversation for the next questions.
+            if(['BUSY','QUEUE_FULL','MODEL_UNAVAILABLE','PLACE_DATABASE_UNAVAILABLE','NOTE_DATABASE_UNAVAILABLE'].includes(result.fallbackReason))throw new Error(result.reply);
             if(['WEB_SEARCH_BUSY','WEB_SEARCH_LIMIT'].includes(result.fallbackReason))throw new Error(result.reply);
             const turn=append(result.reply, 'assistant');
             for(const place of suggestions){
@@ -135,8 +137,11 @@
                 result.fallbackReason === 'VERIFIED_NOTE_SUMMARY' ? (summary?.sampledPosts===0 ? '이 여행지의 공개 주의노트가 아직 없어요.' : '공개 주의노트의 태그와 원문 발췌를 정리했어요. 최신 사실의 확인 결과는 아니에요.') :
                 result.fallbackReason === 'VERIFIED_PLACES' ? 'DB에서 확인한 장소 추천이에요.' :
                 result.fallbackReason === 'PLACE_LOCATION' ? '여행지 DB에 등록된 주소로 답했어요.' :
-                result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 로컬 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
-            if (result.generationMode === 'MODEL' || ['WEB_SEARCH_RESULTS','UI_GUIDANCE','CONVERSATION_GUIDANCE','VERIFIED_PLACES','PLACE_LOCATION','NO_MATCHING_PLACES','VERIFIED_NOTE_SUMMARY','NOTE_PLACE_REQUIRED','NOTE_PLACE_NOT_FOUND','NOTE_EVIDENCE_GUIDANCE'].includes(result.fallbackReason)) {
+                result.generationMode === 'MODEL' ? (suggestions.length ? (checked ? '감감의 SLM이 고른 장소예요. 말투가 어긋난 문장은 DB 정보로 고쳐 적었어요.' : '감감의 SLM이 고른 장소와 추천 이유예요.') : '감감의 AI 답변이에요.') : '지금은 기본 안내로 이야기하고 있어요.';
+            // Every answered turn is context, rule notices included ("우리 반려견 이름은 두부야" answered by a notice is still
+            // something the user said). Not kept: privacy turns, and web-search prompts that keep the draft for editing.
+            const keep = result.fallbackReason !== 'PRIVACY_GUIDANCE' && (!result.fallbackReason?.startsWith('WEB_SEARCH_') || result.fallbackReason === 'WEB_SEARCH_RESULTS');
+            if (keep) {
                 const answerContext=(result.reply+suggestions.map(place=>`\n${place.name}: ${place.reason}`).join('')).slice(0,361);
                 history = [...history, { role: 'user', content: question }, { role: 'assistant', content: answerContext }].slice(-6);
             }
